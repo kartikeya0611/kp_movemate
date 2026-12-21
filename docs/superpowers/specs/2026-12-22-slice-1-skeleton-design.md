@@ -114,9 +114,9 @@ A minimal SwiftUI app showing "Workout" and the text "Open on iPhone". It is emb
 
 Free signing can't create a profile for a watchOS target until a real Watch has been registered to the team. That hasn't happened yet: a borrowed-Mac step is planned before slice 4. Embedding the Watch app would make the iPhone device build fail.
 
-- The iOS app embeds the Watch app **only for simulator builds**. Device builds of the iOS app leave it out, so the phone install works now.
-- The switch is a single, clearly commented setting in `project.yml`. After the Watch is registered, flipping it re-embeds the Watch app for device builds.
-- The builder picks the mechanism, for example SDK-conditional embedding or a separate phone-only scheme. Whatever it is must be verified by a device build (`generic/platform=iOS`) with no watchOS profile.
+- For now the iOS app does **not** embed the Watch app. The Watch app builds and runs **standalone** in the Watch simulator (its own `WorkoutWatch` scheme, `WKRunsIndependentlyOfCompanionApp`). The phone install works now.
+- xcodegen can't embed a dependency for simulator builds only, so the switch is a single commented `- target: WorkoutWatch` dependency line in `project.yml`, with an explanatory comment. After the Watch is registered, uncomment it and run `xcodegen`.
+- This must be verified by a device build (`generic/platform=iOS`) that doesn't need a watchOS profile.
 
 ### Image pipeline
 
