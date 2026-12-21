@@ -30,3 +30,6 @@ build/
 
 # Local-only reference (superseded by docs/spec.md)
 docs/spec-muse-original.md
+
+# Personal workout history — stays on this Mac (bundled into the app at build time)
+data/seed/history.json

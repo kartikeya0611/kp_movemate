@@ -41,16 +41,25 @@ Not needed now: Supabase, Cloudflare, any paid account.
 
 ## 3. Data model (SwiftData)
 
-- `Exercise` — id, name, primaryMuscles[], equipment, demoVideoName, formCues[], isUnilateral, defaultRestSeconds
-- `PlanDay` — id, name (Pull / Push / Legs / Upper / Delts + Arms), sortOrder
-- `PlanExercise` — planDay, exercise, sortOrder, targetSets, repRangeLow, repRangeHigh, restSeconds, notes, supersetGroup (nullable)
-- `Workout` — id, planDay (nullable for ad-hoc), startedAt, finishedAt, source (app / museImport / historyImport), notes
-- `WorkoutSet` — id, workout, exercise, setIndex, setType (normal / warmup / drop), weightKg (nullable for bodyweight), reps, side (left / right / nil), completedAt, targetRestSeconds, actualRestSeconds
+- `Exercise` — id, name, kind (strength / cardio — cardio when `primaryMuscles` contains "cardio"), primaryMuscles[], equipment, demoVideoName (nullable), formCues[], isUnilateral, defaultRestSeconds
+- `PlanDay` — id, name (Pull / Push / Legs / Upper / Delts + Arms), sortOrder, notes (optional)
+- `PlanExercise` — planDay, exercise, sortOrder, targetSets, repRangeLow (nullable — cardio), repRangeHigh (nullable), restSeconds, notes, supersetGroup (nullable)
+- `Workout` — id, planDay (nullable for ad-hoc), title, startedAt, finishedAt, durationMinutes, source (app / museImport / movemate / dashboard), notes
+- `WorkoutSet` — id, workout, exercise, setIndex, setType (normal / warmup / drop), weightKg (nullable for bodyweight), reps (nullable for cardio), side (left / right / nil), durationMinutes, speedKmh, inclinePercent (cardio only), completedAt, targetRestSeconds, actualRestSeconds
+
+**Unilateral sets (decided with Muse):** left + right together count as **one set**. Log each side (two rows, same `setIndex`, `side` set), then start the planned rest **after both sides**. No rest timer between sides; an optional 30 s breather between sides is a later nice-to-have. Imported history without `side` is stored with `side = nil`.
 - `BodyMetric` — id, measuredAt, weightKg, waistCm (optional in v1)
 
 `supersetGroup` and `setType` are in the model from day one so supersets/drop/warm-up sets don't need a migration later, even if the UI comes later.
 
-Seed the five plan days from the current split (each ending with the 15-minute incline walk) using Muse's JSON export.
+Seed data from Muse (22 Dec 2026), bundled in the app and loaded on first launch:
+- `data/seed/plan.json` — 5 plan days, 36 exercises (each day ends with the 15-minute incline walk).
+- `data/seed/history.json` — 3 logged sessions (18, 20, 21 Dec), so "Last:" numbers exist from the first workout. **Local only — git-ignored** (personal lift numbers stay off GitHub); the app must build and run without it.
+  The 18 and 20 Dec sessions were from an earlier routine, so their `planDay` stays `null` (ad-hoc).
+
+**"Last:" prefill** uses the most recent sets of the **same exercise in any workout** (plan day or ad-hoc), so history from old routines still counts.
+
+**The plan will change over time.** Muse sends an updated `plan.json`; importing it matches plan days and exercises by name, shows a preview of what's added / changed / removed, and applies only after I confirm. Logged history is never touched by a plan import. I can also edit the plan by hand in the plan editor.
 
 ## 4. Screens (v1)
 
@@ -65,7 +74,7 @@ Seed the five plan days from the current split (each ending with the 15-minute i
 
 Watch screens (v1): current exercise + set, tick button, rest countdown. Nothing else.
 
-## 5. Muse import format (draft — confirm with Muse)
+## 5. Muse import format (confirmed with Muse; real example: `data/seed/plan.json`)
 
 ```json
 {
@@ -85,20 +94,26 @@ Watch screens (v1): current exercise + set, tick button, rest countdown. Nothing
 }
 ```
 
-Rules: exercises matched by name (case-insensitive); import shows a preview and never silently deletes; unknown fields ignored; a validation error names the field and line.
+Plan days may also have an optional `"notes"`. `repRangeLow` / `repRangeHigh` may be `null` (cardio, e.g. the treadmill walk).
+
+**History format** (real example: `data/seed/history.json`): `{ "version": 1, "workouts": [ { "date", "title", "planDay" (nullable), "durationMin", "source", "sets": [ … ] } ] }`. A strength set has `exercise, setIndex, weightKg (nullable), reps`; a cardio set has `exercise, setIndex, durationMin, speedKmh, inclineLevel`. Optional `side` on unilateral sets.
+
+Rules: exercises matched by name (case-insensitive); import shows a preview and never silently deletes; unknown fields ignored; a validation error names the field and line; importing the same file twice adds nothing twice.
 
 ## 6. Exercise demos
 
-High-quality HEVC (`.mov`/`.mp4`) loops bundled in the app for every plan exercise, so demos work offline. Played with AVPlayer, one at a time, released when the sheet closes. Use an openly licensed source; record each clip's source and licence in `DATA_SOURCES.md`.
+High-quality HEVC (`.mov`/`.mp4`) loops bundled in the app for every plan exercise, so demos work offline. Played with AVPlayer, one at a time, released when the sheet closes. Use an openly licensed source **or record my own clips**; record each clip's source and licence in `DATA_SOURCES.md`.
+
+**Do not reuse the Workout Dashboard's demo clips** — Muse confirmed they came from web image search with unconfirmed licences. Until licensed clips exist, the demo sheet shows muscles + form cues with a placeholder.
 
 ## 7. Build order (each slice runs on the real iPhone before the next starts)
 
 1. **Skeleton + seed data.** xcodegen project (iOS + watchOS targets), SwiftData model, seed five plan days, plan list screen. Watch target builds.
-2. **Logging + plan editor.** Active workout, tick sets, prefill from last session, history. Create/edit workouts by hand. Usable in the gym from here.
+2. **Logging + plan editor.** Active workout, tick sets, prefill from last session (load `history.json` here), history. Create/edit workouts by hand. Usable in the gym from here.
 3. **Muse import.** Clipboard + file import with preview.
-4. **Demos.** Demo sheet with HD loops and cues on every plan exercise.
-5. **Rest timer + Watch.** Auto-start on tick, watch countdown + haptics, +30s/pause/skip. Test with phone locked in a pocket.
-6. **HealthKit write + history import** (from Muse's dashboard / MoveMate export if available).
+4. **Rest timer + Watch.** Auto-start on tick, watch countdown + haptics, +30s/pause/skip. Test with phone locked in a pocket. (Moved ahead of demos — it's the most-missed feature, and licensed clips aren't sourced yet.)
+5. **Demos.** Demo sheet with HD loops and cues on every plan exercise (placeholder + cues until licensed clips exist).
+6. **HealthKit write.** Save completed workouts to Apple Health.
 7. **Progress screens** in MoveMate's style, body metrics, Lock Screen rest timer.
 8. **Optional: direct Muse connector** (free-tier cloud inbox).
 
@@ -113,11 +128,11 @@ Rules: one slice per branch/PR; unit tests for timer, import and prefill logic; 
 - Every plan exercise opens a sharp demo in one tap, offline.
 - Memory: active workout with a demo open stays comfortably low in Xcode's memory gauge on the iPhone 13; no growth after opening/closing 20 demos.
 
-## 9. Open questions for Muse
+## 9. Answers from Muse (22 Dec 2026)
 
-1. What exact format can you produce reliably for import? Example workout in JSON (see section 5).
-2. Export my 5-day plan as JSON in that format.
-3. Export my logged history from the Workout Dashboard (JSON/CSV, set by set). Does MoveMate have an export?
-4. Which demo animations does the dashboard use, and what licence?
-5. Unilateral exercises: rest after each side, or after both sides?
-6. (For slice 8) Custom connector format: MCP server URL or REST + OpenAPI? Which auth methods?
+1. **Import format:** section 5 works; nullable rep ranges and optional plan-day notes added.
+2. **Plan:** exported → `data/seed/plan.json`.
+3. **History:** exported → `data/seed/history.json`. MoveMate has no confirmed export, but Muse can regenerate this JSON from MoveMate any time.
+4. **Demos:** dashboard clips are not licence-cleared — don't bundle them (section 6).
+5. **Unilateral rest:** after both sides (section 3).
+6. **Connector (slice 8):** Muse supports custom connectors as **REST API + API key** (kept in Muse's secure vault) or MCP servers. Plan: REST + bearer key, e.g. `GET /workouts/recent`, `GET /plan`, `POST /plan`.

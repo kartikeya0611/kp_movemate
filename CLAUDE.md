@@ -1,7 +1,7 @@
 # Workout app
 
 Personal iOS + watchOS workout logger (SwiftUI, SwiftData), single user, iPhone 13 + Apple Watch SE 3.
-Full spec: `docs/spec.md`. Headline features: one-tap HD exercise demos, Apple Watch rest timer,
+Full spec: `docs/spec.md`. Seed data from Muse: `data/seed/plan.json`, `data/seed/history.json` (also the reference examples of the import format). Headline features: one-tap HD exercise demos, Apple Watch rest timer,
 offline set logging, importing workouts written by Muse (Meta's AI agent — the user's coach).
 
 ## Hard constraints

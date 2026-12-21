@@ -1,0 +1,906 @@
+{
+  "version": 1,
+  "exercises": [
+    {
+      "name": "Lat Pulldown",
+      "primaryMuscles": [
+        "lats"
+      ],
+      "equipment": "cable",
+      "isUnilateral": false,
+      "defaultRestSeconds": 150,
+      "formCues": [
+        "Elbows down to hips",
+        "Chest up, slight lean back"
+      ]
+    },
+    {
+      "name": "Single-Arm Cable Lat Pulldown",
+      "primaryMuscles": [
+        "lats"
+      ],
+      "equipment": "cable",
+      "isUnilateral": true,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Full stretch at top",
+        "Elbow down toward hip"
+      ]
+    },
+    {
+      "name": "Chest-Supported Dumbbell Row",
+      "primaryMuscles": [
+        "upper back",
+        "lats"
+      ],
+      "equipment": "dumbbell",
+      "isUnilateral": false,
+      "defaultRestSeconds": 120,
+      "formCues": [
+        "Chest glued to pad",
+        "Pull to lower ribs"
+      ]
+    },
+    {
+      "name": "Straight-Arm Pulldown",
+      "primaryMuscles": [
+        "lats"
+      ],
+      "equipment": "cable",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Soft elbows, locked angle",
+        "Pull bar to thighs"
+      ]
+    },
+    {
+      "name": "Machine Reverse Fly",
+      "primaryMuscles": [
+        "rear delts"
+      ],
+      "equipment": "machine",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Lead with elbows",
+        "Squeeze shoulder blades"
+      ]
+    },
+    {
+      "name": "Incline Dumbbell Curl",
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "equipment": "dumbbell",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Elbows behind torso",
+        "Full stretch at bottom"
+      ]
+    },
+    {
+      "name": "Dumbbell Hammer Curl",
+      "primaryMuscles": [
+        "biceps",
+        "brachioradialis"
+      ],
+      "equipment": "dumbbell",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Neutral grip",
+        "No swinging"
+      ]
+    },
+    {
+      "name": "Cable Rope Face Pull",
+      "primaryMuscles": [
+        "rear delts",
+        "upper back"
+      ],
+      "equipment": "cable",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Pull rope to forehead",
+        "Elbows high"
+      ]
+    },
+    {
+      "name": "High Cable Kneeling Crunch",
+      "primaryMuscles": [
+        "abs"
+      ],
+      "equipment": "cable",
+      "isUnilateral": false,
+      "defaultRestSeconds": 60,
+      "formCues": [
+        "Curl spine down",
+        "Hips stay still"
+      ]
+    },
+    {
+      "name": "Dumbbell Incline Bench Press",
+      "primaryMuscles": [
+        "chest",
+        "front delts"
+      ],
+      "equipment": "dumbbell",
+      "isUnilateral": false,
+      "defaultRestSeconds": 150,
+      "formCues": [
+        "Safe setup, neutral-ish grip",
+        "Wrists stacked over elbows"
+      ]
+    },
+    {
+      "name": "Machine Chest Press",
+      "primaryMuscles": [
+        "chest"
+      ],
+      "equipment": "machine",
+      "isUnilateral": false,
+      "defaultRestSeconds": 120,
+      "formCues": [
+        "Shoulder blades back",
+        "Press without shrugging"
+      ]
+    },
+    {
+      "name": "Pec Deck Fly",
+      "primaryMuscles": [
+        "chest"
+      ],
+      "equipment": "machine",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Soft elbows",
+        "Squeeze in middle"
+      ]
+    },
+    {
+      "name": "Cable Lateral Raise",
+      "primaryMuscles": [
+        "side delts"
+      ],
+      "equipment": "cable",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Lead with elbow",
+        "Raise to shoulder height"
+      ]
+    },
+    {
+      "name": "Cable Rope Triceps Pushdown",
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "equipment": "cable",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Elbows pinned",
+        "Split rope at bottom"
+      ]
+    },
+    {
+      "name": "Cable Overhead Triceps Extension",
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "equipment": "cable",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Elbows narrow",
+        "Full stretch behind head"
+      ]
+    },
+    {
+      "name": "Low-to-High Cable Fly",
+      "primaryMuscles": [
+        "upper chest"
+      ],
+      "equipment": "cable",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Sweep up and in",
+        "Soft elbows"
+      ]
+    },
+    {
+      "name": "Hanging Leg Raises",
+      "primaryMuscles": [
+        "abs"
+      ],
+      "equipment": "bodyweight",
+      "isUnilateral": false,
+      "defaultRestSeconds": 60,
+      "formCues": [
+        "Posterior pelvic tilt",
+        "No swinging"
+      ]
+    },
+    {
+      "name": "Machine Hack Squat",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "equipment": "machine",
+      "isUnilateral": false,
+      "defaultRestSeconds": 180,
+      "formCues": [
+        "Full foot pressure",
+        "Knees track over toes"
+      ]
+    },
+    {
+      "name": "Leg Press",
+      "primaryMuscles": [
+        "quads",
+        "glutes"
+      ],
+      "equipment": "machine",
+      "isUnilateral": false,
+      "defaultRestSeconds": 150,
+      "formCues": [
+        "Lower back stays on pad",
+        "Controlled depth"
+      ]
+    },
+    {
+      "name": "Smith Machine Hip Thrust",
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "equipment": "smith machine",
+      "isUnilateral": false,
+      "defaultRestSeconds": 120,
+      "formCues": [
+        "Chin tucked",
+        "Posterior tilt at top"
+      ]
+    },
+    {
+      "name": "Seated Leg Extension",
+      "primaryMuscles": [
+        "quads"
+      ],
+      "equipment": "machine",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Pause at top",
+        "Controlled negative"
+      ]
+    },
+    {
+      "name": "Lying Leg Curl",
+      "primaryMuscles": [
+        "hamstrings"
+      ],
+      "equipment": "machine",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Hips pressed down",
+        "Full squeeze"
+      ]
+    },
+    {
+      "name": "Machine Seated Calf Raise",
+      "primaryMuscles": [
+        "soleus"
+      ],
+      "equipment": "machine",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Full stretch at bottom",
+        "Pause at top"
+      ]
+    },
+    {
+      "name": "Machine Hip Abduction (Seated)",
+      "primaryMuscles": [
+        "glute medius"
+      ],
+      "equipment": "machine",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Lean slightly forward",
+        "Controlled return"
+      ]
+    },
+    {
+      "name": "Machine Hip Adduction (Seated)",
+      "primaryMuscles": [
+        "adductors"
+      ],
+      "equipment": "machine",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Controlled stretch",
+        "Squeeze together"
+      ]
+    },
+    {
+      "name": "Dumbbell Standing Calf Raise",
+      "primaryMuscles": [
+        "gastrocnemius"
+      ],
+      "equipment": "dumbbell",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Straight knees",
+        "Full range"
+      ]
+    },
+    {
+      "name": "Pull-Up",
+      "primaryMuscles": [
+        "lats",
+        "biceps"
+      ],
+      "equipment": "bodyweight",
+      "isUnilateral": false,
+      "defaultRestSeconds": 180,
+      "formCues": [
+        "Full hang at bottom",
+        "Chest to bar"
+      ]
+    },
+    {
+      "name": "Cable Seated Row",
+      "primaryMuscles": [
+        "upper back",
+        "lats"
+      ],
+      "equipment": "cable",
+      "isUnilateral": false,
+      "defaultRestSeconds": 120,
+      "formCues": [
+        "Chest tall",
+        "Elbows to ribs"
+      ]
+    },
+    {
+      "name": "Cable Biceps Curl",
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "equipment": "cable",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Elbows pinned",
+        "Squeeze at top"
+      ]
+    },
+    {
+      "name": "Machine Shoulder Press",
+      "primaryMuscles": [
+        "front delts",
+        "side delts"
+      ],
+      "equipment": "machine",
+      "isUnilateral": false,
+      "defaultRestSeconds": 150,
+      "formCues": [
+        "Neutral grip if available",
+        "Ribs down"
+      ]
+    },
+    {
+      "name": "Machine Lateral Raise",
+      "primaryMuscles": [
+        "side delts"
+      ],
+      "equipment": "machine",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Lead with elbows",
+        "Pause at top"
+      ]
+    },
+    {
+      "name": "Dumbbell Shrugs",
+      "primaryMuscles": [
+        "traps"
+      ],
+      "equipment": "dumbbell",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Straight up, no rolling",
+        "Pause at top"
+      ]
+    },
+    {
+      "name": "Preacher Curl (EZ Bar)",
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "equipment": "ez bar",
+      "isUnilateral": false,
+      "defaultRestSeconds": 90,
+      "formCues": [
+        "Upper arm on pad",
+        "Full stretch"
+      ]
+    },
+    {
+      "name": "Dumbbell Concentration Curls",
+      "primaryMuscles": [
+        "biceps"
+      ],
+      "equipment": "dumbbell",
+      "isUnilateral": true,
+      "defaultRestSeconds": 60,
+      "formCues": [
+        "Elbow braced on thigh",
+        "Supinate and squeeze"
+      ]
+    },
+    {
+      "name": "Cable Wood Chop",
+      "primaryMuscles": [
+        "obliques"
+      ],
+      "equipment": "cable",
+      "isUnilateral": true,
+      "defaultRestSeconds": 60,
+      "formCues": [
+        "Rotate from trunk",
+        "Hips mostly still"
+      ]
+    },
+    {
+      "name": "Treadmill Incline Walk",
+      "primaryMuscles": [
+        "cardio"
+      ],
+      "equipment": "treadmill",
+      "isUnilateral": false,
+      "defaultRestSeconds": 0,
+      "formCues": [
+        "5.5 km/h",
+        "8-12% incline, target 10%"
+      ]
+    }
+  ],
+  "planDays": [
+    {
+      "name": "Pull",
+      "sortOrder": 1,
+      "exercises": [
+        {
+          "exercise": "Lat Pulldown",
+          "targetSets": 3,
+          "repRangeLow": 8,
+          "repRangeHigh": 12,
+          "restSeconds": 150,
+          "notes": ""
+        },
+        {
+          "exercise": "Single-Arm Cable Lat Pulldown",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 12,
+          "restSeconds": 90,
+          "notes": "Per side; rest after both sides"
+        },
+        {
+          "exercise": "Chest-Supported Dumbbell Row",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 12,
+          "restSeconds": 120,
+          "notes": ""
+        },
+        {
+          "exercise": "Straight-Arm Pulldown",
+          "targetSets": 2,
+          "repRangeLow": 12,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Machine Reverse Fly",
+          "targetSets": 2,
+          "repRangeLow": 12,
+          "repRangeHigh": 20,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Incline Dumbbell Curl",
+          "targetSets": 3,
+          "repRangeLow": 10,
+          "repRangeHigh": 12,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Dumbbell Hammer Curl",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 12,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Cable Rope Face Pull",
+          "targetSets": 2,
+          "repRangeLow": 15,
+          "repRangeHigh": 20,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "High Cable Kneeling Crunch",
+          "targetSets": 2,
+          "repRangeLow": 12,
+          "repRangeHigh": 15,
+          "restSeconds": 60,
+          "notes": ""
+        },
+        {
+          "exercise": "Treadmill Incline Walk",
+          "targetSets": 1,
+          "repRangeLow": null,
+          "repRangeHigh": null,
+          "restSeconds": 0,
+          "notes": "15 minutes at 5.5 km/h, 10% incline"
+        }
+      ]
+    },
+    {
+      "name": "Push",
+      "sortOrder": 2,
+      "exercises": [
+        {
+          "exercise": "Dumbbell Incline Bench Press",
+          "targetSets": 3,
+          "repRangeLow": 8,
+          "repRangeHigh": 12,
+          "restSeconds": 150,
+          "notes": "Wrist-safe setup; machine incline press is a fine swap"
+        },
+        {
+          "exercise": "Machine Chest Press",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 12,
+          "restSeconds": 120,
+          "notes": ""
+        },
+        {
+          "exercise": "Pec Deck Fly",
+          "targetSets": 2,
+          "repRangeLow": 12,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Cable Lateral Raise",
+          "targetSets": 4,
+          "repRangeLow": 12,
+          "repRangeHigh": 20,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Cable Rope Triceps Pushdown",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Cable Overhead Triceps Extension",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Low-to-High Cable Fly",
+          "targetSets": 2,
+          "repRangeLow": 12,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Hanging Leg Raises",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 15,
+          "restSeconds": 60,
+          "notes": ""
+        },
+        {
+          "exercise": "Treadmill Incline Walk",
+          "targetSets": 1,
+          "repRangeLow": null,
+          "repRangeHigh": null,
+          "restSeconds": 0,
+          "notes": "15 minutes at 5.5 km/h, 10% incline"
+        }
+      ]
+    },
+    {
+      "name": "Legs",
+      "sortOrder": 3,
+      "exercises": [
+        {
+          "exercise": "Machine Hack Squat",
+          "targetSets": 3,
+          "repRangeLow": 8,
+          "repRangeHigh": 12,
+          "restSeconds": 180,
+          "notes": ""
+        },
+        {
+          "exercise": "Leg Press",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 12,
+          "restSeconds": 150,
+          "notes": ""
+        },
+        {
+          "exercise": "Smith Machine Hip Thrust",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 12,
+          "restSeconds": 120,
+          "notes": ""
+        },
+        {
+          "exercise": "Seated Leg Extension",
+          "targetSets": 2,
+          "repRangeLow": 12,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Lying Leg Curl",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Machine Seated Calf Raise",
+          "targetSets": 3,
+          "repRangeLow": 10,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Machine Hip Abduction (Seated)",
+          "targetSets": 2,
+          "repRangeLow": 12,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Machine Hip Adduction (Seated)",
+          "targetSets": 2,
+          "repRangeLow": 12,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Dumbbell Standing Calf Raise",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Treadmill Incline Walk",
+          "targetSets": 1,
+          "repRangeLow": null,
+          "repRangeHigh": null,
+          "restSeconds": 0,
+          "notes": "15 minutes at 5.5 km/h, 10% incline"
+        }
+      ]
+    },
+    {
+      "name": "Upper",
+      "sortOrder": 4,
+      "exercises": [
+        {
+          "exercise": "Pull-Up",
+          "targetSets": 3,
+          "repRangeLow": 8,
+          "repRangeHigh": 12,
+          "restSeconds": 180,
+          "notes": "Track total reps; beat 24"
+        },
+        {
+          "exercise": "Cable Seated Row",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 12,
+          "restSeconds": 120,
+          "notes": ""
+        },
+        {
+          "exercise": "Dumbbell Incline Bench Press",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 12,
+          "restSeconds": 150,
+          "notes": "Wrist-safe setup"
+        },
+        {
+          "exercise": "Cable Lateral Raise",
+          "targetSets": 3,
+          "repRangeLow": 15,
+          "repRangeHigh": 20,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Cable Biceps Curl",
+          "targetSets": 2,
+          "repRangeLow": 12,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Machine Chest Press",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 12,
+          "restSeconds": 120,
+          "notes": ""
+        },
+        {
+          "exercise": "Chest-Supported Dumbbell Row",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 12,
+          "restSeconds": 120,
+          "notes": ""
+        },
+        {
+          "exercise": "Pec Deck Fly",
+          "targetSets": 2,
+          "repRangeLow": 12,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Hanging Leg Raises",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 15,
+          "restSeconds": 60,
+          "notes": ""
+        },
+        {
+          "exercise": "Treadmill Incline Walk",
+          "targetSets": 1,
+          "repRangeLow": null,
+          "repRangeHigh": null,
+          "restSeconds": 0,
+          "notes": "15 minutes at 5.5 km/h, 10% incline"
+        }
+      ]
+    },
+    {
+      "name": "Delts + Arms",
+      "sortOrder": 5,
+      "exercises": [
+        {
+          "exercise": "Machine Shoulder Press",
+          "targetSets": 3,
+          "repRangeLow": 8,
+          "repRangeHigh": 12,
+          "restSeconds": 150,
+          "notes": "Neutral grip if available"
+        },
+        {
+          "exercise": "Machine Lateral Raise",
+          "targetSets": 4,
+          "repRangeLow": 12,
+          "repRangeHigh": 20,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Machine Reverse Fly",
+          "targetSets": 3,
+          "repRangeLow": 12,
+          "repRangeHigh": 20,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Dumbbell Shrugs",
+          "targetSets": 2,
+          "repRangeLow": 12,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Preacher Curl (EZ Bar)",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 12,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Dumbbell Concentration Curls",
+          "targetSets": 2,
+          "repRangeLow": 12,
+          "repRangeHigh": 15,
+          "restSeconds": 60,
+          "notes": "Per arm; rest after both arms"
+        },
+        {
+          "exercise": "Cable Rope Triceps Pushdown",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Cable Overhead Triceps Extension",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 15,
+          "restSeconds": 90,
+          "notes": ""
+        },
+        {
+          "exercise": "Cable Wood Chop",
+          "targetSets": 2,
+          "repRangeLow": 10,
+          "repRangeHigh": 12,
+          "restSeconds": 60,
+          "notes": "Per side; rest after both sides"
+        },
+        {
+          "exercise": "Treadmill Incline Walk",
+          "targetSets": 1,
+          "repRangeLow": null,
+          "repRangeHigh": null,
+          "restSeconds": 0,
+          "notes": "15 minutes at 5.5 km/h, 10% incline"
+        }
+      ]
+    }
+  ]
+}
