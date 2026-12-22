@@ -29,6 +29,10 @@ final class SystemRestNotifications: RestNotifying {
 
     private var authorization: Task<Void, Never>?
     private var scheduling: Task<Void, Never>?
+    /// Bumped by every schedule and cancel, so a slow `add` can tell whether it is still the latest request.
+    private var generation = 0
+    /// True while a notification is wanted (after a schedule, until the next cancel).
+    private var isWanted = false
 
     func requestAuthorizationIfNeeded() {
         authorization = Task {
@@ -50,11 +54,14 @@ final class SystemRestNotifications: RestNotifying {
             return
         }
         scheduling?.cancel()
+        generation += 1
+        isWanted = true
+        let mine = generation
         let authorization = authorization
         scheduling = Task {
             // Wait for an unanswered permission prompt, so the request isn't added before the answer.
             await authorization?.value
-            guard !Task.isCancelled else { return }
+            guard mine == generation else { return }
 
             let content = UNMutableNotificationContent()
             content.title = "Rest over"
@@ -70,8 +77,9 @@ final class SystemRestNotifications: RestNotifying {
             } catch {
                 Logger.workout.error("Scheduling the rest notification failed: \(String(describing: error), privacy: .public)")
             }
-            // Cancelled while the request was being added: take it back out.
-            if Task.isCancelled {
+            // Superseded while the request was being added. A newer schedule replaces this request
+            // under the same id, so leave it; only a cancel (nothing wanted any more) takes it back out.
+            if mine != generation && !isWanted {
                 center.removePendingNotificationRequests(withIdentifiers: [Self.identifier])
             }
         }
@@ -80,6 +88,8 @@ final class SystemRestNotifications: RestNotifying {
     func cancel() {
         scheduling?.cancel()
         scheduling = nil
+        generation += 1
+        isWanted = false
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.identifier])
     }
 }
