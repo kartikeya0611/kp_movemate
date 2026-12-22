@@ -1,0 +1,192 @@
+import Foundation
+import SwiftData
+
+public enum WorkoutSessionError: Error, Equatable {
+    /// Another workout is still unfinished; resume or discard it first.
+    case alreadyInProgress
+    /// Finish needs at least one ticked set.
+    case nothingLogged
+}
+
+/// The life of the active workout: start, tick sets, finish or discard.
+/// Every function that changes data saves the context straight away, so nothing is lost if the app is killed.
+@MainActor
+public enum WorkoutSession {
+    /// Rest longer than this (15 minutes) is not recorded as rest.
+    static let maxRecordedRestSeconds = 900
+
+    /// The workout in progress, if any (there is at most one).
+    public static func unfinished(in context: ModelContext) throws -> Workout? {
+        var descriptor = FetchDescriptor<Workout>(
+            predicate: #Predicate { $0.finishedAt == nil },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
+    }
+
+    /// Starts a workout from a plan day: copies each plan exercise's targets into a `WorkoutExercise`
+    /// (so today-only changes never touch the plan) and creates prefilled, unticked set rows.
+    @discardableResult
+    public static func start(day: PlanDay, at date: Date, in context: ModelContext) throws -> Workout {
+        guard try unfinished(in: context) == nil else { throw WorkoutSessionError.alreadyInProgress }
+
+        let workout = Workout(planDay: day, title: day.name, startedAt: date, source: .app)
+        context.insert(workout)
+
+        for planItem in day.sortedExercises {
+            let item = WorkoutExercise(
+                exercise: planItem.exercise,
+                sortOrder: planItem.sortOrder,
+                targetSets: planItem.targetSets,
+                repRangeLow: planItem.repRangeLow,
+                repRangeHigh: planItem.repRangeHigh,
+                restSeconds: planItem.restSeconds,
+                notes: planItem.notes,
+                supersetGroup: planItem.supersetGroup
+            )
+            context.insert(item)
+            item.workout = workout
+
+            // History is looked up once per exercise, not once per row.
+            let previous = try planItem.exercise.map { try Prefill.previousSets(for: $0, in: context) } ?? []
+            var rowOrder = 0
+            for setIndex in 0..<planItem.targetSets {
+                let rows = makeRows(for: item, setIndex: setIndex, rowOrder: rowOrder, previous: previous, in: context)
+                rowOrder += rows.count
+            }
+        }
+
+        try context.save()
+        return workout
+    }
+
+    /// Starts an ad-hoc workout with no plan day and no exercises.
+    @discardableResult
+    public static func startEmpty(at date: Date, in context: ModelContext) throws -> Workout {
+        guard try unfinished(in: context) == nil else { throw WorkoutSessionError.alreadyInProgress }
+        let workout = Workout(planDay: nil, title: "Workout", startedAt: date, source: .app)
+        context.insert(workout)
+        try context.save()
+        return workout
+    }
+
+    /// Adds the row(s) for one set of `item`: left and right rows for a unilateral strength exercise, otherwise one.
+    /// Rows are prefilled from history, unticked, and take `rowOrder`, `rowOrder + 1`, … in creation order.
+    @discardableResult
+    public static func makeRows(
+        for item: WorkoutExercise,
+        setIndex: Int,
+        setType: SetType = .normal,
+        rowOrder: Int,
+        in context: ModelContext
+    ) throws -> [WorkoutSet] {
+        let previous = try item.exercise.map { try Prefill.previousSets(for: $0, in: context) } ?? []
+        let rows = makeRows(
+            for: item, setIndex: setIndex, setType: setType, rowOrder: rowOrder, previous: previous, in: context
+        )
+        try context.save()
+        return rows
+    }
+
+    /// `makeRows` with history already fetched (`Prefill.previousSets`). Does not save.
+    static func makeRows(
+        for item: WorkoutExercise,
+        setIndex: Int,
+        setType: SetType = .normal,
+        rowOrder: Int,
+        previous: [WorkoutSet],
+        in context: ModelContext
+    ) -> [WorkoutSet] {
+        let exercise = item.exercise
+        let isPerSide = exercise.map { $0.isUnilateral && $0.kind != .cardio } ?? false
+        let sides: [Side?] = isPerSide ? [.left, .right] : [nil]
+
+        return sides.enumerated().map { offset, side in
+            let values = Prefill.values(setIndex: setIndex, side: side, setType: setType, from: previous)
+            let row = WorkoutSet(
+                exercise: exercise,
+                setIndex: setIndex,
+                setType: setType,
+                weightKg: values.weightKg,
+                reps: values.reps,
+                side: side,
+                durationMinutes: values.durationMinutes,
+                speedKmh: values.speedKmh,
+                inclinePercent: values.inclinePercent,
+                targetRestSeconds: item.restSeconds
+            )
+            row.rowOrder = rowOrder + offset
+            context.insert(row)
+            row.workoutExercise = item
+            row.workout = item.workout
+            return row
+        }
+    }
+
+    /// Marks `set` done at `date` and records the actual rest on the previously ticked set.
+    /// Returns the rest to count down (see `RestRules`), or nil when no rest starts.
+    @discardableResult
+    public static func tick(_ set: WorkoutSet, at date: Date, in context: ModelContext) throws -> Int? {
+        if let previous = previousTicked(before: date, for: set) {
+            let seconds = Int(date.timeIntervalSince(previous.completedAt ?? date).rounded())
+            previous.actualRestSeconds = seconds <= maxRecordedRestSeconds ? seconds : nil
+        }
+        set.completedAt = date
+        try context.save()
+        return RestRules.restSeconds(afterTicking: set)
+    }
+
+    /// Marks `set` not done again and forgets its recorded rest.
+    public static func untick(_ set: WorkoutSet, in context: ModelContext) throws {
+        set.completedAt = nil
+        set.actualRestSeconds = nil
+        try context.save()
+    }
+
+    /// Ends the workout: deletes unticked rows and exercises left with no sets, then sets `finishedAt`
+    /// and `durationMinutes` (rounded). Throws `.nothingLogged` (changing nothing) if no set is ticked.
+    public static func finish(_ workout: Workout, at date: Date, in context: ModelContext) throws {
+        guard workout.sets.contains(where: \.isCompleted) else { throw WorkoutSessionError.nothingLogged }
+
+        for set in workout.sets where !set.isCompleted {
+            context.delete(set)
+        }
+        for item in workout.exercises where !item.sets.contains(where: \.isCompleted) {
+            context.delete(item)
+        }
+        workout.finishedAt = date
+        let minutes = date.timeIntervalSince(workout.startedAt) / 60
+        workout.durationMinutes = Int(minutes.rounded(.toNearestOrAwayFromZero))
+        try context.save()
+    }
+
+    /// Deletes the workout with all its exercises and sets.
+    public static func discard(_ workout: Workout, in context: ModelContext) throws {
+        context.delete(workout)
+        try context.save()
+    }
+
+    // MARK: - Helpers
+
+    /// The workout's set ticked most recently before `date`, other than `set`.
+    /// Nil when that set is the left partner of `set` (the L→R gap is not rest; the rest before the pair
+    /// was already recorded when the left row was ticked).
+    private static func previousTicked(before date: Date, for set: WorkoutSet) -> WorkoutSet? {
+        let candidates = (set.workout?.sets ?? []).filter { other in
+            guard other !== set, let completedAt = other.completedAt else { return false }
+            return completedAt <= date
+        }
+        let latest = candidates.max { ($0.completedAt ?? .distantPast) < ($1.completedAt ?? .distantPast) }
+        guard let latest else { return nil }
+        return isLeftPartner(latest, of: set) ? nil : latest
+    }
+
+    private static func isLeftPartner(_ other: WorkoutSet, of set: WorkoutSet) -> Bool {
+        set.side == .right
+            && other.side == .left
+            && other.setIndex == set.setIndex
+            && other.setType == set.setType
+            && other.workoutExercise === set.workoutExercise
+    }
+}
