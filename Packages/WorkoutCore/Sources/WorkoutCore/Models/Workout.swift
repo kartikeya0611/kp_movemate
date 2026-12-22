@@ -13,8 +13,20 @@ public final class Workout {
     public var durationMinutes: Int?
     public var source: WorkoutSource
     public var notes: String?
+    /// Every set of the session; each set also belongs to one of `exercises`.
     @Relationship(deleteRule: .cascade, inverse: \WorkoutSet.workout)
     public var sets: [WorkoutSet] = []
+    /// The session's exercise slots (targets copied from the plan, so today-only changes never touch it).
+    @Relationship(deleteRule: .cascade, inverse: \WorkoutExercise.workout)
+    public var exercises: [WorkoutExercise] = []
+
+    /// The session's exercises in on-screen order.
+    public var sortedExercises: [WorkoutExercise] {
+        exercises.sorted { $0.sortOrder < $1.sortOrder }
+    }
+
+    /// True once the session has been finished (it is no longer the active workout).
+    public var isFinished: Bool { finishedAt != nil }
 
     public init(
         planDay: PlanDay?,

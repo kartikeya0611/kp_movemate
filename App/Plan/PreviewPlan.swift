@@ -8,10 +8,7 @@ import WorkoutCore
 enum PreviewPlan {
     static let container: ModelContainer = {
         do {
-            let container = try ModelContainer(
-                for: Schema(WorkoutSchema.models),
-                configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-            )
+            let container = try WorkoutStore.makeContainer(inMemory: true)
             if let url = Bundle.main.url(forResource: "plan", withExtension: "json") {
                 try PlanImporter.seedIfEmpty(context: container.mainContext, planData: Data(contentsOf: url))
             }

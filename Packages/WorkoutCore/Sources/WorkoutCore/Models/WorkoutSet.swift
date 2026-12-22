@@ -6,6 +6,10 @@ import SwiftData
 public final class WorkoutSet {
     public var id: UUID = UUID()
     public var workout: Workout?
+    /// The exercise slot this row sits in (nil only for rows stored before schema V2).
+    public var workoutExercise: WorkoutExercise?
+    /// Row position within its exercise, so warm-ups and added sets keep their place.
+    public var rowOrder: Int = 0
     public var exercise: Exercise?
     public var setIndex: Int
     public var setType: SetType
@@ -21,6 +25,9 @@ public final class WorkoutSet {
     public var completedAt: Date?
     public var targetRestSeconds: Int?
     public var actualRestSeconds: Int?
+
+    /// Ticked: the set was done (`completedAt` is set).
+    public var isCompleted: Bool { completedAt != nil }
 
     public init(
         exercise: Exercise?,
