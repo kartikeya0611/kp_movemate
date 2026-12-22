@@ -112,6 +112,7 @@ High-quality HEVC (`.mov`/`.mp4`) loops bundled in the app for every plan exerci
 
 1. **Skeleton + seed data.** xcodegen project (iOS + watchOS targets), SwiftData model, seed five plan days, plan list screen. Watch target builds.
 2. **Logging + plan editor.** Active workout, tick sets, prefill from last session (load `history.json` here), history. Create/edit workouts by hand. Usable in the gym from here.
+   - *Slice 2 as built (22 Dec 2026):* logging shipped first. The hand-made plan editor is deferred to its own slice, "2b", and its timing is up to the user (before slice 3 or later). A phone-only rest countdown (with a notification) arrived early; slice 4 adds the Watch side.
 3. **Muse import.** Clipboard + file import with preview.
 4. **Rest timer + Watch.** Auto-start on tick, watch countdown + haptics, +30s/pause/skip. Test with phone locked in a pocket. (Moved ahead of demos — it's the most-missed feature, and licensed clips aren't sourced yet.)
 5. **Demos.** Demo sheet with HD loops and cues on every plan exercise (placeholder + cues until licensed clips exist).
