@@ -99,8 +99,7 @@ public enum WorkoutSession {
         in context: ModelContext
     ) -> [WorkoutSet] {
         let exercise = item.exercise
-        let isPerSide = exercise.map { $0.isUnilateral && $0.kind != .cardio } ?? false
-        let sides: [Side?] = isPerSide ? [.left, .right] : [nil]
+        let sides: [Side?] = isPerSide(exercise) ? [.left, .right] : [nil]
 
         return sides.enumerated().map { offset, side in
             let values = Prefill.values(setIndex: setIndex, side: side, setType: setType, from: previous)
@@ -168,6 +167,11 @@ public enum WorkoutSession {
     }
 
     // MARK: - Helpers
+
+    /// True when the exercise logs left and right rows (unilateral strength).
+    static func isPerSide(_ exercise: Exercise?) -> Bool {
+        exercise.map { $0.isUnilateral && $0.kind != .cardio } ?? false
+    }
 
     /// The workout's set ticked most recently before `date`, other than `set`.
     /// Nil when that set is the left partner of `set` (the L→R gap is not rest; the rest before the pair
