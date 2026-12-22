@@ -19,7 +19,7 @@ struct ExercisePickerSheet: View {
                     pick(exercise)
                 } label: {
                     HStack(spacing: 12) {
-                        ExerciseThumbnail(exercise: exercise, size: 40)
+                        ExerciseImage(exercise: exercise, size: 40)
                         Text(exercise.name)
                             .foregroundStyle(.primary)
                     }

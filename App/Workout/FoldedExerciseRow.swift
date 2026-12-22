@@ -12,9 +12,7 @@ struct FoldedExerciseRow: View {
         let count = item.sets.filter { $0.side != .left }.count
         Button(action: toggle) {
             HStack(spacing: 8) {
-                if let exercise = item.exercise {
-                    ExerciseThumbnail(exercise: exercise, size: 28)
-                }
+                ExerciseImage(exercise: item.exercise, size: 28)
                 Text(item.exercise?.name ?? "Exercise")
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)

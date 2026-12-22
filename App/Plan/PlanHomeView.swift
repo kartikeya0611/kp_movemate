@@ -9,14 +9,19 @@ struct PlanHomeView: View {
     @Query(sort: \PlanDay.sortOrder) private var days: [PlanDay]
     @Query(filter: #Predicate<Workout> { $0.finishedAt == nil }, sort: \Workout.startedAt, order: .reverse)
     private var unfinished: [Workout]
+    @Query(filter: #Predicate<Workout> { $0.finishedAt != nil })
+    private var finished: [Workout]
+    @Environment(\.scenePhase) private var scenePhase
     @State private var confirmingReplace = false
+    /// "Today" for the week strip; refreshed at midnight and when the app comes back to the foreground.
+    @State private var now = Date.now
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     PlanGreetingView()
-                    WeekStripView(planDayCount: days.count)
+                    WeekStripView(planDayCount: days.count, workouts: finished, now: now)
                     Text("Workouts")
                         .font(.title2.bold())
                     ScrollView(.horizontal) {
@@ -36,6 +41,12 @@ struct PlanHomeView: View {
                 .padding()
             }
             .background(Theme.background)
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+                now = .now
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { now = .now }
+            }
             .resumeBarInset()
             .navigationDestination(for: PlanDay.self) { day in
                 DayDetailView(day: day)

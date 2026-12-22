@@ -70,9 +70,7 @@ struct ExerciseBlockView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            if let exercise = item.exercise {
-                ExerciseThumbnail(exercise: exercise)
-            }
+            ExerciseImage(exercise: item.exercise, size: 32)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.exercise?.name ?? "Exercise")
                     .font(.headline)
