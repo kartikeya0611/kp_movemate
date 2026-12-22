@@ -26,8 +26,8 @@ targets:
     # Local.xcconfig holds DEVELOPMENT_TEAM (your Apple Team ID). It's git-ignored;
     # copy Local.xcconfig.example to Local.xcconfig and fill it in.
     configFiles:
-      Debug: Local.xcconfig
-      Release: Local.xcconfig
+      Debug: Signing.xcconfig
+      Release: Signing.xcconfig
     sources:
       - path: App
       - path: data/seed/plan.json
@@ -58,8 +58,8 @@ targets:
     type: application
     platform: watchOS
     configFiles:
-      Debug: Local.xcconfig
-      Release: Local.xcconfig
+      Debug: Signing.xcconfig
+      Release: Signing.xcconfig
     sources:
       - path: Watch
     settings:

@@ -1,0 +1,3 @@
+// Shared signing settings. Your Team ID goes in the git-ignored Local.xcconfig (see Local.xcconfig.example).
+// The "?" makes the include optional, so the project still generates and builds for simulators without it.
+#include? "Local.xcconfig"
