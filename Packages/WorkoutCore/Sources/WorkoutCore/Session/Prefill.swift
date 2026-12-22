@@ -4,12 +4,16 @@ import SwiftData
 /// Works out what a new set row should start with, from the last time the exercise was done.
 @MainActor
 public enum Prefill {
-    /// Completed sets of `exercise` from the most recent finished workout that has any.
+    /// Completed sets of `exercise` from the most recent finished workout with at least one completed working set of it
+    /// (warm-up-only sessions are skipped; cardio sets count as working).
     /// Sorted by set index, then side (left, none, right). Empty when there is no history.
     public static func previousSets(for exercise: Exercise, in context: ModelContext) throws -> [WorkoutSet] {
         let finished = FetchDescriptor<Workout>(
             predicate: #Predicate { $0.finishedAt != nil },
-            sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+            sortBy: [
+                SortDescriptor(\.startedAt, order: .reverse),
+                SortDescriptor(\.finishedAt, order: .reverse),
+            ]
         )
         let exerciseID = exercise.persistentModelID
         // The dataset is small (one user), so filtering in memory is fine.
@@ -17,7 +21,8 @@ public enum Prefill {
             let matches = workout.sets.filter {
                 $0.completedAt != nil && $0.exercise?.persistentModelID == exerciseID
             }
-            if !matches.isEmpty {
+            // A session with only warm-ups of this exercise says nothing about working weights.
+            if matches.contains(where: { $0.setType != .warmup }) {
                 return matches.sorted { lhs, rhs in
                     if lhs.setIndex != rhs.setIndex { return lhs.setIndex < rhs.setIndex }
                     return sideRank(lhs.side) < sideRank(rhs.side)
@@ -43,14 +48,15 @@ public enum Prefill {
         }
 
         let working = previous.filter { $0.setType != .warmup }
-        if let hit = match(setIndex: setIndex, side: side, in: working) {
-            return strengthValues(hit)
+        let sameType = working.filter { $0.setType == setType }
+        // Same type first (normal with normal, drop with drop), then the other working type.
+        // Within a pool: same index (and side), else the last set (fewer sets last time).
+        for pool in [sameType, working] {
+            if let hit = match(setIndex: setIndex, side: side, in: pool) ?? lastSet(in: pool, side: side) {
+                return strengthValues(hit)
+            }
         }
-        // Fewer sets last time: use the last working set (preferring the same side).
-        guard let top = working.map(\.setIndex).max() else { return .empty }
-        let last = working.filter { $0.setIndex == top }
-        let pick = last.first { $0.side == side } ?? last.first { $0.side == nil } ?? last.last
-        return pick.map(strengthValues) ?? .empty
+        return .empty
     }
 
     /// The PREVIOUS column text: "70×10", "72.5×8", "BW×12", cardio "15 min · 5.5", or "—" when empty.
@@ -74,6 +80,13 @@ public enum Prefill {
     private static func match(setIndex: Int, side: Side?, in sets: [WorkoutSet]) -> WorkoutSet? {
         let sameIndex = sets.filter { $0.setIndex == setIndex }
         return sameIndex.first { $0.side == side } ?? sameIndex.first { $0.side == nil }
+    }
+
+    /// The set with the highest index, preferring the same side, then no side.
+    private static func lastSet(in sets: [WorkoutSet], side: Side?) -> WorkoutSet? {
+        guard let top = sets.map(\.setIndex).max() else { return nil }
+        let last = sets.filter { $0.setIndex == top }
+        return last.first { $0.side == side } ?? last.first { $0.side == nil } ?? last.last
     }
 
     private static func strengthValues(_ set: WorkoutSet) -> SetValues {

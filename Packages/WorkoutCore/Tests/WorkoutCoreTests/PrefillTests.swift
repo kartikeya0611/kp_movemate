@@ -119,6 +119,43 @@ struct PrefillTests {
         #expect(try Prefill.previousSets(for: lat, in: ctx).isEmpty)
     }
 
+    @Test func warmupOnlySessionSkipped() throws {
+        logWorkout(ctx, exercise: lat, startedAt: day0, sets: [(0, nil, .normal, 50, 10)])
+        logWorkout(ctx, exercise: lat, startedAt: day0.addingTimeInterval(86_400), sets: [(0, nil, .warmup, 20, 12)])
+        let prev = try Prefill.previousSets(for: lat, in: ctx)
+        #expect(values(0, from: prev) == SetValues(weightKg: 50, reps: 10))
+    }
+
+    @Test func sameSetTypePreferred() throws {
+        logWorkout(ctx, exercise: lat, startedAt: day0, sets: [
+            (0, nil, .normal, 100, 8), (1, nil, .normal, 100, 8), (2, nil, .normal, 100, 8),
+            (3, nil, .drop, 60, 10),
+        ])
+        let prev = try Prefill.previousSets(for: lat, in: ctx)
+        #expect(values(3, type: .normal, from: prev) == SetValues(weightKg: 100, reps: 8))
+        #expect(values(3, type: .drop, from: prev) == SetValues(weightKg: 60, reps: 10))
+        // No drop at index 1 last time, but a drop exists: a drop row takes the last drop.
+        #expect(values(1, type: .drop, from: prev) == SetValues(weightKg: 60, reps: 10))
+    }
+
+    @Test func dropRowWithoutDropHistoryUsesWorkingSet() throws {
+        logWorkout(ctx, exercise: lat, startedAt: day0, sets: [(0, nil, .normal, 60, 10), (1, nil, .normal, 65, 8)])
+        let prev = try Prefill.previousSets(for: lat, in: ctx)
+        #expect(values(1, type: .drop, from: prev) == SetValues(weightKg: 65, reps: 8))
+    }
+
+    @Test func newestWorkoutWithoutThisExerciseSkipped() throws {
+        let row = Exercise(
+            name: "Row", primaryMuscles: ["Back"], equipment: "cable",
+            formCues: [], isUnilateral: false, defaultRestSeconds: 90
+        )
+        ctx.insert(row)
+        logWorkout(ctx, exercise: lat, startedAt: day0, sets: [(0, nil, .normal, 50, 10)])
+        logWorkout(ctx, exercise: row, startedAt: day0.addingTimeInterval(86_400), sets: [(0, nil, .normal, 80, 10)])
+        let prev = try Prefill.previousSets(for: lat, in: ctx)
+        #expect(values(0, from: prev) == SetValues(weightKg: 50, reps: 10))
+    }
+
     @Test func cardioValues() throws {
         let walk = Exercise(
             name: "Treadmill", primaryMuscles: ["Cardio"], equipment: "machine",
