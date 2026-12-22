@@ -63,7 +63,7 @@ New `@Model WorkoutExercise` — one exercise's slot in one workout, a copy of t
 Changes to existing models:
 
 - `Workout.exercises: [WorkoutExercise]` — cascade, inverse `WorkoutExercise.workout`. `Workout.sets` stays (every set belongs to both its workout and its workout-exercise) so prefill queries can sort by `workout.startedAt` without a second hop.
-- `WorkoutSet.workoutExercise: WorkoutExercise?` (new, optional).
+- `WorkoutSet.workoutExercise: WorkoutExercise?` (new, optional) and `WorkoutSet.rowOrder: Int = 0` (row position within its exercise, so warm-ups and added sets keep their place) — added while planning.
 
 **Migration.** The store on the user's phone holds only the seeded plan (no workouts). V2 adds an entity and optional relationships, so a lightweight stage V1 → V2 is expected to work. To make SwiftData's versioning real, `WorkoutSchemaV1` must hold frozen nested copies of the V1 model classes; `WorkoutSchemaV2` uses the live classes. The `ModelContainer` is created with `WorkoutMigrationPlan` (this was a slice 1 carry-over). **Required test:** create a V1 store on disk with the seeded plan, open it with the V2 container + migration plan, and assert the 5 days / 36 exercises survive. If the migration fails at launch, the app must show an error screen and not delete the store.
 
@@ -146,7 +146,7 @@ Source: the completed sets of the same exercise from the **most recent finished 
 - WorkoutStarter: rows per plan exercise, unilateral L/R pairs, cardio single row, targets copied, plan untouched; only one unfinished workout.
 - Finish: unticked rows and empty exercises deleted, duration set.
 - RestTimer: remaining, ±15s with floor, finished; unilateral L starts nothing, R starts; drop set starts nothing; actual-rest calculation incl. >15 min → nil.
-- HistoryImporter: real file shape (fixture copy in tests, **not** the git-ignored file) → 3 workouts / 65 sets; noon timestamps; planDay match; inclineLevel mapping; unknown exercise created; second run adds nothing; bad JSON names the field.
+- HistoryImporter: inline fixture in the same shape with **invented numbers** (the real file's lift numbers must not reach the public repo); a test that runs only when the real file exists checks 3 workouts / 65 sets; noon timestamps; planDay match; inclineLevel mapping; unknown exercise created; second run adds nothing; bad JSON names the field.
 - WeekProgress: distinct plan days, week boundaries (Sunday night / Monday morning), ad hoc ticks day but not count.
 - Migration: V1 on-disk store → V2 keeps plan data.
 - Launch flags upgrade path.
