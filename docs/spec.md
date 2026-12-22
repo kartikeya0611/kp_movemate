@@ -25,7 +25,7 @@ Target devices: iPhone 13, Apple Watch SE 3.
 - [x] **Xcode** (27.3 installed) from the Mac App Store, with iOS + watchOS platforms (~30–40 GB). Then `sudo xcode-select -s /Applications/Xcode.app` and `sudo xcodebuild -license accept`.
 - [ ] `brew install swiftlint` (needs full Xcode first)
 - [ ] `gh auth login`
-- [ ] Apple ID signed into Xcode (Settings → Accounts) — free "Personal Team"
+- [x] Apple ID signed into Xcode (Settings → Accounts) — free "Personal Team" (app installed on the iPhone 13, 22 Dec 2026)
 - [ ] Developer Mode on iPhone (Settings → Privacy & Security) and on Watch
 
 Not needed now: Supabase, Cloudflare, any paid account.
