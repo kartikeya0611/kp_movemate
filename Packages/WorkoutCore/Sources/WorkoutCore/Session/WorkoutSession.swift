@@ -156,10 +156,20 @@ public enum WorkoutSession {
         try context.save()
     }
 
+    /// A workout finished more than this (60 minutes) after its last ticked set was forgotten:
+    /// it ends at that last tick instead.
+    static let forgottenFinishSeconds: TimeInterval = 60 * 60
+
     /// Ends the workout: deletes unticked rows and exercises left with no sets, then sets `finishedAt`
     /// and `durationMinutes` (rounded). Throws `.nothingLogged` (changing nothing) if no set is ticked.
+    ///
+    /// `finishedAt` is `date`, unless the last ticked set is more than 60 minutes older (a workout left
+    /// unfinished and finished the next day): then the workout ends at that last tick, so its duration
+    /// isn't stretched over the gap.
     public static func finish(_ workout: Workout, at date: Date, in context: ModelContext) throws {
-        guard workout.sets.contains(where: \.isCompleted) else { throw WorkoutSessionError.nothingLogged }
+        let lastTick = workout.sets.compactMap(\.completedAt).max()
+        guard let lastTick else { throw WorkoutSessionError.nothingLogged }
+        let finishedAt = date.timeIntervalSince(lastTick) > forgottenFinishSeconds ? lastTick : date
 
         for set in workout.sets where !set.isCompleted {
             context.delete(set)
@@ -167,8 +177,8 @@ public enum WorkoutSession {
         for item in workout.exercises where !item.sets.contains(where: \.isCompleted) {
             context.delete(item)
         }
-        workout.finishedAt = date
-        let minutes = date.timeIntervalSince(workout.startedAt) / 60
+        workout.finishedAt = finishedAt
+        let minutes = finishedAt.timeIntervalSince(workout.startedAt) / 60
         workout.durationMinutes = Int(minutes.rounded(.toNearestOrAwayFromZero))
         try context.save()
     }

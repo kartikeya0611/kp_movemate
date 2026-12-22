@@ -273,6 +273,32 @@ struct WorkoutSessionTests {
         #expect(workout.durationMinutes == 31)
     }
 
+    @Test func finishSoonAfterLastTickEndsNow() throws {
+        let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
+        let lastTick = t0.addingTimeInterval(40 * 60)
+        try tickFilled(try item("Lat Pulldown", in: workout).sortedSets[0], at: lastTick, in: ctx)
+
+        let at = lastTick.addingTimeInterval(10 * 60)
+        try WorkoutSession.finish(workout, at: at, in: ctx)
+
+        #expect(workout.finishedAt == at)
+        #expect(workout.durationMinutes == 50)
+    }
+
+    @Test func finishLongAfterLastTickEndsAtLastTick() throws {
+        let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
+        let rows = try item("Lat Pulldown", in: workout).sortedSets
+        try tickFilled(rows[0], at: t0.addingTimeInterval(5 * 60), in: ctx)
+        let lastTick = t0.addingTimeInterval(45 * 60)
+        try tickFilled(rows[1], at: lastTick, in: ctx)
+
+        // Forgotten overnight: finished 20 hours after the last tick.
+        try WorkoutSession.finish(workout, at: lastTick.addingTimeInterval(20 * 60 * 60), in: ctx)
+
+        #expect(workout.finishedAt == lastTick)
+        #expect(workout.durationMinutes == 45)
+    }
+
     @Test func finishWithNothingTickedThrows() throws {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         #expect(throws: WorkoutSessionError.nothingLogged) {

@@ -116,8 +116,8 @@ public enum Prefill {
         }
     }
 
-    /// 70 -> "70", 72.5 -> "72.5".
+    /// 70 -> "70", 72.5 -> "72.5" (always a point, as in `WorkoutSummary.formatWeight`).
     private nonisolated static func trimmed(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...2)).grouping(.never))
+        WorkoutSummary.formatWeight(value)
     }
 }

@@ -133,6 +133,24 @@ struct WorkoutEditingTests {
         #expect(row.weightKg == 10 && row.reps == 8)
     }
 
+    @Test func addSetBelowEmptyRowUsesPrefill() throws {
+        let pullUp = try exercise("Pull-Up")
+        logWorkout(ctx, exercise: pullUp, startedAt: earlier, sets: [(0, nil, .normal, 10, 8), (1, nil, .normal, 5, 7)])
+        let workout = try WorkoutSession.startEmpty(at: t0, in: ctx)
+        let item = try WorkoutSession.addExercise(pullUp, to: workout, in: ctx)
+        let last = try #require(item.sortedSets.last)
+        last.weightKg = nil
+        last.reps = nil
+
+        try WorkoutSession.addSet(to: item, in: ctx)
+
+        let added = try #require(item.sortedSets.last)
+        #expect(item.sets.count == 4)
+        #expect(added.setIndex == 3)
+        // The row above is blank, so the new row is prefilled (set 4 → last time's last set).
+        #expect(added.weightKg == 5 && added.reps == 7)
+    }
+
     @Test func addSetInEditModeIsTicked() throws {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         let lat = try item("Lat Pulldown", in: workout)

@@ -35,8 +35,8 @@ extension WorkoutSession {
     }
 
     /// Adds one working set at the end of `item` (an L+R pair for a unilateral exercise).
-    /// Each new row copies the values of the last working row of the same side, or is prefilled from
-    /// history when there is none.
+    /// Each new row copies the values of the last working row of the same side if that row has values
+    /// (reps, or minutes for cardio); otherwise it is prefilled from history.
     public static func addSet(
         to item: WorkoutExercise,
         completedAt: Date? = nil,
@@ -49,7 +49,7 @@ extension WorkoutSession {
 
         // History is only needed when some side has no working row to copy from.
         let sides: [Side?] = isPerSide(item.exercise) ? [.left, .right] : [nil]
-        let sources = sides.map { side in working.last { $0.side == side } }
+        let sources = sides.map { side in working.last { $0.side == side }.flatMap { hasValues($0) ? $0 : nil } }
         let previous = sources.contains { $0 == nil }
             ? try item.exercise.map { try Prefill.previousSets(for: $0, before: historyCutoff(item), in: context) } ?? []
             : []
@@ -81,6 +81,8 @@ extension WorkoutSession {
     ) throws {
         let workingIndexes = Set(item.sets.filter { $0.setType != .warmup }.map(\.setIndex))
         let count = max(1, workingIndexes.count)
+        // Everything that can throw happens before the old rows are deleted, so a failure changes nothing.
+        let previous = try Prefill.previousSets(for: exercise, before: historyCutoff(item), in: context)
 
         let oldRows = item.sets
         item.sets = []
@@ -95,7 +97,7 @@ extension WorkoutSession {
         item.repRangeLow = nil
         item.repRangeHigh = nil
         item.notes = ""
-        try makeSets(count: count, for: item, completedAt: completedAt, in: context)
+        makeSets(count: count, for: item, completedAt: completedAt, previous: previous, in: context)
         try context.save()
     }
 
@@ -155,6 +157,11 @@ extension WorkoutSession {
 
     // MARK: - Helpers
 
+    /// True when a row holds something worth copying: reps (strength) or minutes (cardio).
+    private static func hasValues(_ row: WorkoutSet) -> Bool {
+        row.reps != nil || row.durationMinutes != nil
+    }
+
     private static func renumber(rows: [WorkoutSet]) {
         var nextWorking = 0
         var nextWarmup = 0
@@ -183,6 +190,13 @@ extension WorkoutSession {
         let previous = try item.exercise.map {
             try Prefill.previousSets(for: $0, before: historyCutoff(item), in: context)
         } ?? []
+        makeSets(count: count, for: item, completedAt: completedAt, previous: previous, in: context)
+    }
+
+    /// `makeSets` with history already fetched (`Prefill.previousSets`). Cannot fail; does not save.
+    private static func makeSets(
+        count: Int, for item: WorkoutExercise, completedAt: Date?, previous: [WorkoutSet], in context: ModelContext
+    ) {
         var rowOrder = 0
         for setIndex in 0..<count {
             let rows = makeRows(for: item, setIndex: setIndex, rowOrder: rowOrder, previous: previous, in: context)
