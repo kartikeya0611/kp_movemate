@@ -184,17 +184,18 @@ struct ActiveWorkoutView: View {
 
     /// Live mode: finished exercises first (they fold), then the rest in workout order. Edit mode: workout order.
     private var orderedExercises: [WorkoutExercise] {
-        let items = workout.sortedExercises
+        // Skips an exercise removed a moment ago that the relationship may still list.
+        let items = workout.sortedExercises.filter(\.isAlive)
         guard mode == .live else { return items }
         return items.filter(WorkoutSummary.isComplete) + items.filter { !WorkoutSummary.isComplete($0) }
     }
 
     private var completedIDs: Set<UUID> {
-        Set(workout.exercises.filter(WorkoutSummary.isComplete).map(\.id))
+        Set(workout.exercises.filter { $0.isAlive && WorkoutSummary.isComplete($0) }.map(\.id))
     }
 
     private var firstSetID: UUID? {
-        workout.sortedExercises.first?.sortedSets.first?.id
+        workout.sortedExercises.first(where: \.isAlive)?.sortedSets.first(where: \.isAlive)?.id
     }
 
     /// Finish needs at least one ticked row (the same rule as `WorkoutSession.finish`).
@@ -242,7 +243,7 @@ struct ActiveWorkoutView: View {
             .filter { !isFolded($0) || expanded.contains($0.id) }
             .flatMap { item in
                 let fields = SetField.fields(for: item.exercise?.kind ?? .strength)
-                return item.sortedSets.flatMap { set in fields.map { SetFieldFocus(setID: set.id, field: $0) } }
+                return item.sortedSets.filter(\.isAlive).flatMap { set in fields.map { SetFieldFocus(setID: set.id, field: $0) } }
             }
         guard let index = order.firstIndex(of: current), order.indices.contains(index + 1) else {
             focus = nil

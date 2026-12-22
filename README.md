@@ -41,6 +41,10 @@ Do these on the iPhone 13 (tick each box):
 - [ ] Muse's history shows in History and prefills the PREVIOUS column and the starting weights.
 - [ ] Set the text size to large (Settings → Accessibility → Display & Text Size → Larger Text): plan cards still read well.
 - [ ] Installing over the existing slice 1 install keeps your plan (it upgrades without losing it).
+- [ ] Remove an exercise with ticked sets (⋯ → Remove Exercise → Remove): it disappears, no crash.
+- [ ] Swipe-delete a "1 L" row while typing in its "1 R" kg box: both rows go, no crash.
+- [ ] Leave a workout unfinished, next day tap Start → "Finish … and start …": yesterday's workout is in History ending at its last ticked set, and today's starts.
+- [ ] With the workout screen closed (on the Plan tab), let a rest run out: the "Rest over" banner shows.
 
 ## Apple Watch
 

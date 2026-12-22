@@ -23,10 +23,18 @@ struct ExerciseBlockView: View {
     private var kind: ExerciseKind { item.exercise?.kind ?? .strength }
 
     var body: some View {
+        // Removed or replaced a moment ago: SwiftUI may render this block once more; read nothing from it.
+        if item.isAlive {
+            content
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 6) {
             header
             columnHeader
-            ForEach(item.sortedSets) { set in
+            // Rows deleted a moment ago (swipe-delete takes the L/R partner too) are skipped.
+            ForEach(item.sortedSets.filter(\.isAlive)) { set in
                 SetRowView(
                     set: set,
                     kind: kind,

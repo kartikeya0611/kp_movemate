@@ -93,3 +93,15 @@ final class SystemRestNotifications: RestNotifying {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.identifier])
     }
 }
+
+/// Lets the "Rest over" notification show while the app is open (for example on the Plan tab with the
+/// workout screen closed). Without a delegate saying so, iOS hides notifications from the foreground app.
+/// Set as the notification center's delegate at app start (`WorkoutApp.init`).
+final class ForegroundNotificationPresenter: NSObject, UNUserNotificationCenterDelegate, Sendable {
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+}

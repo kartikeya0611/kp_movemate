@@ -30,7 +30,8 @@ struct HistoryList: View {
         } else {
             ScrollView {
                 LazyVStack(spacing: 12) {
-                    ForEach(workouts) { workout in
+                    // A workout deleted a moment ago can still be in the query's results for one update.
+                    ForEach(workouts.filter(\.isAlive)) { workout in
                         NavigationLink(value: workout) {
                             HistoryCard(workout: workout)
                         }

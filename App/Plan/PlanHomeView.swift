@@ -1,3 +1,4 @@
+import Combine
 import SwiftData
 import SwiftUI
 import WorkoutCore
@@ -7,12 +8,10 @@ struct PlanHomeView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \PlanDay.sortOrder) private var days: [PlanDay]
-    @Query(filter: #Predicate<Workout> { $0.finishedAt == nil }, sort: \Workout.startedAt, order: .reverse)
-    private var unfinished: [Workout]
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil })
     private var finished: [Workout]
     @Environment(\.scenePhase) private var scenePhase
-    @State private var confirmingReplace = false
+    @State private var blocked: BlockedWorkoutStart?
     /// "Today" for the week strip; refreshed at midnight and when the app comes back to the foreground.
     @State private var now = Date.now
 
@@ -41,7 +40,7 @@ struct PlanHomeView: View {
                 .padding()
             }
             .background(Theme.background)
-            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
                 now = .now
             }
             .onChange(of: scenePhase) { _, phase in
@@ -56,42 +55,12 @@ struct PlanHomeView: View {
                     Button("Empty Workout", systemImage: "plus", action: startEmpty)
                 }
             }
-            .confirmationDialog(
-                "\(unfinished.first?.title ?? "Another workout") is still in progress",
-                isPresented: $confirmingReplace,
-                titleVisibility: .visible,
-                presenting: unfinished.first
-            ) { current in
-                Button("Resume \(current.title)") {
-                    appState.presentedWorkout = current
-                }
-                Button("Discard it and start an empty workout", role: .destructive) {
-                    discardAndStartEmpty(current)
-                }
-                Button("Cancel", role: .cancel) {}
-            }
+            .blockedWorkoutStartDialog($blocked)
         }
     }
 
     private func startEmpty() {
-        do {
-            appState.presentedWorkout = try WorkoutSession.startEmpty(at: .now, in: modelContext)
-        } catch WorkoutSessionError.alreadyInProgress {
-            confirmingReplace = true
-        } catch {
-            appState.report(error, while: "start an empty workout")
-        }
-    }
-
-    private func discardAndStartEmpty(_ current: Workout) {
-        appState.rest.skip()
-        do {
-            try WorkoutSession.discard(current, in: modelContext)
-        } catch {
-            appState.report(error, while: "discard the workout")
-            return
-        }
-        startEmpty()
+        blocked = WorkoutStarter(appState: appState, context: modelContext).start(.empty)
     }
 }
 

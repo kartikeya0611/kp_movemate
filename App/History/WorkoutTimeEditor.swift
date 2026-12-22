@@ -21,7 +21,7 @@ struct WorkoutTimeEditor: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            DatePicker("Started", selection: $startedAt)
+            DatePicker("Started", selection: $startedAt, in: ...Date.now)
             Stepper(value: $minutes, in: 0...1440, step: 5) {
                 LabeledContent("Duration", value: HistoryFormat.duration(minutes: minutes))
             }

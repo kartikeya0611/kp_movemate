@@ -37,12 +37,20 @@ struct SetRowView: View {
         self.mode = mode
         self.isFirstRow = isFirstRow
         self.focus = focus
-        _texts = State(initialValue: Self.texts(for: set, kind: kind))
+        _texts = State(initialValue: set.isAlive ? Self.texts(for: set, kind: kind) : [:])
     }
 
     var body: some View {
+        // Deleted a moment ago (its exercise removed or replaced, or its L/R partner swiped away):
+        // SwiftUI may render this row once more; read nothing from it.
+        if !isGone {
+            row
+        }
+    }
+
+    private var row: some View {
         let label = WorkoutSession.setLabel(set)
-        HStack(spacing: SetColumns.spacing) {
+        return HStack(spacing: SetColumns.spacing) {
             typeMenu(label: label)
             Text(previousText)
                 .font(.caption.monospacedDigit())
@@ -201,7 +209,7 @@ struct SetRowView: View {
     /// True once the row's set has been deleted (the row was swiped away, its exercise removed or replaced):
     /// it must not be read or written any more.
     private var isGone: Bool {
-        self.set.isDeleted || self.set.modelContext == nil
+        !self.set.isAlive
     }
 
     /// Saves what was typed (it is already in the model) and puts back any box that isn't a number.
