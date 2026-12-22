@@ -10,8 +10,10 @@ final class AppState {
     /// The workout shown full screen (the active workout), or nil when the cover is closed.
     var presentedWorkout: Workout?
     var selectedTab: AppTab = .plan
-    /// A finished workout History should open (set by Finish; History shows it in Task 10).
+    /// A finished workout History should open (set by Finish; History opens it and clears this).
     var historyFocus: Workout?
+    /// The finished workout open in the History edit sheet, or nil.
+    var editingWorkout: Workout?
     let rest = AppState.makeRestController()
     /// The message of the error alert, or nil when no error is showing.
     var errorMessage: String?

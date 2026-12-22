@@ -126,6 +126,33 @@ struct PrefillTests {
         #expect(values(0, from: prev) == SetValues(weightKg: 50, reps: 10))
     }
 
+    @Test func blankTickedSetsIgnored() throws {
+        logWorkout(ctx, exercise: lat, startedAt: day0, sets: [(0, nil, .normal, 50, 10)])
+        // A row added while editing History starts ticked and may stay blank.
+        logWorkout(ctx, exercise: lat, startedAt: day0.addingTimeInterval(86_400), sets: [(0, nil, .normal, nil, nil)])
+        let prev = try Prefill.previousSets(for: lat, in: ctx)
+        #expect(prev.count == 1)
+        #expect(values(0, from: prev) == SetValues(weightKg: 50, reps: 10))
+    }
+
+    @Test func blankTickedCardioSetsIgnored() throws {
+        let walk = Exercise(
+            name: "Treadmill", primaryMuscles: ["Cardio"], equipment: "machine",
+            formCues: [], isUnilateral: false, defaultRestSeconds: 0
+        )
+        ctx.insert(walk)
+        for (offset, minutes) in [(0.0, 15.0 as Double?), (86_400.0, nil)] {
+            let start = day0.addingTimeInterval(offset)
+            let w = Workout(planDay: nil, title: "Cardio", startedAt: start, finishedAt: start.addingTimeInterval(900), source: .app)
+            ctx.insert(w)
+            let set = WorkoutSet(exercise: walk, setIndex: 0, durationMinutes: minutes, speedKmh: 5.5, completedAt: start)
+            ctx.insert(set)
+            set.workout = w
+        }
+        let prev = try Prefill.previousSets(for: walk, in: ctx)
+        #expect(values(0, from: prev) == SetValues(durationMinutes: 15, speedKmh: 5.5))
+    }
+
     @Test func sameSetTypePreferred() throws {
         logWorkout(ctx, exercise: lat, startedAt: day0, sets: [
             (0, nil, .normal, 100, 8), (1, nil, .normal, 100, 8), (2, nil, .normal, 100, 8),

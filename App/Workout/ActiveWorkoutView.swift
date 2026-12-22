@@ -47,6 +47,9 @@ struct ActiveWorkoutView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 12) {
+                        if mode == .edit {
+                            WorkoutTimeEditor(workout: workout)
+                        }
                         ForEach(ordered) { item in
                             exerciseView(item)
                                 .id(item.id)

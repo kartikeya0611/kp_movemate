@@ -5,7 +5,8 @@ import SwiftData
 @MainActor
 public enum Prefill {
     /// Completed sets of `exercise` from the most recent finished workout with at least one completed working set of it
-    /// (warm-up-only sessions are skipped; cardio sets count as working).
+    /// (warm-up-only sessions are skipped; cardio sets count as working). Ticked rows without reps
+    /// (cardio: without minutes) are ignored.
     /// Sorted by set index, then side (left, none, right). Empty when there is no history.
     public static func previousSets(for exercise: Exercise, in context: ModelContext) throws -> [WorkoutSet] {
         let finished = FetchDescriptor<Workout>(
@@ -16,10 +17,13 @@ public enum Prefill {
             ]
         )
         let exerciseID = exercise.persistentModelID
+        let isCardio = exercise.kind == .cardio
         // The dataset is small (one user), so filtering in memory is fine.
         for workout in try context.fetch(finished) {
+            // A ticked row left blank (rows added while editing History start ticked) says nothing either.
             let matches = workout.sets.filter {
                 $0.completedAt != nil && $0.exercise?.persistentModelID == exerciseID
+                    && (isCardio ? $0.durationMinutes != nil : $0.reps != nil)
             }
             // A session with only warm-ups of this exercise says nothing about working weights.
             if matches.contains(where: { $0.setType != .warmup }) {

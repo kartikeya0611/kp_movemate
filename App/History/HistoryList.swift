@@ -1,0 +1,49 @@
+import SwiftData
+import SwiftUI
+import WorkoutCore
+
+/// The cards of the History tab. Fetches at most `limit` finished workouts; when the last one
+/// appears and the page was full, `loadMore` asks the parent for a bigger limit.
+struct HistoryList: View {
+    @Query private var workouts: [Workout]
+    private let limit: Int
+    private let loadMore: () -> Void
+
+    init(limit: Int, loadMore: @escaping () -> Void) {
+        var descriptor = FetchDescriptor<Workout>(
+            predicate: #Predicate { $0.finishedAt != nil },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = limit
+        _workouts = Query(descriptor)
+        self.limit = limit
+        self.loadMore = loadMore
+    }
+
+    var body: some View {
+        if workouts.isEmpty {
+            ContentUnavailableView(
+                "No Workouts Yet",
+                systemImage: "clock.arrow.circlepath",
+                description: Text("Finished workouts appear here.")
+            )
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 12) {
+                    ForEach(workouts) { workout in
+                        NavigationLink(value: workout) {
+                            HistoryCard(workout: workout)
+                        }
+                        .buttonStyle(.plain)
+                        .onAppear {
+                            if workout == workouts.last, workouts.count == limit {
+                                loadMore()
+                            }
+                        }
+                    }
+                }
+                .padding()
+            }
+        }
+    }
+}

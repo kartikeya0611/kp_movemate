@@ -14,9 +14,7 @@ struct RootView: View {
                 PlanHomeView()
             }
             Tab("History", systemImage: "clock.arrow.circlepath", value: AppTab.history) {
-                PlaceholderTab(title: "History", systemImage: "clock.arrow.circlepath",
-                               message: "Your workouts will appear here once logging arrives.")
-                    .resumeBarInset()
+                HistoryView()
             }
             Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
                 PlaceholderTab(title: "Progress", systemImage: "chart.line.uptrend.xyaxis",
@@ -29,7 +27,8 @@ struct RootView: View {
             ActiveWorkoutView(workout: workout, mode: .live)
                 .environment(appState)
         }
-        .workoutErrorAlert(isActive: appState.presentedWorkout == nil)
+        // A covering workout screen (live or History edit) shows the alert itself.
+        .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil)
         .environment(appState)
         .task {
             appState.rest.restore()

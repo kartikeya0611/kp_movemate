@@ -24,6 +24,38 @@ enum PreviewPlan {
         return day
     }
 
+    /// A finished Push workout from yesterday with every row filled in, for the History previews.
+    static func finishedWorkout() -> Workout {
+        let context = container.mainContext
+        let start = Date.now.addingTimeInterval(-86_400)
+        do {
+            if let done = try context.fetch(FetchDescriptor<Workout>(predicate: #Predicate { $0.finishedAt != nil })).first {
+                return done
+            }
+            // Built by hand (not `WorkoutSession.start`) so it never clashes with the started preview workout.
+            let workout = Workout(planDay: nil, title: "Push", startedAt: start, source: .app)
+            context.insert(workout)
+            let exercises = try context.fetch(FetchDescriptor<Exercise>(sortBy: [SortDescriptor(\.name)])).prefix(3)
+            for (order, exercise) in exercises.enumerated() {
+                _ = try WorkoutSession.addExercise(exercise, to: workout, completedAt: start, in: context)
+                for set in workout.sets where set.exercise === exercise {
+                    if exercise.kind == .cardio {
+                        set.durationMinutes = 15
+                        set.speedKmh = 5.5
+                    } else {
+                        set.weightKg = Double(40 + order * 10)
+                        set.reps = 10
+                    }
+                }
+            }
+            workout.finishedAt = start.addingTimeInterval(55 * 60)
+            try context.save()
+            return workout
+        } catch {
+            fatalError("Preview history failed: \(error)")
+        }
+    }
+
     /// The Pull day started as a workout (the same one each call), for the active-workout previews.
     static func startedWorkout() -> Workout {
         let context = container.mainContext
