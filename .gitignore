@@ -36,3 +36,9 @@ data/seed/history.json
 
 # Brainstorming mockups (local only)
 .superpowers/
+
+# Exercise thumbnails: personal use only, never committed (repo is public)
+data/exercise-images/*.jpg
+
+# Local signing settings (Apple Team ID)
+Local.xcconfig

@@ -1,0 +1,182 @@
+[
+  {
+    "exercise": "Lat Pulldown",
+    "source": "wger",
+    "ref": "Close-grip Lat Pull Down"
+  },
+  {
+    "exercise": "Single-Arm Cable Lat Pulldown",
+    "source": "fedb",
+    "ref": "One_Arm_Lat_Pulldown"
+  },
+  {
+    "exercise": "Chest-Supported Dumbbell Row",
+    "source": "wger",
+    "ref": "Incline Chest-Supported Dumbbell Row"
+  },
+  {
+    "exercise": "Straight-Arm Pulldown",
+    "source": "wger",
+    "ref": "Straight-Arm Pulldown (Cable)"
+  },
+  {
+    "exercise": "Machine Reverse Fly",
+    "source": "fedb",
+    "ref": "Reverse_Machine_Flyes"
+  },
+  {
+    "exercise": "Incline Dumbbell Curl",
+    "source": "wger",
+    "ref": "Dumbbell Incline Curl"
+  },
+  {
+    "exercise": "Dumbbell Hammer Curl",
+    "source": "wger",
+    "ref": "Alternating dumbbell hammer curl"
+  },
+  {
+    "exercise": "Cable Rope Face Pull",
+    "source": "fedb",
+    "ref": "Face_Pull"
+  },
+  {
+    "exercise": "High Cable Kneeling Crunch",
+    "source": "fedb",
+    "ref": "Cable_Crunch"
+  },
+  {
+    "exercise": "Dumbbell Incline Bench Press",
+    "source": "wger",
+    "ref": "Incline Bench Press - Dumbbell"
+  },
+  {
+    "exercise": "Machine Chest Press",
+    "source": "wger",
+    "ref": "Chest Press"
+  },
+  {
+    "exercise": "Pec Deck Fly",
+    "source": "wger",
+    "ref": "Butterfly"
+  },
+  {
+    "exercise": "Cable Lateral Raise",
+    "source": "wger",
+    "ref": "Lateral Rows on Cable, One Armed"
+  },
+  {
+    "exercise": "Cable Rope Triceps Pushdown",
+    "source": "wger",
+    "ref": "Tricep Pushdown on Cable"
+  },
+  {
+    "exercise": "Cable Overhead Triceps Extension",
+    "source": "fedb",
+    "ref": "Cable_Rope_Overhead_Triceps_Extension"
+  },
+  {
+    "exercise": "Low-to-High Cable Fly",
+    "source": "fedb",
+    "ref": "Low_Cable_Crossover"
+  },
+  {
+    "exercise": "Hanging Leg Raises",
+    "source": "fedb",
+    "ref": "Hanging_Leg_Raise"
+  },
+  {
+    "exercise": "Machine Hack Squat",
+    "source": "fedb",
+    "ref": "Hack_Squat"
+  },
+  {
+    "exercise": "Leg Press",
+    "source": "wger",
+    "ref": "Leg Press"
+  },
+  {
+    "exercise": "Smith Machine Hip Thrust",
+    "source": "wger",
+    "ref": "Hip Thrust"
+  },
+  {
+    "exercise": "Seated Leg Extension",
+    "source": "wger",
+    "ref": "Leg Extension"
+  },
+  {
+    "exercise": "Lying Leg Curl",
+    "source": "wger",
+    "ref": "Leg Curl"
+  },
+  {
+    "exercise": "Machine Seated Calf Raise",
+    "source": "fedb",
+    "ref": "Seated_Calf_Raise"
+  },
+  {
+    "exercise": "Machine Hip Abduction (Seated)",
+    "source": "wger",
+    "ref": "Machine Hip Abduction"
+  },
+  {
+    "exercise": "Machine Hip Adduction (Seated)",
+    "source": "wger",
+    "ref": "Seated Hip Adduction"
+  },
+  {
+    "exercise": "Dumbbell Standing Calf Raise",
+    "source": "wger",
+    "ref": "Standing Calf Raises"
+  },
+  {
+    "exercise": "Pull-Up",
+    "source": "wger",
+    "ref": "Pull-ups"
+  },
+  {
+    "exercise": "Cable Seated Row",
+    "source": "wger",
+    "ref": "Seated Cable Row"
+  },
+  {
+    "exercise": "Cable Biceps Curl",
+    "source": "wger",
+    "ref": "Biceps Curl With Cable"
+  },
+  {
+    "exercise": "Machine Shoulder Press",
+    "source": "wger",
+    "ref": "Shoulder Press, on Machine"
+  },
+  {
+    "exercise": "Machine Lateral Raise",
+    "source": "wger",
+    "ref": "Machine Lateral Raise"
+  },
+  {
+    "exercise": "Dumbbell Shrugs",
+    "source": "wger",
+    "ref": "Shrugs, Dumbbells"
+  },
+  {
+    "exercise": "Preacher Curl (EZ Bar)",
+    "source": "wger",
+    "ref": "Preacher Curls"
+  },
+  {
+    "exercise": "Dumbbell Concentration Curls",
+    "source": "fedb",
+    "ref": "Concentration_Curls"
+  },
+  {
+    "exercise": "Cable Wood Chop",
+    "source": "fedb",
+    "ref": "Standing_Cable_Wood_Chop"
+  },
+  {
+    "exercise": "Treadmill Incline Walk",
+    "source": "wger",
+    "ref": "Treadmill Cardio"
+  }
+]
