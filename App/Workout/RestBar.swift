@@ -68,7 +68,7 @@ struct RestBar: View {
                 return // a newer rest replaced this one
             }
             if appState.rest.timer == finishedTimer {
-                appState.rest.skip()
+                appState.rest.clearEnded()
             }
         }
     }
@@ -77,7 +77,7 @@ struct RestBar: View {
     private func dropStaleTimer() {
         guard let timer = appState.rest.timer else { return }
         if timer.isFinished(at: .now.addingTimeInterval(-2)) {
-            appState.rest.skip()
+            appState.rest.clearEnded()
         }
     }
 

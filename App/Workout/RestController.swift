@@ -50,6 +50,14 @@ final class RestController {
         notifications.cancel()
     }
 
+    /// Clears a rest that has run out, without touching its "Rest over" notification: that one is due now
+    /// (or already shown), and removing it here can beat a slightly late delivery and lose it on a locked phone.
+    func clearEnded() {
+        guard let current = timer, current.isFinished(at: .now) else { return }
+        timer = nil
+        defaults.removeObject(forKey: Self.storageKey)
+    }
+
     /// Restores a rest that was running when the app was killed. One that ended while the app was away is dropped.
     /// (The notification for a rest still running stays scheduled with the system.)
     func restore() {
