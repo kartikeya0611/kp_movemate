@@ -4,6 +4,8 @@ import SwiftData
 /// Version 1 of the stored data, exactly as slice 1 shipped it. FROZEN: never edit these classes.
 /// The live classes moved on to V2; SwiftData uses these copies to recognise a V1 store on disk
 /// and migrate it. Changing a stored property here would stop the phone's store from opening.
+/// The enums `WorkoutSource`, `SetType` and `Side` are part of V1's frozen shape: never change their raw values.
+/// `Tests/WorkoutCoreTests/Fixtures/slice1.store` (written by slice 1's code) guards these copies.
 public enum WorkoutSchemaV1: VersionedSchema {
     public static let versionIdentifier = Schema.Version(1, 0, 0)
     public static var models: [any PersistentModel.Type] {

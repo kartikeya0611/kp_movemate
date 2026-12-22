@@ -32,6 +32,13 @@ struct MigrationTests {
             ctx.insert(day)
             ctx.insert(exercise)
             day.exercises.append(slot)
+            let workout = WorkoutSchemaV1.Workout(
+                planDay: day, title: "Pull", startedAt: .now, finishedAt: .now, source: .museImport
+            )
+            ctx.insert(workout)
+            workout.sets.append(WorkoutSchemaV1.WorkoutSet(
+                exercise: exercise, setIndex: 0, weightKg: 70, reps: 10, completedAt: .now
+            ))
             try ctx.save()
         }
 
@@ -42,7 +49,29 @@ struct MigrationTests {
         #expect(days.first?.name == "Pull")
         #expect(try ctx.fetchCount(FetchDescriptor<Exercise>()) == 1)
         #expect(days.first?.sortedExercises.first?.exercise?.name == "Lat Pulldown")
-        #expect(try ctx.fetchCount(FetchDescriptor<Workout>()) == 0)
+        let workouts = try ctx.fetch(FetchDescriptor<Workout>())
+        #expect(workouts.count == 1)
+        let set = try #require(workouts.first?.sets.first)
+        #expect(set.isCompleted)
+        #expect(set.rowOrder == 0)
+        #expect(set.workoutExercise == nil)
+        #expect(set.weightKg == 70 && set.reps == 10)
+        #expect(workouts.first?.exercises.isEmpty == true)
+    }
+
+    /// A store written by slice 1's own code (seeded plan only). Guards the frozen V1 copies:
+    /// if they drift from what slice 1 wrote, this store no longer opens.
+    @Test func realSlice1StoreOpens() throws {
+        let fixture = try #require(Bundle.module.url(forResource: "Fixtures/slice1", withExtension: "store"))
+        let dir = URL.temporaryDirectory.appending(path: "MigrationTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appending(path: "slice1.store")
+        try FileManager.default.copyItem(at: fixture, to: url)
+
+        let ctx = ModelContext(try WorkoutStore.makeContainer(url: url))
+        #expect(try ctx.fetchCount(FetchDescriptor<PlanDay>()) == 5)
+        #expect(try ctx.fetchCount(FetchDescriptor<Exercise>()) == 36)
     }
 
     @Test func workoutDeleteCascades() throws {
