@@ -26,7 +26,7 @@ struct DayDetailView: View {
         .navigationTitle(day.name)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            StartWorkoutBar()
+            StartWorkoutBar(day: day)
         }
     }
 }
@@ -36,6 +36,7 @@ struct DayDetailView: View {
         DayDetailView(day: PreviewPlan.day(named: "Pull"))
     }
     .modelContainer(PreviewPlan.container)
+    .environment(AppState())
 }
 
 #Preview("Delts + Arms") {
@@ -43,4 +44,5 @@ struct DayDetailView: View {
         DayDetailView(day: PreviewPlan.day(named: "Delts + Arms"))
     }
     .modelContainer(PreviewPlan.container)
+    .environment(AppState())
 }

@@ -23,5 +23,18 @@ enum PreviewPlan {
         guard let day = days.first(where: { $0.name == name }) else { fatalError("No plan day named \(name)") }
         return day
     }
+
+    /// The Pull day started as a workout (the same one each call), for the active-workout previews.
+    static func startedWorkout() -> Workout {
+        let context = container.mainContext
+        do {
+            if let workout = try WorkoutSession.unfinished(in: context) {
+                return workout
+            }
+            return try WorkoutSession.start(day: day(named: "Pull"), at: .now.addingTimeInterval(-18 * 60), in: context)
+        } catch {
+            fatalError("Preview workout failed: \(error)")
+        }
+    }
 }
 #endif

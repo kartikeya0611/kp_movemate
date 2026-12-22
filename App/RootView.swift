@@ -6,21 +6,31 @@ import WorkoutCore
 /// The app's three tabs. Loads Muse's bundled plan and history on first launch.
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
+    @State private var appState = AppState()
 
     var body: some View {
-        TabView {
-            Tab("Plan", systemImage: "list.bullet.rectangle") {
+        TabView(selection: $appState.selectedTab) {
+            Tab("Plan", systemImage: "list.bullet.rectangle", value: AppTab.plan) {
                 PlanHomeView()
             }
-            Tab("History", systemImage: "clock.arrow.circlepath") {
+            Tab("History", systemImage: "clock.arrow.circlepath", value: AppTab.history) {
                 PlaceholderTab(title: "History", systemImage: "clock.arrow.circlepath",
                                message: "Your workouts will appear here once logging arrives.")
+                    .resumeBarInset()
             }
-            Tab("Progress", systemImage: "chart.line.uptrend.xyaxis") {
+            Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
                 PlaceholderTab(title: "Progress", systemImage: "chart.line.uptrend.xyaxis",
                                message: "Charts and personal records are coming in a later update.")
+                    .resumeBarInset()
             }
         }
+        // On launch an unfinished workout only shows the Resume bar; it never opens by itself.
+        .fullScreenCover(item: $appState.presentedWorkout, onDismiss: { appState.completePendingEnd(in: modelContext) }) { workout in
+            ActiveWorkoutView(workout: workout, mode: .live)
+                .environment(appState)
+        }
+        .workoutErrorAlert(isActive: appState.presentedWorkout == nil)
+        .environment(appState)
         .task { runLaunchSetup() }
     }
 
