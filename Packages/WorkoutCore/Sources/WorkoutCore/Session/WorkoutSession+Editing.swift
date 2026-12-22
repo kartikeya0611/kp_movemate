@@ -113,13 +113,31 @@ extension WorkoutSession {
 
     /// Swaps `item` with the exercise `offset` places away (−1 up, +1 down). Does nothing past either end.
     public static func move(_ item: WorkoutExercise, by offset: Int, in context: ModelContext) throws {
-        guard let items = item.workout?.sortedExercises,
-              let index = items.firstIndex(where: { $0 === item }),
-              items.indices.contains(index + offset),
-              offset != 0
+        try move(item, by: offset, skipping: { _ in false }, in: context)
+    }
+
+    /// Swaps `item` with its nearest neighbour in the direction of `offset` (−1 up, +1 down) that `skipping`
+    /// doesn't exclude. The live workout skips finished (folded) exercises, which sit elsewhere on screen,
+    /// so Move Up/Down always visibly moves the exercise among the unfinished ones. No neighbour: no change.
+    public static func move(
+        _ item: WorkoutExercise,
+        by offset: Int,
+        skipping: (WorkoutExercise) -> Bool,
+        in context: ModelContext
+    ) throws {
+        guard offset != 0,
+              let items = item.workout?.sortedExercises,
+              let index = items.firstIndex(where: { $0 === item })
         else { return }
 
-        let other = items[index + offset]
+        let step = offset > 0 ? 1 : -1
+        var candidate = index + step
+        while items.indices.contains(candidate), skipping(items[candidate]) {
+            candidate += step
+        }
+        guard items.indices.contains(candidate) else { return }
+
+        let other = items[candidate]
         (item.sortOrder, other.sortOrder) = (other.sortOrder, item.sortOrder)
         try context.save()
     }

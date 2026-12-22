@@ -48,7 +48,9 @@ public enum WorkoutSummary {
             case .right: " R"
             case nil: ""
             }
-            return "Set \(set.setIndex + 1)\(side) · \(item.exercise?.name ?? "Exercise")"
+            let name = item.exercise?.name ?? "Exercise"
+            if set.setType == .drop { return "Drop set · \(name)" }
+            return "Set \(WorkoutSession.setNumber(set))\(side) · \(name)"
         }
         return nil
     }

@@ -19,6 +19,8 @@ struct ExerciseBlockView: View {
     @State private var previous: [WorkoutSet] = []
     @State private var confirmingRemove = false
     @State private var confirmingReplace = false
+    @State private var editingNote = false
+    @State private var noteDraft = ""
 
     private var kind: ExerciseKind { item.exercise?.kind ?? .strength }
 
@@ -63,6 +65,13 @@ struct ExerciseBlockView: View {
         } message: {
             Text("Its ticked sets will be deleted. The plan is not changed.")
         }
+        .alert(noteText == nil ? "Add Note" : "Edit Note", isPresented: $editingNote) {
+            TextField("Note for today", text: $noteDraft, axis: .vertical)
+            Button("Save", action: saveNote)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Only for this workout. The plan is not changed.")
+        }
         .confirmationDialog(
             "Replace \(item.exercise?.name ?? "this exercise")?",
             isPresented: $confirmingReplace,
@@ -83,10 +92,17 @@ struct ExerciseBlockView: View {
                 Text(item.exercise?.name ?? "Exercise")
                     .font(.headline)
                     .foregroundStyle(Theme.lime)
-                if isPerSide {
+                // The plan's own note often says this already ("Per side; rest after both sides").
+                if isPerSide && !(noteText?.localizedCaseInsensitiveContains("per side") ?? false) {
                     Text("per side · rest after both")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+                if let noteText {
+                    Text(noteText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 0)
@@ -95,15 +111,21 @@ struct ExerciseBlockView: View {
     }
 
     private var menu: some View {
-        let exercises = item.workout?.sortedExercises ?? []
-        return Menu {
+        Menu {
             Button("Replace Exercise", systemImage: "arrow.triangle.2.circlepath") {
                 if hasTickedRows { confirmingReplace = true } else { replace() }
             }
-            Button("Move Up", systemImage: "arrow.up") { move(by: -1) }
-                .disabled(exercises.first === item)
-            Button("Move Down", systemImage: "arrow.down") { move(by: 1) }
-                .disabled(exercises.last === item)
+            Button(noteText == nil ? "Add Note" : "Edit Note", systemImage: "note.text") {
+                noteDraft = item.notes
+                editingNote = true
+            }
+            // A finished exercise sits folded at the top in the live workout, so moving it means nothing there.
+            if !(mode == .live && WorkoutSummary.isComplete(item)) {
+                Button("Move Up", systemImage: "arrow.up") { move(by: -1) }
+                    .disabled(!canMove(by: -1))
+                Button("Move Down", systemImage: "arrow.down") { move(by: 1) }
+                    .disabled(!canMove(by: 1))
+            }
             Divider()
             Button("Remove Exercise", systemImage: "trash", role: .destructive) {
                 if hasTickedRows { confirmingRemove = true } else { remove() }
@@ -148,6 +170,24 @@ struct ExerciseBlockView: View {
         item.exercise.map { $0.isUnilateral && $0.kind != .cardio } ?? false
     }
 
+    /// The exercise's note for today (copied from the plan, or added in the workout), or nil when blank.
+    private var noteText: String? {
+        PlanSummary.displayNotes(item.notes)
+    }
+
+    /// In the live workout, finished exercises are folded at the top, so Move skips them: the exercise always
+    /// visibly moves among the unfinished ones. Editing a finished workout shows everything in plan order.
+    private func skipsInMove(_ other: WorkoutExercise) -> Bool {
+        mode == .live && WorkoutSummary.isComplete(other)
+    }
+
+    private func canMove(by offset: Int) -> Bool {
+        let items = item.workout?.sortedExercises ?? []
+        guard let index = items.firstIndex(where: { $0 === item }) else { return false }
+        let neighbours = offset < 0 ? Array(items[..<index]) : Array(items[(index + 1)...])
+        return neighbours.contains { !skipsInMove($0) }
+    }
+
     private var hasTickedRows: Bool {
         item.sets.contains(where: \.isCompleted)
     }
@@ -186,9 +226,18 @@ struct ExerciseBlockView: View {
 
     private func move(by offset: Int) {
         do {
-            try WorkoutSession.move(item, by: offset, in: modelContext)
+            try WorkoutSession.move(item, by: offset, skipping: skipsInMove, in: modelContext)
         } catch {
             appState.report(error, while: "move the exercise")
+        }
+    }
+
+    private func saveNote() {
+        item.notes = noteDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            try modelContext.save()
+        } catch {
+            appState.report(error, while: "save the note")
         }
     }
 

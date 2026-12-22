@@ -46,6 +46,16 @@ Do these on the iPhone 13 (tick each box):
 - [ ] Leave a workout unfinished, next day tap Start → "Finish … and start …": yesterday's workout is in History ending at its last ticked set, and today's starts.
 - [ ] With the workout screen closed (on the Plan tab), let a rest run out: the "Rest over" banner shows.
 
+### Polish (after slice 2)
+
+- [ ] During a workout the phone doesn't auto-lock while the workout screen is open; after closing it, it auto-locks as usual.
+- [ ] ⋯ → Add Note on an exercise: the note shows under its name for today only; the plan day is unchanged.
+- [ ] Mark set 2 of a 3-set exercise as a drop set: labels read "1, D, 2", and after ticking set 1 the rest bar says "next: Drop set · …".
+- [ ] Finish one exercise (it folds), then use Move Up/Down on another: it always moves past the next unfinished exercise.
+
+**Focus modes:** a free Apple account can't use "time-sensitive" notifications, so a Focus (Sleep, Work…) can hold back
+"Rest over". To let it through: Settings → Focus → your Focus → Apps → Add → Workout.
+
 ## Apple Watch
 
 The Watch app (`WorkoutWatch` scheme) currently runs on its own in the Watch simulator. It is not yet embedded in the iPhone app,
