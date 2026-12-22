@@ -296,6 +296,18 @@ struct WorkoutEditingTests {
         #expect(workout.sortedExercises.map(\.sortOrder) == Array(0..<original.count))
     }
 
+    @Test func moveSkippingJumpsOverSkippedNeighbours() throws {
+        let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
+        let items = workout.sortedExercises
+        let (a, b, c) = (items[0], items[1], items[2])
+        // b is skipped (folded on screen): moving c up swaps it with a, the next unskipped neighbour.
+        try WorkoutSession.move(c, by: -1, skipping: { $0 === b }, in: ctx)
+        #expect(workout.sortedExercises.prefix(3).map(\.id) == [c.id, b.id, a.id])
+        // Nothing unskipped above c any more: no change.
+        try WorkoutSession.move(c, by: -1, skipping: { $0 === b }, in: ctx)
+        #expect(workout.sortedExercises.prefix(3).map(\.id) == [c.id, b.id, a.id])
+    }
+
     // MARK: - Set types and numbering
 
     @Test func warmupDoesNotShiftWorkingIndexes() throws {
@@ -341,6 +353,17 @@ struct WorkoutEditingTests {
         #expect(labels(lat) == ["1", "2"])
         #expect(lat.sortedSets.map(\.rowOrder) == [0, 1])
         #expect(try ctx.fetchCount(FetchDescriptor<WorkoutSet>()) == totalSets - 3)
+    }
+
+    @Test func labelsAfterADropSetDontSkipANumber() throws {
+        let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
+        let lat = try item("Lat Pulldown", in: workout)
+        try WorkoutSession.setType(.drop, for: lat.sortedSets[1], in: ctx)
+        #expect(lat.sortedSets.map(WorkoutSession.setLabel) == ["1", "D", "2"])
+        lat.sortedSets[0].completedAt = t0
+        #expect(WorkoutSummary.nextUpLabel(workout) == "Drop set · Lat Pulldown")
+        lat.sortedSets[1].completedAt = t0
+        #expect(WorkoutSummary.nextUpLabel(workout) == "Set 2 · Lat Pulldown")
     }
 
     @Test(arguments: [
