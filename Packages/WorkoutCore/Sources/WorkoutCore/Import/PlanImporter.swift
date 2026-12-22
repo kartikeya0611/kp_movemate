@@ -28,8 +28,13 @@ public enum PlanImporter {
             }
         }
 
+        // Reuse exercises already in the store (for example from imported history) so one name never becomes two rows.
         var models: [String: Exercise] = [:]
-        for key in exerciseOrder {
+        for existing in try context.fetch(FetchDescriptor<Exercise>()) {
+            let key = existing.name.lowercased()
+            if models[key] == nil { models[key] = existing }
+        }
+        for key in exerciseOrder where models[key] == nil {
             guard let dto = exercisesByName[key] else { continue }
             let exercise = Exercise(
                 name: dto.name,

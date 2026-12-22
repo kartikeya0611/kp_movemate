@@ -63,4 +63,16 @@ struct PlanImporterTests {
         }
         #expect(try ctx.fetchCount(FetchDescriptor<PlanDay>()) == 0)
     }
+
+    @Test func reusesExistingExerciseByName() throws {
+        let ctx = try makeContext()
+        let existing = Exercise(name: "lat pulldown", primaryMuscles: ["lats"], equipment: "cable",
+                                formCues: [], isUnilateral: false, defaultRestSeconds: 90)
+        ctx.insert(existing)
+        try ctx.save()
+        try PlanImporter.seedIfEmpty(context: ctx, planData: seedPlanData())
+        #expect(try ctx.fetchCount(FetchDescriptor<Exercise>()) == 36)
+        let pull = try #require(try ctx.fetch(FetchDescriptor<PlanDay>(sortBy: [SortDescriptor(\.sortOrder)])).first)
+        #expect(pull.sortedExercises.first?.exercise?.id == existing.id)
+    }
 }
