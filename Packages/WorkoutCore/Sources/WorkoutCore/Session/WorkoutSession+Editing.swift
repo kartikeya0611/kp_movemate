@@ -51,7 +51,7 @@ extension WorkoutSession {
         let sides: [Side?] = isPerSide(item.exercise) ? [.left, .right] : [nil]
         let sources = sides.map { side in working.last { $0.side == side } }
         let previous = sources.contains { $0 == nil }
-            ? try item.exercise.map { try Prefill.previousSets(for: $0, in: context) } ?? []
+            ? try item.exercise.map { try Prefill.previousSets(for: $0, before: historyCutoff(item), in: context) } ?? []
             : []
 
         let newRows = makeRows(for: item, setIndex: setIndex, rowOrder: rowOrder, previous: previous, in: context)
@@ -180,7 +180,9 @@ extension WorkoutSession {
     private static func makeSets(
         count: Int, for item: WorkoutExercise, completedAt: Date?, in context: ModelContext
     ) throws {
-        let previous = try item.exercise.map { try Prefill.previousSets(for: $0, in: context) } ?? []
+        let previous = try item.exercise.map {
+            try Prefill.previousSets(for: $0, before: historyCutoff(item), in: context)
+        } ?? []
         var rowOrder = 0
         for setIndex in 0..<count {
             let rows = makeRows(for: item, setIndex: setIndex, rowOrder: rowOrder, previous: previous, in: context)
@@ -189,6 +191,33 @@ extension WorkoutSession {
             }
             rowOrder += rows.count
         }
+    }
+
+    /// Editing a finished workout prefills from sessions that started before it; the live workout uses all history.
+    private static func historyCutoff(_ item: WorkoutExercise) -> Date? {
+        guard let workout = item.workout, workout.isFinished else { return nil }
+        return workout.startedAt
+    }
+
+    /// Moves a finished workout to `newStart`, keeping its duration, and shifts every set's
+    /// `completedAt` by the same amount. Saves.
+    public static func setStart(_ workout: Workout, to newStart: Date, in context: ModelContext) throws {
+        let delta = newStart.timeIntervalSince(workout.startedAt)
+        guard delta != 0 else { return }
+        for set in workout.sets {
+            set.completedAt = set.completedAt?.addingTimeInterval(delta)
+        }
+        workout.finishedAt = workout.finishedAt?.addingTimeInterval(delta)
+        workout.startedAt = newStart
+        try context.save()
+    }
+
+    /// Sets a finished workout's duration: `finishedAt = startedAt + minutes`, and `durationMinutes`. Saves.
+    public static func setDuration(_ workout: Workout, minutes: Int, in context: ModelContext) throws {
+        let minutes = max(0, minutes)
+        workout.finishedAt = workout.startedAt.addingTimeInterval(TimeInterval(minutes * 60))
+        workout.durationMinutes = minutes
+        try context.save()
     }
 
     /// The other row of an L/R pair: opposite side, same set index, same kind (warm-up or working), same exercise slot.

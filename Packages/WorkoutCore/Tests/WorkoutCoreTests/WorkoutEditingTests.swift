@@ -144,6 +144,50 @@ struct WorkoutEditingTests {
         #expect(lat.sortedSets.dropLast().allSatisfy { !$0.isCompleted })
     }
 
+    @Test func addSetInFinishedWorkoutPrefillsFromEarlierSessions() throws {
+        let pullUp = try exercise("Pull-Up")
+        logWorkout(ctx, exercise: pullUp, startedAt: earlier, sets: [(0, nil, .normal, 10, 8)])
+        let edited = logWorkout(ctx, exercise: pullUp, startedAt: t0, sets: [(0, nil, .normal, 20, 5)])
+        logWorkout(ctx, exercise: pullUp, startedAt: t0.addingTimeInterval(86_400), sets: [(0, nil, .normal, 30, 3)])
+        let item = try #require(edited.exercises.first)
+        try WorkoutSession.deleteSet(try #require(item.sortedSets.first), in: ctx)
+
+        try WorkoutSession.addSet(to: item, completedAt: edited.startedAt, in: ctx)
+
+        let row = try #require(item.sortedSets.first)
+        #expect(row.weightKg == 10 && row.reps == 8)
+    }
+
+    // MARK: - Start and duration (History edit)
+
+    @Test func setStartShiftsSetTimesAndKeepsDuration() throws {
+        let pullUp = try exercise("Pull-Up")
+        let workout = logWorkout(ctx, exercise: pullUp, startedAt: t0, sets: [(0, nil, .normal, 10, 8), (1, nil, .normal, 10, 7)])
+        workout.sets[1].completedAt = t0.addingTimeInterval(300)
+        let newStart = t0.addingTimeInterval(-86_400 + 1_800)
+
+        try WorkoutSession.setStart(workout, to: newStart, in: ctx)
+
+        #expect(workout.startedAt == newStart)
+        #expect(workout.finishedAt == newStart.addingTimeInterval(3600))
+        let times = workout.sets.compactMap(\.completedAt).sorted()
+        #expect(times == [newStart, newStart.addingTimeInterval(300)])
+        #expect(!ctx.hasChanges)
+    }
+
+    @Test func setDurationMovesFinish() throws {
+        let workout = logWorkout(ctx, exercise: try exercise("Pull-Up"), startedAt: t0, sets: [(0, nil, .normal, 10, 8)])
+
+        try WorkoutSession.setDuration(workout, minutes: 45, in: ctx)
+        #expect(workout.finishedAt == t0.addingTimeInterval(45 * 60))
+        #expect(workout.durationMinutes == 45)
+
+        try WorkoutSession.setDuration(workout, minutes: -5, in: ctx)
+        #expect(workout.finishedAt == t0)
+        #expect(workout.durationMinutes == 0)
+        #expect(!ctx.hasChanges)
+    }
+
     // MARK: - Replace
 
     @Test func replaceKeepsSetCountAndPlanUntouched() throws {

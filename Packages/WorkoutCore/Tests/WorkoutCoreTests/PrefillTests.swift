@@ -153,6 +153,23 @@ struct PrefillTests {
         #expect(values(0, from: prev) == SetValues(durationMinutes: 15, speedKmh: 5.5))
     }
 
+    @Test func beforeSkipsTheEditedAndLaterWorkouts() throws {
+        logWorkout(ctx, exercise: lat, startedAt: day0, sets: [(0, nil, .normal, 50, 10)])
+        let edited = logWorkout(ctx, exercise: lat, startedAt: day0.addingTimeInterval(86_400), sets: [(0, nil, .normal, 60, 9)])
+        logWorkout(ctx, exercise: lat, startedAt: day0.addingTimeInterval(2 * 86_400), sets: [(0, nil, .normal, 70, 8)])
+
+        let prev = try Prefill.previousSets(for: lat, before: edited.startedAt, in: ctx)
+        #expect(values(0, from: prev) == SetValues(weightKg: 50, reps: 10))
+        // Without a cutoff the newest session wins, as before.
+        let latest = try Prefill.previousSets(for: lat, in: ctx)
+        #expect(values(0, from: latest) == SetValues(weightKg: 70, reps: 8))
+    }
+
+    @Test func beforeWithNoEarlierHistoryIsEmpty() throws {
+        let only = logWorkout(ctx, exercise: lat, startedAt: day0, sets: [(0, nil, .normal, 50, 10)])
+        #expect(try Prefill.previousSets(for: lat, before: only.startedAt, in: ctx).isEmpty)
+    }
+
     @Test func sameSetTypePreferred() throws {
         logWorkout(ctx, exercise: lat, startedAt: day0, sets: [
             (0, nil, .normal, 100, 8), (1, nil, .normal, 100, 8), (2, nil, .normal, 100, 8),

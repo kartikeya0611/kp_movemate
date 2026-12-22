@@ -159,7 +159,9 @@ struct ExerciseBlockView: View {
             return
         }
         do {
-            previous = try Prefill.previousSets(for: exercise, in: modelContext)
+            // Editing a finished workout: last time means the sessions before it, never its own sets.
+            let cutoff = mode == .edit ? item.workout?.startedAt : nil
+            previous = try Prefill.previousSets(for: exercise, before: cutoff, in: modelContext)
         } catch {
             previous = []
             appState.report(error, while: "load last time's sets")
