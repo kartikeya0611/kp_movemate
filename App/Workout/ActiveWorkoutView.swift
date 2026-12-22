@@ -29,6 +29,7 @@ struct ActiveWorkoutView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     let workout: Workout
     let mode: Mode
@@ -85,6 +86,12 @@ struct ActiveWorkoutView: View {
             }
         }
         .workoutErrorAlert()
+        .onChange(of: scenePhase) { _, phase in
+            // Typed values are already in the model; make sure they reach the disk before a possible kill.
+            if phase != .active {
+                saveTypedValues()
+            }
+        }
     }
 
     // MARK: - Pieces
@@ -132,7 +139,7 @@ struct ActiveWorkoutView: View {
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            Button("Close", systemImage: "chevron.down") { dismiss() }
+            Button("Close", systemImage: "chevron.down", action: close)
         }
         ToolbarItem(placement: .confirmationAction) {
             switch mode {
@@ -142,7 +149,7 @@ struct ActiveWorkoutView: View {
                     .tint(Theme.lime)
                     .foregroundStyle(.black)
             case .edit:
-                Button("Done") { dismiss() }
+                Button("Done", action: close)
             }
         }
         ToolbarItemGroup(placement: .keyboard) {
@@ -234,6 +241,22 @@ struct ActiveWorkoutView: View {
             return
         }
         focus = order[index + 1]
+    }
+
+    /// Closes the screen (the workout keeps running), saving anything typed first.
+    private func close() {
+        saveTypedValues()
+        dismiss()
+    }
+
+    /// Drops the keyboard and saves the context, so values typed but not yet saved are kept.
+    private func saveTypedValues() {
+        focus = nil
+        do {
+            try modelContext.save()
+        } catch {
+            appState.report(error, while: "save your changes")
+        }
     }
 
     private func askToFinish() {

@@ -52,3 +52,16 @@ func logWorkout(
     }
     return workout
 }
+
+/// Ticks `set` after filling in the values a tick needs when the row is blank
+/// (10 reps for strength, 15 minutes for cardio), for tests that are about something else.
+@MainActor
+@discardableResult
+func tickFilled(_ set: WorkoutSet, at date: Date, in ctx: ModelContext) throws -> Int? {
+    if set.exercise?.kind == .cardio {
+        if set.durationMinutes == nil { set.durationMinutes = 15 }
+    } else if set.reps == nil {
+        set.reps = 10
+    }
+    return try WorkoutSession.tick(set, at: date, in: ctx)
+}

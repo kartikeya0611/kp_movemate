@@ -5,8 +5,10 @@ import WorkoutCore
 /// One row of the set table: set label (tap for Normal / Warm-up / Drop), last time's values,
 /// the number boxes (kg + reps, or min + km/h + incline for cardio) and the ✓ button. Swipe left to delete.
 ///
-/// Typed numbers are kept as text here and written to the model when the row loses focus, on Return,
-/// or just before the ✓ is tapped — then saved (not on every keystroke).
+/// Each keystroke that forms a valid number is written to the model straight away (so a row that folds
+/// or disappears never loses it), but the context is saved only when the row loses focus, on Return,
+/// on ✓, and when the workout screen closes or the app leaves the foreground.
+/// A row can be ticked only once it has reps (strength) or minutes (cardio).
 struct SetRowView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
@@ -120,11 +122,19 @@ struct SetRowView: View {
     }
 
     private func textBinding(_ field: SetField) -> Binding<String> {
-        Binding(get: { texts[field] ?? "" }, set: { texts[field] = $0 })
+        Binding(
+            get: { texts[field] ?? "" },
+            set: { newText in
+                texts[field] = newText
+                write(field)
+            }
+        )
     }
 
     private func tickButton(label: String) -> some View {
-        Button(action: toggleTick) {
+        // Unticking is always allowed; ticking needs reps (or minutes for cardio).
+        let canToggle = set.isCompleted || WorkoutSession.canTick(set)
+        return Button(action: toggleTick) {
             Image(systemName: "checkmark")
                 .font(.subheadline.weight(.heavy))
                 .foregroundStyle(set.isCompleted ? Color.black : Color.secondary)
@@ -135,9 +145,11 @@ struct SetRowView: View {
         }
         .buttonStyle(.plain)
         // A finished workout never holds unticked rows, so edit mode can't untick.
-        .disabled(mode == .edit)
+        .disabled(mode == .edit || !canToggle)
+        .opacity(canToggle ? 1 : 0.35)
         .accessibilityLabel("Tick set \(label)")
         .accessibilityValue(set.isCompleted ? "Done" : "Not done")
+        .accessibilityHint(canToggle ? "" : (kind == .cardio ? "Enter minutes first" : "Enter reps first"))
         .accessibilityIdentifier(isFirstRow ? "tick-0" : "")
     }
 
@@ -152,8 +164,8 @@ struct SetRowView: View {
     // MARK: - Actions
 
     private func toggleTick() {
-        // Keep what was typed, even if the box still has the keyboard. tick/untick save it.
-        _ = applyEdits()
+        guard !isGone else { return }
+        revertInvalidTexts()
         let wasCompleted = set.isCompleted
         do {
             if wasCompleted {
@@ -186,9 +198,16 @@ struct SetRowView: View {
         }
     }
 
-    /// Writes the typed numbers into the model and saves when something changed.
+    /// True once the row's set has been deleted (the row was swiped away, its exercise removed or replaced):
+    /// it must not be read or written any more.
+    private var isGone: Bool {
+        self.set.isDeleted || self.set.modelContext == nil
+    }
+
+    /// Saves what was typed (it is already in the model) and puts back any box that isn't a number.
     private func commitEdits() {
-        guard applyEdits() else { return }
+        guard !isGone else { return }
+        revertInvalidTexts()
         do {
             try modelContext.save()
         } catch {
@@ -196,38 +215,35 @@ struct SetRowView: View {
         }
     }
 
-    /// Copies the typed numbers into the model (no save). Text that isn't a number is reverted.
-    /// Returns true when the model changed.
-    private func applyEdits() -> Bool {
-        guard !set.isDeleted else { return false }
-        var changed = false
+    /// Copies one box into the model when it holds a number (or is empty); no save.
+    /// Half-typed text that isn't a number yet is left alone.
+    private func write(_ field: SetField) {
+        guard !isGone else { return }
+        let text = (texts[field] ?? "").trimmingCharacters(in: .whitespaces)
+        if field == .reps {
+            if let parsed = Self.parseInt(text), set.reps != parsed.value {
+                set.reps = parsed.value
+            }
+        } else if let keyPath = Self.keyPath(for: field),
+                  let parsed = Self.parseDouble(text), set[keyPath: keyPath] != parsed.value {
+            set[keyPath: keyPath] = parsed.value
+        }
+    }
+
+    /// Boxes whose text isn't a number show the stored value again.
+    private func revertInvalidTexts() {
         for field in SetField.fields(for: kind) {
             let text = (texts[field] ?? "").trimmingCharacters(in: .whitespaces)
-            if field == .reps {
-                guard let parsed = Self.parseInt(text) else {
-                    texts[field] = Self.text(for: field, of: set)
-                    continue
-                }
-                if set.reps != parsed.value {
-                    set.reps = parsed.value
-                    changed = true
-                }
-            } else if let keyPath = Self.keyPath(for: field) {
-                guard let parsed = Self.parseDouble(text) else {
-                    texts[field] = Self.text(for: field, of: set)
-                    continue
-                }
-                if set[keyPath: keyPath] != parsed.value {
-                    set[keyPath: keyPath] = parsed.value
-                    changed = true
-                }
+            let valid = field == .reps ? Self.parseInt(text) != nil : Self.parseDouble(text) != nil
+            if !valid {
+                texts[field] = Self.text(for: field, of: set)
             }
         }
-        return changed
     }
 
     /// Shows the model's values again, except in the box being typed in.
     private func refreshTexts() {
+        guard !isGone else { return }
         for field in SetField.fields(for: kind) where focus.wrappedValue != SetFieldFocus(setID: set.id, field: field) {
             texts[field] = Self.text(for: field, of: set)
         }

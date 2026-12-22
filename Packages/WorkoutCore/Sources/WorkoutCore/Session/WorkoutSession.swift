@@ -6,6 +6,8 @@ public enum WorkoutSessionError: Error, Equatable {
     case alreadyInProgress
     /// Finish needs at least one ticked set.
     case nothingLogged
+    /// A row needs its reps (strength) or minutes (cardio) before it can be ticked.
+    case missingValues
 }
 
 /// The life of the active workout: start, tick sets, finish or discard.
@@ -125,8 +127,10 @@ public enum WorkoutSession {
 
     /// Marks `set` done at `date` and records the actual rest on the previously ticked set.
     /// Returns the rest to count down (see `RestRules`), or nil when no rest starts.
+    /// Throws `.missingValues` (changing nothing) when `canTick(set)` is false.
     @discardableResult
     public static func tick(_ set: WorkoutSet, at date: Date, in context: ModelContext) throws -> Int? {
+        guard canTick(set) else { throw WorkoutSessionError.missingValues }
         if let previous = previousTicked(before: date, for: set) {
             let seconds = Int(date.timeIntervalSince(previous.completedAt ?? date).rounded())
             previous.actualRestSeconds = seconds <= maxRecordedRestSeconds ? seconds : nil
@@ -134,6 +138,15 @@ public enum WorkoutSession {
         set.completedAt = date
         try context.save()
         return RestRules.restSeconds(afterTicking: set)
+    }
+
+    /// True when the row holds enough to be logged: reps for strength (no weight = bodyweight),
+    /// minutes for cardio. A blank ticked row would hide real history from prefill.
+    nonisolated public static func canTick(_ set: WorkoutSet) -> Bool {
+        if set.exercise?.kind == .cardio {
+            return set.durationMinutes != nil
+        }
+        return set.reps != nil
     }
 
     /// Marks `set` not done again and forgets its recorded rest.

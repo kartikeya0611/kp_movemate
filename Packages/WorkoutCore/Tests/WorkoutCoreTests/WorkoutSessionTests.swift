@@ -114,7 +114,7 @@ struct WorkoutSessionTests {
     @Test func tickIsSavedToStore() throws {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         let row = try #require(try item("Lat Pulldown", in: workout).sortedSets.first)
-        try WorkoutSession.tick(row, at: t0.addingTimeInterval(60), in: ctx)
+        try tickFilled(row, at: t0.addingTimeInterval(60), in: ctx)
 
         let other = ModelContext(ctx.container)
         let ticked = try other.fetch(FetchDescriptor<WorkoutSet>(predicate: #Predicate { $0.completedAt != nil }))
@@ -125,8 +125,8 @@ struct WorkoutSessionTests {
     @Test func tickLeftStartsNoRestRightDoes() throws {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         let rows = try item("Single-Arm Cable Lat Pulldown", in: workout).sortedSets
-        #expect(try WorkoutSession.tick(rows[0], at: t0, in: ctx) == nil)
-        #expect(try WorkoutSession.tick(rows[1], at: t0.addingTimeInterval(40), in: ctx) == 90)
+        #expect(try tickFilled(rows[0], at: t0, in: ctx) == nil)
+        #expect(try tickFilled(rows[1], at: t0.addingTimeInterval(40), in: ctx) == 90)
     }
 
     @Test func dropSetStartsNoRest() throws {
@@ -135,8 +135,8 @@ struct WorkoutSessionTests {
         let drop = try #require(
             try WorkoutSession.makeRows(for: lat, setIndex: 3, setType: .drop, rowOrder: 3, in: ctx).first
         )
-        #expect(try WorkoutSession.tick(drop, at: t0, in: ctx) == nil)
-        #expect(try WorkoutSession.tick(lat.sortedSets[0], at: t0.addingTimeInterval(60), in: ctx) == 150)
+        #expect(try tickFilled(drop, at: t0, in: ctx) == nil)
+        #expect(try tickFilled(lat.sortedSets[0], at: t0.addingTimeInterval(60), in: ctx) == 150)
     }
 
     @Test func warmupStartsRest() throws {
@@ -145,7 +145,7 @@ struct WorkoutSessionTests {
         let warmup = try #require(
             try WorkoutSession.makeRows(for: lat, setIndex: 0, setType: .warmup, rowOrder: 3, in: ctx).first
         )
-        #expect(try WorkoutSession.tick(warmup, at: t0, in: ctx) == 150)
+        #expect(try tickFilled(warmup, at: t0, in: ctx) == 150)
     }
 
     @Test func cardioStartsNoRest() throws {
@@ -153,21 +153,21 @@ struct WorkoutSessionTests {
         let treadmill = try item("Treadmill Incline Walk", in: workout)
         treadmill.restSeconds = 60
         let row = try #require(treadmill.sets.first)
-        #expect(try WorkoutSession.tick(row, at: t0, in: ctx) == nil)
+        #expect(try tickFilled(row, at: t0, in: ctx) == nil)
     }
 
     @Test func zeroRestStartsNoRest() throws {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         let lat = try item("Lat Pulldown", in: workout)
         lat.restSeconds = 0
-        #expect(try WorkoutSession.tick(lat.sortedSets[0], at: t0, in: ctx) == nil)
+        #expect(try tickFilled(lat.sortedSets[0], at: t0, in: ctx) == nil)
     }
 
     @Test func actualRestRecorded() throws {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         let rows = try item("Lat Pulldown", in: workout).sortedSets
-        try WorkoutSession.tick(rows[0], at: t0, in: ctx)
-        try WorkoutSession.tick(rows[1], at: t0.addingTimeInterval(120), in: ctx)
+        try tickFilled(rows[0], at: t0, in: ctx)
+        try tickFilled(rows[1], at: t0.addingTimeInterval(120), in: ctx)
         #expect(rows[0].actualRestSeconds == 120)
         #expect(rows[1].actualRestSeconds == nil)
     }
@@ -175,11 +175,11 @@ struct WorkoutSessionTests {
     @Test func actualRestOverFifteenMinutesIsNil() throws {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         let rows = try item("Lat Pulldown", in: workout).sortedSets
-        try WorkoutSession.tick(rows[0], at: t0, in: ctx)
-        try WorkoutSession.tick(rows[1], at: t0.addingTimeInterval(901), in: ctx)
+        try tickFilled(rows[0], at: t0, in: ctx)
+        try tickFilled(rows[1], at: t0.addingTimeInterval(901), in: ctx)
         #expect(rows[0].actualRestSeconds == nil)
 
-        try WorkoutSession.tick(rows[2], at: t0.addingTimeInterval(901 + 900), in: ctx)
+        try tickFilled(rows[2], at: t0.addingTimeInterval(901 + 900), in: ctx)
         #expect(rows[1].actualRestSeconds == 900)
     }
 
@@ -187,23 +187,58 @@ struct WorkoutSessionTests {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         let lat = try item("Lat Pulldown", in: workout).sortedSets
         let rows = try item("Single-Arm Cable Lat Pulldown", in: workout).sortedSets
-        try WorkoutSession.tick(lat[0], at: t0, in: ctx)
-        try WorkoutSession.tick(rows[0], at: t0.addingTimeInterval(100), in: ctx)
-        try WorkoutSession.tick(rows[1], at: t0.addingTimeInterval(130), in: ctx)
+        try tickFilled(lat[0], at: t0, in: ctx)
+        try tickFilled(rows[0], at: t0.addingTimeInterval(100), in: ctx)
+        try tickFilled(rows[1], at: t0.addingTimeInterval(130), in: ctx)
         // The L tick records the rest before the pair; the L→R gap is not rest and overwrites nothing.
         #expect(lat[0].actualRestSeconds == 100)
         #expect(rows[0].actualRestSeconds == nil)
 
         // The next pair's L tick records the rest after the R row.
-        try WorkoutSession.tick(rows[2], at: t0.addingTimeInterval(220), in: ctx)
+        try tickFilled(rows[2], at: t0.addingTimeInterval(220), in: ctx)
         #expect(rows[1].actualRestSeconds == 90)
+    }
+
+    @Test func canTickNeedsRepsForStrength() throws {
+        let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
+        let row = try #require(try item("Lat Pulldown", in: workout).sortedSets.first)
+        row.weightKg = 70
+        row.reps = nil
+        #expect(!WorkoutSession.canTick(row))
+        row.weightKg = nil
+        row.reps = 12
+        #expect(WorkoutSession.canTick(row), "no weight is bodyweight")
+    }
+
+    @Test func canTickNeedsMinutesForCardio() throws {
+        let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
+        let row = try #require(try item("Treadmill Incline Walk", in: workout).sets.first)
+        row.durationMinutes = nil
+        row.speedKmh = 5.5
+        #expect(!WorkoutSession.canTick(row))
+        row.durationMinutes = 15
+        #expect(WorkoutSession.canTick(row))
+    }
+
+    @Test func tickWithoutValuesThrowsAndChangesNothing() throws {
+        let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
+        let row = try #require(try item("Lat Pulldown", in: workout).sortedSets.first)
+        row.reps = nil
+        try ctx.save()
+        #expect(throws: WorkoutSessionError.missingValues) {
+            try WorkoutSession.tick(row, at: t0, in: ctx)
+        }
+        #expect(!row.isCompleted)
+        #expect(!ctx.hasChanges)
+        let other = ModelContext(ctx.container)
+        #expect(try other.fetchCount(FetchDescriptor<WorkoutSet>(predicate: #Predicate { $0.completedAt != nil })) == 0)
     }
 
     @Test func untickClearsCompletionAndRest() throws {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         let rows = try item("Lat Pulldown", in: workout).sortedSets
-        try WorkoutSession.tick(rows[0], at: t0, in: ctx)
-        try WorkoutSession.tick(rows[1], at: t0.addingTimeInterval(120), in: ctx)
+        try tickFilled(rows[0], at: t0, in: ctx)
+        try tickFilled(rows[1], at: t0.addingTimeInterval(120), in: ctx)
         try WorkoutSession.untick(rows[0], in: ctx)
         #expect(rows[0].completedAt == nil)
         #expect(rows[0].actualRestSeconds == nil)
@@ -215,8 +250,8 @@ struct WorkoutSessionTests {
     @Test func finishDeletesUntickedAndEmpty() throws {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         let rows = try item("Lat Pulldown", in: workout).sortedSets
-        try WorkoutSession.tick(rows[0], at: t0.addingTimeInterval(60), in: ctx)
-        try WorkoutSession.tick(rows[1], at: t0.addingTimeInterval(240), in: ctx)
+        try tickFilled(rows[0], at: t0.addingTimeInterval(60), in: ctx)
+        try tickFilled(rows[1], at: t0.addingTimeInterval(240), in: ctx)
 
         try WorkoutSession.finish(workout, at: t0.addingTimeInterval(30 * 60), in: ctx)
 
@@ -233,7 +268,7 @@ struct WorkoutSessionTests {
 
     @Test func finishRoundsDuration() throws {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
-        try WorkoutSession.tick(try item("Lat Pulldown", in: workout).sortedSets[0], at: t0, in: ctx)
+        try tickFilled(try item("Lat Pulldown", in: workout).sortedSets[0], at: t0, in: ctx)
         try WorkoutSession.finish(workout, at: t0.addingTimeInterval(30 * 60 + 30), in: ctx)
         #expect(workout.durationMinutes == 31)
     }
@@ -251,7 +286,7 @@ struct WorkoutSessionTests {
 
     @Test func discardDeletesEverything() throws {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
-        try WorkoutSession.tick(try item("Lat Pulldown", in: workout).sortedSets[0], at: t0, in: ctx)
+        try tickFilled(try item("Lat Pulldown", in: workout).sortedSets[0], at: t0, in: ctx)
         try WorkoutSession.discard(workout, in: ctx)
 
         #expect(try ctx.fetchCount(FetchDescriptor<Workout>()) == 0)

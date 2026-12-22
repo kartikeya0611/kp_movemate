@@ -151,7 +151,7 @@ struct WorkoutEditingTests {
         logWorkout(ctx, exercise: pullUp, startedAt: earlier, sets: [(0, nil, .normal, 10, 8)])
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         let lat = try item("Lat Pulldown", in: workout)
-        try WorkoutSession.tick(lat.sortedSets[0], at: t0, in: ctx)
+        try tickFilled(lat.sortedSets[0], at: t0, in: ctx)
         lat.repRangeLow = 8
         lat.repRangeHigh = 12
         lat.notes = "Slow negatives"
