@@ -3,36 +3,63 @@ import SwiftData
 import SwiftUI
 import WorkoutCore
 
-/// The app's three tabs. Loads Muse's bundled plan on first launch.
+/// The app's three tabs. Loads Muse's bundled plan and history on first launch.
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
+    @State private var appState = AppState()
 
     var body: some View {
-        TabView {
-            Tab("Plan", systemImage: "list.bullet.rectangle") {
+        TabView(selection: $appState.selectedTab) {
+            Tab("Plan", systemImage: "list.bullet.rectangle", value: AppTab.plan) {
                 PlanHomeView()
             }
-            Tab("History", systemImage: "clock.arrow.circlepath") {
-                PlaceholderTab(title: "History", systemImage: "clock.arrow.circlepath",
-                               message: "Your workouts will appear here once logging arrives.")
+            Tab("History", systemImage: "clock.arrow.circlepath", value: AppTab.history) {
+                HistoryView()
             }
-            Tab("Progress", systemImage: "chart.line.uptrend.xyaxis") {
+            Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
                 PlaceholderTab(title: "Progress", systemImage: "chart.line.uptrend.xyaxis",
                                message: "Charts and personal records are coming in a later update.")
+                    .resumeBarInset()
             }
         }
-        .task { seedPlan() }
+        // On launch an unfinished workout only shows the Resume bar; it never opens by itself.
+        .fullScreenCover(item: $appState.presentedWorkout, onDismiss: { appState.completePendingEnd(in: modelContext) }) { workout in
+            ActiveWorkoutView(workout: workout, mode: .live)
+                .environment(appState)
+        }
+        // A covering workout screen (live or History edit) shows the alert itself.
+        .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil)
+        .environment(appState)
+        .task {
+            appState.rest.restore()
+            runLaunchSetup()
+        }
     }
 
-    private func seedPlan() {
-        guard let url = Bundle.main.url(forResource: "plan", withExtension: "json") else {
+    /// First-launch work: seed Muse's plan, then load the bundled history. Each step is guarded by a flag and logs its own failure.
+    private func runLaunchSetup() {
+        // UI tests use a throwaway store, so they get throwaway flags and no personal history.
+        let inMemory = ProcessInfo.processInfo.arguments.contains("-uiTestInMemory")
+        let defaults = inMemory ? (UserDefaults(suiteName: UUID().uuidString) ?? .standard) : .standard
+
+        if let url = Bundle.main.url(forResource: "plan", withExtension: "json") {
+            do {
+                try LaunchSetup.seedPlanIfNeeded(context: modelContext, defaults: defaults, planData: Data(contentsOf: url))
+            } catch {
+                Logger.seeding.error("Seeding the plan failed: \(String(describing: error))")
+            }
+        } else {
             Logger.seeding.error("plan.json is missing from the app bundle")
-            return
         }
+
+        guard !inMemory else { return }
         do {
-            try PlanImporter.seedIfEmpty(context: modelContext, planData: Data(contentsOf: url))
+            // history.json is personal and git-ignored, so it may not be in the bundle.
+            let historyData = try Bundle.main.url(forResource: "history", withExtension: "json")
+                .map { try Data(contentsOf: $0) }
+            try LaunchSetup.loadHistoryIfNeeded(context: modelContext, defaults: defaults, historyData: historyData)
         } catch {
-            Logger.seeding.error("Seeding the plan failed: \(String(describing: error))")
+            Logger.seeding.error("Loading the history failed: \(String(describing: error))")
         }
     }
 }

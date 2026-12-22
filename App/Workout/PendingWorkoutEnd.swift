@@ -1,0 +1,16 @@
+import Foundation
+import WorkoutCore
+
+/// How the user ended the active workout; carried out after its screen closes (see `AppState.pendingEnd`).
+enum PendingWorkoutEnd {
+    case finish(Workout, at: Date)
+    case discard(Workout)
+
+    /// When Finish was tapped (the workout's end time), or now for a discard.
+    var date: Date {
+        switch self {
+        case .finish(_, let date): date
+        case .discard: .now
+        }
+    }
+}

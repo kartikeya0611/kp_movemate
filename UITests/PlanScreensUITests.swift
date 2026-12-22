@@ -5,6 +5,7 @@ final class PlanScreensUITests: XCTestCase {
     @MainActor
     func testPlanScreens() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-uiTestInMemory"]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["Workouts"].waitForExistence(timeout: 10))

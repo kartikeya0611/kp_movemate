@@ -14,9 +14,12 @@ public final class Exercise {
     public var isUnilateral: Bool
     public var defaultRestSeconds: Int
 
-    /// Cardio when the muscles list says so (for example the treadmill walk).
+    /// Cardio when the muscles list says so (for example the treadmill walk), ignoring case and spaces.
     public var kind: ExerciseKind {
-        primaryMuscles.contains("cardio") ? .cardio : .strength
+        let isCardio = primaryMuscles.contains {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "cardio"
+        }
+        return isCardio ? .cardio : .strength
     }
 
     public init(

@@ -4,11 +4,16 @@ import SwiftUI
 struct WeekDayView: View {
     let date: Date
     let isToday: Bool
+    /// A workout was finished on this day.
+    let hasWorkout: Bool
 
     var body: some View {
         VStack(spacing: 6) {
             Text(date, format: .dateTime.weekday(.narrow))
                 .font(.caption.bold())
+            Image(systemName: hasWorkout ? "checkmark.circle.fill" : "circle")
+                .font(.caption)
+                .foregroundStyle(hasWorkout ? Theme.lime : Color.white.opacity(0.25))
             Text(date, format: .dateTime.day())
                 .font(.caption)
                 .foregroundStyle(isToday ? Theme.lime : .primary)
@@ -19,7 +24,10 @@ struct WeekDayView: View {
                     }
                 }
         }
+        // Seven columns share the screen width, so they stop growing before the accessibility sizes.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isToday ? .isSelected : [])
+        .accessibilityValue(hasWorkout ? "Workout done" : "")
     }
 }

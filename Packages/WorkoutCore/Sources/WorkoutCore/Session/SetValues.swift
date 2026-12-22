@@ -1,0 +1,27 @@
+import Foundation
+
+/// The numbers a set row can hold: weight and reps for strength, duration / speed / incline for cardio.
+public struct SetValues: Equatable, Sendable {
+    public var weightKg: Double?
+    public var reps: Int?
+    public var durationMinutes: Double?
+    public var speedKmh: Double?
+    public var inclinePercent: Double?
+
+    public init(
+        weightKg: Double? = nil,
+        reps: Int? = nil,
+        durationMinutes: Double? = nil,
+        speedKmh: Double? = nil,
+        inclinePercent: Double? = nil
+    ) {
+        self.weightKg = weightKg
+        self.reps = reps
+        self.durationMinutes = durationMinutes
+        self.speedKmh = speedKmh
+        self.inclinePercent = inclinePercent
+    }
+
+    /// No values at all (no history to copy from).
+    public static let empty = SetValues()
+}

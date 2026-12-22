@@ -75,4 +75,19 @@ struct PlanImporterTests {
         let pull = try #require(try ctx.fetch(FetchDescriptor<PlanDay>(sortBy: [SortDescriptor(\.sortOrder)])).first)
         #expect(pull.sortedExercises.first?.exercise?.id == existing.id)
     }
+
+    @Test func trimsNames() throws {
+        let json = #"""
+        {"version":1,
+         "exercises":[
+           {"name":" Lat Pulldown ","primaryMuscles":[" lats "],"equipment":"cable","isUnilateral":false,"defaultRestSeconds":90,"formCues":[]}],
+         "planDays":[{"name":"A","sortOrder":1,"exercises":[
+           {"exercise":"lat pulldown","targetSets":3,"repRangeLow":8,"repRangeHigh":12,"restSeconds":90,"notes":""}]}]}
+        """#
+        let ctx = try makeContext()
+        try PlanImporter.seedIfEmpty(context: ctx, planData: Data(json.utf8))
+        let exercise = try #require(try ctx.fetch(FetchDescriptor<Exercise>()).first)
+        #expect(exercise.name == "Lat Pulldown")
+        #expect(exercise.primaryMuscles == ["lats"])
+    }
 }

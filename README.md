@@ -8,6 +8,8 @@ Spec: `docs/spec.md`.
 1. Install the tools: Xcode 27, then `brew install xcodegen xcbeautify`.
 2. Download the exercise thumbnails (personal use, git-ignored): `scripts/fetch-exercise-images.sh`
    (the app still builds without them and shows equipment icons instead).
+   Likewise `data/seed/history.json` (Muse's past sessions, git-ignored) is bundled when it is present on the building Mac
+   and loaded once on first launch; the app builds and runs fine without it.
 3. Generate the Xcode project: `xcodegen` (run again after every change to `project.yml`).
 4. Signing (once): add your Apple ID in Xcode → Settings → Accounts. Open `Workout.xcodeproj`,
    select the **Workout** target → Signing & Capabilities → Team → your Personal Team.
@@ -21,6 +23,28 @@ Spec: `docs/spec.md`.
 ## Tests
 
 `cd Packages/WorkoutCore && swift test`
+
+UI tests run with the **Workout** scheme (Product → Test in Xcode, or `test_sim` in XcodeBuildMCP). They launch the app with
+`-uiTestInMemory`, which uses a throwaway in-memory store, so they never touch your real data.
+
+## Manual test — slice 2
+
+Do these on the iPhone 13 (tick each box):
+
+- [ ] Log a full Pull session in airplane mode: every tick and edit is saved.
+- [ ] Single-arm exercises show L and R rows; the rest countdown starts after R.
+- [ ] Lock the phone during rest: the notification sounds when the rest ends.
+- [ ] Kill the app mid-workout, reopen it: the Resume bar appears and your ticks are still there.
+- [ ] Swap an exercise and remove another during a workout: the plan day itself is unchanged afterwards.
+- [ ] In History, edit a finished workout (weight, date) and delete one.
+- [ ] The week strip on the Plan screen shows a tick for the day you trained.
+- [ ] Muse's history shows in History and prefills the PREVIOUS column and the starting weights.
+- [ ] Set the text size to large (Settings → Accessibility → Display & Text Size → Larger Text): plan cards still read well.
+- [ ] Installing over the existing slice 1 install keeps your plan (it upgrades without losing it).
+- [ ] Remove an exercise with ticked sets (⋯ → Remove Exercise → Remove): it disappears, no crash.
+- [ ] Swipe-delete a "1 L" row while typing in its "1 R" kg box: both rows go, no crash.
+- [ ] Leave a workout unfinished, next day tap Start → "Finish … and start …": yesterday's workout is in History ending at its last ticked set, and today's starts.
+- [ ] With the workout screen closed (on the Plan tab), let a rest run out: the "Rest over" banner shows.
 
 ## Apple Watch
 

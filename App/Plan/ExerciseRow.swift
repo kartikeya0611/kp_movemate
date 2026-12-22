@@ -7,9 +7,7 @@ struct ExerciseRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            if let exercise = item.exercise {
-                ExerciseImage(exercise: exercise)
-            }
+            ExerciseImage(exercise: item.exercise)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(item.exercise?.name ?? "Unknown exercise")
