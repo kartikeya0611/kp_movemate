@@ -70,7 +70,8 @@ extension WorkoutSession {
 
     /// Swaps today's exercise in `item` for `exercise` (the plan is not touched). Keeps the number of
     /// working sets (at least 1) and the position; deletes ALL rows, ticked ones too, and creates fresh
-    /// prefilled normal rows (L/R pairs if `exercise` is unilateral) with the new exercise's default rest.
+    /// prefilled normal rows (L/R pairs if `exercise` is unilateral) with the new exercise's default rest,
+    /// and clears the rep range and notes (they described the old exercise).
     /// The UI should confirm before replacing an exercise that has ticked rows.
     public static func replaceExercise(
         _ item: WorkoutExercise,
@@ -90,6 +91,10 @@ extension WorkoutSession {
         item.exercise = exercise
         item.restSeconds = exercise.defaultRestSeconds
         item.targetSets = count
+        // The rep range and notes described the old exercise.
+        item.repRangeLow = nil
+        item.repRangeHigh = nil
+        item.notes = ""
         try makeSets(count: count, for: item, completedAt: completedAt, in: context)
         try context.save()
     }

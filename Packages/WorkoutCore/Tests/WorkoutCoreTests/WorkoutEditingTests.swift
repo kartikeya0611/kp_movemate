@@ -152,6 +152,9 @@ struct WorkoutEditingTests {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         let lat = try item("Lat Pulldown", in: workout)
         try WorkoutSession.tick(lat.sortedSets[0], at: t0, in: ctx)
+        lat.repRangeLow = 8
+        lat.repRangeHigh = 12
+        lat.notes = "Slow negatives"
         let setCountBefore = workout.sets.count
 
         try WorkoutSession.replaceExercise(lat, with: pullUp, in: ctx)
@@ -159,6 +162,8 @@ struct WorkoutEditingTests {
         #expect(lat.exercise === pullUp)
         #expect(lat.sortOrder == 0)
         #expect(lat.restSeconds == 180)
+        #expect(lat.repRangeLow == nil && lat.repRangeHigh == nil)
+        #expect(lat.notes == "")
         let rows = lat.sortedSets
         #expect(rows.count == 3)
         #expect(rows.map(\.setIndex) == [0, 1, 2])
