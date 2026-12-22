@@ -31,7 +31,10 @@ struct RootView: View {
         }
         .workoutErrorAlert(isActive: appState.presentedWorkout == nil)
         .environment(appState)
-        .task { runLaunchSetup() }
+        .task {
+            appState.rest.restore()
+            runLaunchSetup()
+        }
     }
 
     /// First-launch work: seed Muse's plan, then load the bundled history. Each step is guarded by a flag and logs its own failure.

@@ -63,6 +63,11 @@ struct ActiveWorkoutView: View {
                 }
             }
             .background(Theme.background)
+            .safeAreaInset(edge: .bottom) {
+                if mode == .live {
+                    RestBar()
+                }
+            }
             .safeAreaBar(edge: .top) {
                 WorkoutStatsHeader(workout: workout)
             }

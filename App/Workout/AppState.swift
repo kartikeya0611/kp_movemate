@@ -12,13 +12,20 @@ final class AppState {
     var selectedTab: AppTab = .plan
     /// A finished workout History should open (set by Finish; History shows it in Task 10).
     var historyFocus: Workout?
-    let rest = RestController()
+    let rest = AppState.makeRestController()
     /// The message of the error alert, or nil when no error is showing.
     var errorMessage: String?
     /// Finish or Discard chosen on the active-workout screen, carried out once that screen has closed:
     /// both delete rows the screen is showing, and a view reading a deleted model crashes.
     /// RootView calls `completePendingEnd(in:)` from the cover's `onDismiss`.
     var pendingEnd: PendingWorkoutEnd?
+
+    /// UI tests (`-uiTestInMemory`) get throwaway storage and no notifications, so they never touch the real ones.
+    private static func makeRestController() -> RestController {
+        guard ProcessInfo.processInfo.arguments.contains("-uiTestInMemory") else { return RestController() }
+        let defaults = UserDefaults(suiteName: UUID().uuidString) ?? .standard
+        return RestController(defaults: defaults, notifications: SilentRestNotifications())
+    }
 
     /// Finishes or discards the workout in `pendingEnd`, if any. A finished workout opens in History.
     func completePendingEnd(in context: ModelContext) {
