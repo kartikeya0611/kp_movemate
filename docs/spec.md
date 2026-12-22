@@ -22,10 +22,10 @@ Target devices: iPhone 13, Apple Watch SE 3.
 - [x] Homebrew, git, Node, Claude Code, Superpowers plugin
 - [x] `gh`, `xcodegen`, `xcbeautify`, `swiftformat` (Homebrew)
 - [x] MCP servers in `.mcp.json`: **XcodeBuildMCP** (build/run/screenshot simulators & devices), **Context7** (current Apple docs)
-- [ ] **Xcode** from the Mac App Store, with iOS + watchOS platforms (~30–40 GB). Then `sudo xcode-select -s /Applications/Xcode.app` and `sudo xcodebuild -license accept`.
+- [x] **Xcode** (27.3 installed) from the Mac App Store, with iOS + watchOS platforms (~30–40 GB). Then `sudo xcode-select -s /Applications/Xcode.app` and `sudo xcodebuild -license accept`.
 - [ ] `brew install swiftlint` (needs full Xcode first)
 - [ ] `gh auth login`
-- [ ] Apple ID signed into Xcode (Settings → Accounts) — free "Personal Team"
+- [x] Apple ID signed into Xcode (Settings → Accounts) — free "Personal Team" (app installed on the iPhone 13, 22 Dec 2026)
 - [ ] Developer Mode on iPhone (Settings → Privacy & Security) and on Watch
 
 Not needed now: Supabase, Cloudflare, any paid account.
@@ -103,6 +103,8 @@ Rules: exercises matched by name (case-insensitive); import shows a preview and 
 ## 6. Exercise demos
 
 High-quality HEVC (`.mov`/`.mp4`) loops bundled in the app for every plan exercise, so demos work offline. Played with AVPlayer, one at a time, released when the sheet closes. Use an openly licensed source **or record my own clips**; record each clip's source and licence in `DATA_SOURCES.md`.
+
+**Exercise thumbnails (decided 22 Dec 2026):** still images beside each exercise from wger drawings, with free-exercise-db photos filling the gaps. These sources are for personal use; some licences are unconfirmed, which the user accepted. Because this repo is **public**, the images are never committed: `scripts/fetch-exercise-images.sh` downloads them into git-ignored `data/exercise-images/`, the build bundles them, and `DATA_SOURCES.md` records each source. Videos stay in slice 5 (wger has CC BY-SA videos for 22 of the 36 exercises).
 
 **Do not reuse the Workout Dashboard's demo clips** — Muse confirmed they came from web image search with unconfirmed licences. Until licensed clips exist, the demo sheet shows muscles + form cues with a placeholder.
 
