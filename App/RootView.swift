@@ -10,7 +10,7 @@ struct RootView: View {
     var body: some View {
         TabView {
             Tab("Plan", systemImage: "list.bullet.rectangle") {
-                PlanListPlaceholder()
+                PlanHomeView()
             }
             Tab("History", systemImage: "clock.arrow.circlepath") {
                 PlaceholderTab(title: "History", systemImage: "clock.arrow.circlepath",
