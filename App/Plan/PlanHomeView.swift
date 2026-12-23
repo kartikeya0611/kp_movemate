@@ -21,7 +21,8 @@ struct PlanHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     PlanGreetingView()
-                    WeekStripView(planDayCount: days.count, workouts: finished, now: now)
+                    // Undoing an import deletes workouts; the query can still list them for one update.
+                    WeekStripView(planDayCount: days.count, workouts: finished.filter(\.isAlive), now: now)
                     Text("Workouts")
                         .font(.title2.bold())
                     ScrollView(.horizontal) {
