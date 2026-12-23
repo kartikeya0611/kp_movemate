@@ -61,6 +61,7 @@ struct LaunchSetupTests {
     @Test func historyLoadsOnceThenFlag() throws {
         let ctx = try makeContext()
         let defaults = try makeDefaults()
+        defaults.set(true, forKey: LaunchSetup.planSeededKey)
         let data = Data(oneWorkout.utf8)
 
         try LaunchSetup.loadHistoryIfNeeded(context: ctx, defaults: defaults, historyData: data)
@@ -73,6 +74,7 @@ struct LaunchSetupTests {
     @Test func missingHistoryLeavesFlagFalse() throws {
         let ctx = try makeContext()
         let defaults = try makeDefaults()
+        defaults.set(true, forKey: LaunchSetup.planSeededKey)
 
         try LaunchSetup.loadHistoryIfNeeded(context: ctx, defaults: defaults, historyData: nil)
 
@@ -82,11 +84,46 @@ struct LaunchSetupTests {
     @Test func failedHistoryLeavesFlagFalse() throws {
         let ctx = try makeContext()
         let defaults = try makeDefaults()
+        defaults.set(true, forKey: LaunchSetup.planSeededKey)
 
         #expect(throws: (any Error).self) {
             try LaunchSetup.loadHistoryIfNeeded(context: ctx, defaults: defaults, historyData: Data("not json".utf8))
         }
         #expect(defaults.bool(forKey: LaunchSetup.historyLoadedKey) == false)
         #expect(try ctx.fetchCount(FetchDescriptor<Workout>()) == 0)
+    }
+
+    @Test func historyWaitsForPlanSeed() throws {
+        let ctx = try makeContext()
+        let defaults = try makeDefaults()
+
+        try LaunchSetup.loadHistoryIfNeeded(context: ctx, defaults: defaults, historyData: Data(oneWorkout.utf8))
+
+        #expect(try ctx.fetchCount(FetchDescriptor<Workout>()) == 0)
+        #expect(defaults.bool(forKey: LaunchSetup.historyLoadedKey) == false)
+    }
+
+    @Test func historyLoadsOnTheLaunchAfterTheSeedSucceeds() throws {
+        let ctx = try makeContext()
+        let defaults = try makeDefaults()
+        let data = Data(oneWorkout.utf8)
+
+        try LaunchSetup.loadHistoryIfNeeded(context: ctx, defaults: defaults, historyData: data)
+        try LaunchSetup.seedPlanIfNeeded(context: ctx, defaults: defaults, planData: seedPlanData())
+        try LaunchSetup.loadHistoryIfNeeded(context: ctx, defaults: defaults, historyData: data)
+
+        #expect(try ctx.fetchCount(FetchDescriptor<Workout>()) == 1)
+        #expect(defaults.bool(forKey: LaunchSetup.historyLoadedKey))
+    }
+
+    @Test func firstLaunchLoadMakesNoUndoRecord() throws {
+        let ctx = try makeContext()
+        let defaults = try makeDefaults()
+        defaults.set(true, forKey: LaunchSetup.planSeededKey)
+
+        try LaunchSetup.loadHistoryIfNeeded(context: ctx, defaults: defaults, historyData: Data(oneWorkout.utf8))
+
+        #expect(try ctx.fetchCount(FetchDescriptor<Workout>()) == 1)
+        #expect(ImportUndo.load(defaults: defaults) == nil)
     }
 }
