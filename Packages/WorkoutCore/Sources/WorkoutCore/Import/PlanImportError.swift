@@ -17,15 +17,34 @@ public enum PlanImportError: Error, Equatable, CustomStringConvertible {
     init(_ error: DecodingError) {
         switch error {
         case let .typeMismatch(type, context):
-            self = .invalidFile(field: Self.path(context.codingPath), reason: "expected \(type)")
-        case let .valueNotFound(type, context):
-            self = .invalidFile(field: Self.path(context.codingPath), reason: "missing \(type) value")
+            self = .invalidFile(field: Self.path(context.codingPath), reason: Self.expected(type))
+        case let .valueNotFound(_, context):
+            self = .invalidFile(field: Self.path(context.codingPath), reason: "missing value")
         case let .keyNotFound(key, context):
             self = .invalidFile(field: Self.path(context.codingPath + [key]), reason: "required field is missing")
         case let .dataCorrupted(context):
             self = .invalidFile(field: Self.path(context.codingPath), reason: context.debugDescription)
         @unknown default:
             self = .invalidFile(field: "(root)", reason: String(describing: error))
+        }
+    }
+
+    /// What a value should have been, in words for the person who pasted the file rather than Swift type names.
+    private static func expected(_ type: Any.Type) -> String {
+        let name = String(describing: type)
+        return switch name {
+        case "Int": "expected a whole number"
+        case "Double": "expected a number"
+        case "String": "expected text"
+        case "Bool": "expected true or false"
+        default:
+            if name.hasPrefix("Array<") {
+                "expected a list"
+            } else if name.hasPrefix("Dictionary<") {
+                "expected a group of fields in { }"
+            } else {
+                "has the wrong kind of value"
+            }
         }
     }
 

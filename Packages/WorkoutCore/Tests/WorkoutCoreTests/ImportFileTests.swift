@@ -89,7 +89,26 @@ struct ImportFileTests {
         """
         let error = readError(text)
         #expect(error?.field == "planDays[0].exercises[0].targetSets")
+        #expect(error?.reason == "expected a whole number")
         #expect(error?.line == 9)
+    }
+
+    @Test(arguments: [
+        (#""targetSets": null"#, "missing value"),
+        (#""targetSets": 3, "notes": 5"#, "expected text"),
+        (#""targetSets": 3, "repRangeLow": true"#, "expected a whole number")
+    ])
+    func decodeReasonsArePlainWords(fields: String, reason: String) {
+        let text = """
+        {"version": 1, "exercises": [], "planDays": [
+          {"name": "A", "sortOrder": 1, "exercises": [{"exercise": "Squat", "restSeconds": 60, \(fields)}]}
+        ]}
+        """
+        #expect(readError(text)?.reason == reason)
+    }
+
+    @Test func wrongShapeAsksForAList() {
+        #expect(readError(#"{"version": 1, "workouts": 4}"#)?.reason == "expected a list")
     }
 
     @Test func missingKeyHasLine() {

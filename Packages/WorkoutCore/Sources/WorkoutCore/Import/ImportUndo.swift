@@ -11,6 +11,13 @@ public struct ImportUndoRecord: Codable, Equatable, Sendable {
     public var createdExerciseIDs: [UUID]
     /// A short line for the Undo row, like `"3 workouts added, 1 new exercise"`.
     public var summary: String
+
+    public init(date: Date, workoutIDs: [UUID], createdExerciseIDs: [UUID], summary: String) {
+        self.date = date
+        self.workoutIDs = workoutIDs
+        self.createdExerciseIDs = createdExerciseIDs
+        self.summary = summary
+    }
 }
 
 /// Remembers the last history import (in `UserDefaults`, not the database, so the schema stays as it is) and reverts it.

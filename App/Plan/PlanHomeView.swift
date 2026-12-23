@@ -52,6 +52,11 @@ struct PlanHomeView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button("Import from Muse", systemImage: "square.and.arrow.down") {
+                        appState.importRequest = ImportRequest()
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("Empty Workout", systemImage: "plus", action: startEmpty)
                 }
             }

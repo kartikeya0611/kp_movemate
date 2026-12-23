@@ -11,6 +11,13 @@ public struct HistoryImportPreview: Equatable, Sendable {
         public var setCount: Int
         /// Where the workout is recorded as coming from, like `movemate` (`museImport` when the file's source is unknown).
         public var source: String
+
+        public init(date: String, title: String, setCount: Int, source: String) {
+            self.date = date
+            self.title = title
+            self.setCount = setCount
+            self.source = source
+        }
     }
 
     /// Workouts that would be added, in file order.
@@ -24,6 +31,16 @@ public struct HistoryImportPreview: Equatable, Sendable {
     /// Workouts that would be added on a day the phone already has a different workout,
     /// like `"You also logged Pull on 2 Mar in the app"`. Both are kept.
     public var sameDayNotes: [String]
+
+    public init(
+        willAdd: [Row], alreadyImported: [Row], skipped: [String], newExercises: [String], sameDayNotes: [String]
+    ) {
+        self.willAdd = willAdd
+        self.alreadyImported = alreadyImported
+        self.skipped = skipped
+        self.newExercises = newExercises
+        self.sameDayNotes = sameDayNotes
+    }
 
     /// Whether importing would add anything.
     public var hasChanges: Bool { !willAdd.isEmpty }

@@ -17,6 +17,15 @@ struct WorkoutDetailView: View {
     @State private var deleteOnDisappear = false
 
     var body: some View {
+        // Undoing an import can delete this workout while the screen is still in the History tab.
+        if workout.isAlive {
+            content
+        } else {
+            ContentUnavailableView("Workout Removed", systemImage: "trash")
+        }
+    }
+
+    private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header

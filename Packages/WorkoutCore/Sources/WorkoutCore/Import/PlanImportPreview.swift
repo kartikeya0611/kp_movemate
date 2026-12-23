@@ -7,12 +7,22 @@ public struct PlanImportPreview: Equatable, Sendable {
     public struct Day: Equatable, Sendable {
         public var name: String
         public var lines: [String]
+
+        public init(name: String, lines: [String]) {
+            self.name = name
+            self.lines = lines
+        }
     }
 
     /// A day on the phone that the file doesn't mention, and how many past workouts point at it.
     public struct MissingDay: Equatable, Sendable {
         public var name: String
         public var linkedWorkouts: Int
+
+        public init(name: String, linkedWorkouts: Int) {
+            self.name = name
+            self.linkedWorkouts = linkedWorkouts
+        }
     }
 
     /// Days the phone doesn't have yet.
@@ -31,6 +41,20 @@ public struct PlanImportPreview: Equatable, Sendable {
     public var renameHint: String?
     /// The day names in their new order, or nil when the order doesn't change.
     public var dayOrder: [String]?
+
+    public init(
+        addedDays: [Day], changedDays: [Day], unchangedDays: [String], missingDays: [MissingDay],
+        libraryLines: [String], skipped: [String], renameHint: String?, dayOrder: [String]?
+    ) {
+        self.addedDays = addedDays
+        self.changedDays = changedDays
+        self.unchangedDays = unchangedDays
+        self.missingDays = missingDays
+        self.libraryLines = libraryLines
+        self.skipped = skipped
+        self.renameHint = renameHint
+        self.dayOrder = dayOrder
+    }
 
     /// Whether importing would change anything. Missing days only count when they will be removed.
     public func hasChanges(removingMissing: Bool) -> Bool {

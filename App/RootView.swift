@@ -7,6 +7,8 @@ import WorkoutCore
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var appState = AppState()
+    /// Shown only once the Import sheet has closed, so the alert isn't lost behind it.
+    @State private var showingImportMessage = false
 
     var body: some View {
         TabView(selection: $appState.selectedTab) {
@@ -27,8 +29,18 @@ struct RootView: View {
             ActiveWorkoutView(workout: workout, mode: .live)
                 .environment(appState)
         }
-        // A covering workout screen (live or History edit) shows the alert itself.
-        .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil)
+        .sheet(item: $appState.importRequest, onDismiss: { showingImportMessage = appState.importMessage != nil }) { request in
+            ImportSheet(request: request)
+                .environment(appState)
+        }
+        .alert("Import finished", isPresented: $showingImportMessage) {
+            Button("OK", role: .cancel) { appState.importMessage = nil }
+        } message: {
+            Text(appState.importMessage ?? "")
+        }
+        // A covering screen (live workout, History edit or Import) shows the alert itself.
+        .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil
+            && appState.importRequest == nil)
         .environment(appState)
         .task {
             appState.rest.restore()

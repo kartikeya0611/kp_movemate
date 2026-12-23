@@ -1,0 +1,68 @@
+import SwiftUI
+import WorkoutCore
+
+/// The Import sheet before a file is read: what to do, Paste, Choose File, and Undo for the last history import.
+struct ImportStartView: View {
+    let undoRecord: ImportUndoRecord?
+    let undoMessage: String?
+    let paste: (String) -> Void
+    let chooseFile: () -> Void
+    let undo: () -> Void
+
+    @State private var confirmingUndo = false
+
+    var body: some View {
+        List {
+            Section {
+                Text("Ask Muse for your plan or workout history, then paste its reply here or choose the .json file. You'll see what changes before anything is saved.")
+                PasteButton(payloadType: String.self) { strings in
+                    // The system may call this off the main thread.
+                    Task { @MainActor in
+                        if let text = strings.first { paste(text) }
+                    }
+                }
+                Button("Choose File", systemImage: "folder", action: chooseFile)
+            }
+            .listRowBackground(Theme.surface)
+
+            if let undoRecord {
+                Section {
+                    Text(summary(of: undoRecord))
+                    Button("Undo", systemImage: "arrow.uturn.backward", role: .destructive) {
+                        confirmingUndo = true
+                    }
+                    .foregroundStyle(.red)
+                    .confirmationDialog("Undo last import?", isPresented: $confirmingUndo, titleVisibility: .visible) {
+                        Button("Undo Import", role: .destructive, action: undo)
+                    } message: {
+                        Text(question(for: undoRecord))
+                    }
+                }
+                .listRowBackground(Theme.surface)
+            }
+
+            if let undoMessage {
+                Section {
+                    Label(undoMessage, systemImage: "checkmark.circle")
+                }
+                .listRowBackground(Theme.surface)
+            }
+        }
+        .scrollContentBackground(.hidden)
+    }
+
+    /// "Last import: 3 workouts on 23 Dec"
+    private func summary(of record: ImportUndoRecord) -> String {
+        let count = record.workoutIDs.count
+        let day = record.date.formatted(.dateTime.day().month(.abbreviated))
+        return "Last import: \(count) \(count == 1 ? "workout" : "workouts") on \(day)"
+    }
+
+    private func question(for record: ImportUndoRecord) -> String {
+        let count = record.workoutIDs.count
+        let what = count == 1
+            ? "the workout this import added, including any edits you made to it"
+            : "the \(count) workouts this import added, including any edits you made to them"
+        return "Remove \(what)? Workouts you logged in the app are not affected."
+    }
+}
