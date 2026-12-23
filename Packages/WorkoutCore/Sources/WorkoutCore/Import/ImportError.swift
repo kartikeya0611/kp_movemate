@@ -31,7 +31,11 @@ public struct ImportError: Error, Equatable, CustomStringConvertible {
         if let column { location.append("character \(column)") }
         if let field { location.append(field) }
         var text = location.isEmpty ? reason : "\(location.joined(separator: ", ")): \(reason)"
-        if let near { text += " Near: \"\(near)\"" }
+        if let near {
+            // Ends the reason's sentence, so the quote doesn't run on from it.
+            if let last = text.last, !".!?".contains(last) { text += "." }
+            text += " Near: \"\(near)\""
+        }
         return text
     }
 }
