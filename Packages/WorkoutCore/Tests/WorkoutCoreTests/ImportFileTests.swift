@@ -190,4 +190,87 @@ struct ImportFileTests {
         #expect(error?.line == 3)
         #expect(error?.reason.contains("valid JSON") == true)
     }
+
+    // MARK: Position on the line (Muse sends everything on one line)
+
+    /// 25 sets that read fine, written on one line.
+    private let manySets = Array(repeating: #"{"exercise":"Squat","setIndex":1,"weightKg":40}"#, count: 25)
+        .joined(separator: ",")
+
+    @Test func syntaxErrorDeepInAOneLinePasteHasCharacterAndExcerpt() throws {
+        let start = #"{"version":1,"workouts":[{"date":"2026-03-02","title":"A","source":"movemate","sets":["#
+        // The comma between these two members is missing.
+        let text = start + manySets + #",{"exercise":"Lunge" "setIndex":2}]}]}"#
+        let error = try #require(readError(text))
+        let missingComma = try #require(text.range(of: #""setIndex":2"#))
+        let column = text.distance(from: text.startIndex, to: missingComma.lowerBound) + 1
+
+        #expect(column > 200)
+        #expect(error.line == 1)
+        #expect(error.column == column)
+        #expect(error.near == #"…{"exercise":"Lunge" "setIndex":2}]}]}"#)
+    }
+
+    @Test func typeErrorInAOneLinePlanPointsAtTheKey() throws {
+        let text = #"{"version":1,"exercises":[],"planDays":[{"name":"Legs","sortOrder":1,"exercises":[{"exercise":"Squat","targetSets":"three","restSeconds":60}]}]}"#
+        let error = try #require(readError(text))
+        let key = try #require(text.range(of: #""targetSets""#))
+
+        #expect(error.field == "planDays[0].exercises[0].targetSets")
+        #expect(error.line == 1)
+        #expect(error.column == text.distance(from: text.startIndex, to: key.lowerBound) + 1)
+        #expect(error.near == #"…{"exercise":"Squat","targetSets":"three"…"#)
+    }
+
+    @Test func fencedPasteBelowChatKeepsLineAndColumn() throws {
+        let text = "Here is your history\nHope it helps\n```json\n{\n  \"version\": 2,\n  \"workouts\": []\n}\n```"
+        let error = try #require(readError(text))
+
+        #expect(error.line == 5)
+        #expect(error.column == 3)
+        #expect(error.near == #"  "version": 2,"#)
+    }
+
+    @Test(arguments: ["\n", "\r\n"])
+    func excerptStaysOnItsLine(newline: String) throws {
+        let text = ["{", "\t\"version\": 2,", "\t\"workouts\": []", "}"].joined(separator: newline)
+        let error = try #require(readError(text))
+
+        #expect(error.column == 2)
+        #expect(error.near == #" "version": 2,"#)
+    }
+
+    @Test func chatOnTheSameLineCountsTowardsTheCharacter() throws {
+        let text = #"Sure: {"version":2,"workouts":[]} Enjoy"#
+        let error = try #require(readError(text))
+
+        #expect(error.column == 8)
+        #expect(error.near == #"Sure: {"version":2,"workout…"#)
+    }
+
+    @Test func characterCountsEmojiAndAccentsAsOneEach() throws {
+        // The flexed arm is 4 bytes and the decomposed "é" is 3, but each is one character to a person.
+        let text = "{\"note\":\"\u{1F4AA}e\u{301}\" \"version\":1}"
+        let error = try #require(readError(text))
+
+        #expect(error.column == 14)
+    }
+
+    @Test func cutOffOneLinePasteShowsTheEnd() throws {
+        let text = #"{"version":1,"workouts":[{"date":"2026-03-02","title":"A","sets":[{"setIndex":1"#
+        let error = try #require(readError(text))
+
+        #expect(error.line == 1)
+        #expect(error.column == text.count + 1)
+        #expect(error.near == "…" + text.suffix(20))
+    }
+
+    @Test func cutOffAfterAClosedObjectShowsWhatFollowsIt() throws {
+        // The JSON is taken up to the last `}`, so the error is there; the excerpt still shows the rest.
+        let text = #"{"version":1,"workouts":[{"title":"A"},{"title":"#
+        let error = try #require(readError(text))
+
+        #expect(error.column == 39)
+        #expect(error.near?.hasSuffix(#"},{"title":"#) == true)
+    }
 }

@@ -8,8 +8,11 @@ public enum ImportText {
     /// Otherwise everything from the first `{` to the last `}` is used (to the end of the text if there is
     /// no closing brace, so a cut-off paste still gets a located error).
     /// `lineOffset` is how many lines come before the JSON, so line numbers can be mapped back to the paste.
+    /// `linePrefix` and `lineSuffix` are what shares a line with the start and end of the JSON.
     /// Returns nil when the text has no `{` at all.
-    public static func extractJSON(from text: String) -> (json: String, lineOffset: Int)? {
+    public static func extractJSON(
+        from text: String
+    ) -> (json: String, lineOffset: Int, linePrefix: String, lineSuffix: String)? {
         guard text.contains("{") else { return nil }
         let candidate = fencedContents(in: text) ?? bracedSlice(of: text)
         guard let candidate else { return nil }
@@ -41,7 +44,9 @@ public enum ImportText {
     }
 
     /// Trims whitespace around the slice and counts the lines before where it now starts.
-    private static func trimmed(_ slice: Substring, in text: String) -> (json: String, lineOffset: Int)? {
+    private static func trimmed(
+        _ slice: Substring, in text: String
+    ) -> (json: String, lineOffset: Int, linePrefix: String, lineSuffix: String)? {
         let whitespace = CharacterSet.whitespacesAndNewlines
         var start = slice.startIndex
         var end = slice.endIndex
@@ -55,6 +60,10 @@ public enum ImportText {
         }
         guard start < end else { return nil }
         let lineOffset = text[text.startIndex..<start].utf8.reduce(0) { $1 == 0x0A ? $0 + 1 : $0 }
-        return (String(text[start..<end]), lineOffset)
+        // `isNewline` also stops at a "\r\n".
+        let before = text[..<start]
+        let linePrefix = before[(before.lastIndex(where: \.isNewline).map(text.index(after:)) ?? text.startIndex)...]
+        let lineSuffix = text[end...].prefix { !$0.isNewline }
+        return (String(text[start..<end]), lineOffset, String(linePrefix), String(lineSuffix))
     }
 }

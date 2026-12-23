@@ -1,6 +1,6 @@
 import Foundation
 
-/// Finds which line of a JSON text a field or byte offset is on, so errors can say "Line 12".
+/// Finds where in a JSON text a field or byte offset is, so errors can say "Line 12".
 enum JSONLineLocator {
     /// One step of a field path: an object key or an array index.
     private enum Step: Equatable {
@@ -21,8 +21,13 @@ enum JSONLineLocator {
     /// the line of the key for an object member, or of the first character for an array element.
     /// `(root)` is line 1. Returns nil when the path is not in the text.
     static func line(ofField field: String, in json: String) -> Int? {
+        position(ofField: field, in: json)?.line
+    }
+
+    /// Like `line(ofField:in:)`, also giving the byte in `json` where the key or element starts.
+    static func position(ofField field: String, in json: String) -> (line: Int, utf8Offset: Int)? {
         guard let target = steps(of: field) else { return nil }
-        if target.isEmpty { return 1 }
+        if target.isEmpty { return (1, 0) }
 
         let bytes = Array(json.utf8)
         var stack: [Container] = []
@@ -55,8 +60,9 @@ enum JSONLineLocator {
                 break
             case UInt8(ascii: "\""):
                 let startLine = line
+                let startOffset = i
                 let isKey = stack.last.map { $0.isObject && $0.expectingKey } ?? false
-                if !isKey, startValue() { return startLine }
+                if !isKey, startValue() { return (startLine, startOffset) }
                 var content: [UInt8] = []
                 i += 1
                 while i < bytes.count, bytes[i] != UInt8(ascii: "\"") {
@@ -70,10 +76,10 @@ enum JSONLineLocator {
                 if isKey {
                     stack[stack.count - 1].key = String(decoding: content, as: UTF8.self)
                     stack[stack.count - 1].expectingKey = false
-                    if atTarget() { return startLine }
+                    if atTarget() { return (startLine, startOffset) }
                 }
             case UInt8(ascii: "{"), UInt8(ascii: "["):
-                if startValue() { return line }
+                if startValue() { return (line, i) }
                 stack.append(Container(isObject: byte == UInt8(ascii: "{")))
             case UInt8(ascii: "}"), UInt8(ascii: "]"):
                 _ = stack.popLast()
@@ -90,7 +96,7 @@ enum JSONLineLocator {
                 break
             default:
                 // A number, true, false or null: only matters as the start of an array element.
-                if startValue() { return line }
+                if startValue() { return (line, i) }
             }
             i += 1
         }

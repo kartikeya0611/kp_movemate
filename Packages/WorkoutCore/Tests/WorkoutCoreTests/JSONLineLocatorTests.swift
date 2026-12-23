@@ -79,4 +79,15 @@ struct JSONLineLocatorTests {
         #expect(JSONLineLocator.line(ofField: "[0].name", in: json) == 2)
         #expect(JSONLineLocator.line(ofField: "[1].name", in: json) == 3)
     }
+
+    @Test func positionGivesTheByteWhereTheTargetStarts() throws {
+        let json = "{\"n\":\"\u{1F4AA}\",\n\"reps\":[8,{\"b\":2}]}"
+        let key = try #require(JSONLineLocator.position(ofField: "reps", in: json))
+        #expect(key.line == 2)
+        #expect(key.utf8Offset == 13)
+        let element = try #require(JSONLineLocator.position(ofField: "reps[1]", in: json))
+        #expect(element.utf8Offset == 23)
+        let root = try #require(JSONLineLocator.position(ofField: "(root)", in: json))
+        #expect(root.utf8Offset == 0)
+    }
 }

@@ -226,10 +226,13 @@ struct HistoryPreviewTests {
         """
         let ctx = try makeContext()
         let (file, source) = try read(json)
-        #expect(throws: ImportError(field: "workouts[0].date", line: 2, reason: "expected yyyy-MM-dd")) {
+        let expected = ImportError(
+            field: "workouts[0].date", line: 2, reason: "expected yyyy-MM-dd",
+            column: 4, near: #"  {"date":"18/12/2026",…"#)
+        #expect(throws: expected) {
             try HistoryImporter.preview(file, source: source, context: ctx, calendar: calendar)
         }
-        #expect(throws: ImportError(field: "workouts[0].date", line: 2, reason: "expected yyyy-MM-dd")) {
+        #expect(throws: expected) {
             try HistoryImporter.apply(file, source: source, context: ctx, calendar: calendar)
         }
         #expect(try ctx.fetchCount(FetchDescriptor<Workout>()) == 0)
@@ -243,7 +246,10 @@ struct HistoryPreviewTests {
         """
         let ctx = try makeContext()
         let (file, source) = try read(json)
-        #expect(throws: ImportError(field: "workouts[0].sets[0].exercise", line: 3, reason: "name is empty")) {
+        let expected = ImportError(
+            field: "workouts[0].sets[0].exercise", line: 3, reason: "name is empty",
+            column: 6, near: #"    {"exercise":"  ","set…"#)
+        #expect(throws: expected) {
             try HistoryImporter.preview(file, source: source, context: ctx, calendar: calendar)
         }
     }

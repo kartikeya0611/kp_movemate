@@ -10,10 +10,12 @@ public enum ImportFile: Sendable {
 
     /// Reads pasted text: finds the JSON, checks it is valid, tells a plan from a history,
     /// checks the format version and decodes it. Every problem comes back as an `ImportError`
-    /// that names the field and the line in the pasted text where it can be found.
+    /// that names the field and the place in the pasted text where it can be found.
     public static func read(text: String) throws(ImportError) -> (file: ImportFile, source: ImportSource) {
         guard let extracted = ImportText.extractJSON(from: text) else { throw notMuseFile }
-        let source = ImportSource(json: extracted.json, lineOffset: extracted.lineOffset)
+        let source = ImportSource(
+            json: extracted.json, lineOffset: extracted.lineOffset,
+            linePrefix: extracted.linePrefix, lineSuffix: extracted.lineSuffix)
         let data = Data(source.json.utf8)
 
         let object: Any

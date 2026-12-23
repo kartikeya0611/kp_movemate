@@ -97,7 +97,7 @@ Days and exercises are matched by name (`NameKey`: case-insensitive, trimmed).
 
 ### Errors with line numbers
 
-`JSONDecoder` gives a coding path, not a line. Add a small helper in WorkoutCore that, given the raw text and a coding path, finds the line where that key or array element starts (a simple scanner that tracks strings, nesting and array indices; no third-party parser). For syntax errors, Foundation's error carries a character index; convert it to a line. If the line can't be found, show the field only. Errors read: "Line N, `field`: reason". The malformed-file tests check both the field and the line (carry-over).
+`JSONDecoder` gives a coding path, not a line. Add a small helper in WorkoutCore that, given the raw text and a coding path, finds the line where that key or array element starts (a simple scanner that tracks strings, nesting and array indices; no third-party parser). For syntax errors, Foundation's error carries a character index; convert it to a line. If the line can't be found, show the field only. Muse often sends a whole file on one line, so errors also give the character on that line and quote about 20 characters each side. Errors read: "Line N, character C, `field`: reason Near: "…"". The malformed-file tests check both the field and the line (carry-over).
 
 ### Screens
 
