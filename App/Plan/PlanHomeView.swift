@@ -7,7 +7,7 @@ import WorkoutCore
 struct PlanHomeView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \PlanDay.sortOrder) private var days: [PlanDay]
+    @Query(sort: [SortDescriptor(\PlanDay.sortOrder), SortDescriptor(\PlanDay.name)]) private var days: [PlanDay]
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil })
     private var finished: [Workout]
     @Environment(\.scenePhase) private var scenePhase
@@ -25,7 +25,7 @@ struct PlanHomeView: View {
                         .font(.title2.bold())
                     ScrollView(.horizontal) {
                         LazyHStack(spacing: 12) {
-                            ForEach(days) { day in
+                            ForEach(days.filter(\.isAlive)) { day in
                                 NavigationLink(value: day) {
                                     PlanDayCard(day: day)
                                 }

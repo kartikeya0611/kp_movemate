@@ -6,6 +6,13 @@ struct PlanDayCard: View {
     let day: PlanDay
 
     var body: some View {
+        // Removed by a plan import a moment ago: SwiftUI may render this card once more; read nothing from it.
+        if day.isAlive {
+            content
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 6) {
             Spacer()
             Text("Day \(day.sortOrder) · \(day.name)")

@@ -14,6 +14,13 @@ struct StartWorkoutBar: View {
     let day: PlanDay
 
     var body: some View {
+        // The day may have been removed by a plan import a moment ago; read nothing from it then.
+        if day.isAlive {
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         let current = unfinished.first
         let resumesThisDay = current != nil && current?.planDay == day
         Button(resumesThisDay ? "Resume" : "Start Workout", systemImage: resumesThisDay ? "play.fill" : "timer") {

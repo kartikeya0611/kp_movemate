@@ -7,7 +7,11 @@ extension PlanImporter {
     /// Throws an `ImportError` (with its line in the pasted text, using `source`) when a day uses an exercise
     /// that is neither in the file's exercises list nor already in the library.
     public static func preview(_ file: PlanFile, source: ImportSource, context: ModelContext) throws -> PlanImportPreview {
-        let match = try match(file, source: source, context: context)
+        try preview(of: try match(file, source: source, context: context), context: context)
+    }
+
+    /// The preview for a match that has already been made, so apply can describe exactly what it is about to do.
+    static func preview(of match: PlanMatch, context: ModelContext) throws -> PlanImportPreview {
         var preview = PlanImportPreview(
             addedDays: [], changedDays: [], unchangedDays: [], missingDays: [],
             libraryLines: [], skipped: match.skipped, renameHint: nil, dayOrder: nil)
