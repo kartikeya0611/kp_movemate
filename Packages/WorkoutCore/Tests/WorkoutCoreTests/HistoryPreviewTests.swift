@@ -134,6 +134,23 @@ struct HistoryPreviewTests {
         #expect(try ctx.fetchCount(FetchDescriptor<Workout>()) == 2)
     }
 
+    @Test func sameTitleDifferentTimeGetsNote() throws {
+        let ctx = try makeContext()
+        let start = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 2, hour: 18)))
+        ctx.insert(Workout(planDay: nil, title: "Pull", startedAt: start, finishedAt: start, source: .app))
+        try ctx.save()
+
+        let json = #"""
+        {"version":1,"workouts":[{"date":"2026-03-02","title":"pull","planDay":null,"durationMin":50,"source":"movemate","sets":[]}]}
+        """#
+        let result = try preview(json, in: ctx)
+        #expect(result.sameDayNotes == ["You also logged Pull on 2 Mar in the app"])
+        #expect(result.willAdd.count == 1)
+        #expect(result.alreadyImported.isEmpty)
+        #expect(try apply(json, in: ctx).workoutIDs.count == 1)
+        #expect(try ctx.fetchCount(FetchDescriptor<Workout>()) == 2)
+    }
+
     @Test func noSameDayNoteForOtherDays() throws {
         let ctx = try makeContext()
         let start = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 3, hour: 18)))
