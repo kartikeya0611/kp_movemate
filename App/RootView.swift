@@ -25,7 +25,7 @@ struct RootView: View {
             }
         }
         // On launch an unfinished workout only shows the Resume bar; it never opens by itself.
-        .fullScreenCover(item: $appState.presentedWorkout, onDismiss: { appState.completePendingEnd(in: modelContext) }) { workout in
+        .fullScreenCover(item: $appState.presentedWorkout, onDismiss: workoutClosed) { workout in
             ActiveWorkoutView(workout: workout, mode: .live)
                 .environment(appState)
         }
@@ -42,9 +42,25 @@ struct RootView: View {
         .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil
             && appState.importRequest == nil)
         .environment(appState)
+        // A .json file sent to the app from Files or the share sheet.
+        .onOpenURL(perform: openFile)
         .task {
             appState.rest.restore()
             runLaunchSetup()
+        }
+    }
+
+    /// Finishes or discards first, so a waiting file is previewed against the up-to-date store.
+    private func workoutClosed() {
+        appState.completePendingEnd(in: modelContext)
+        appState.openPendingImportIfAny()
+    }
+
+    private func openFile(at url: URL) {
+        do {
+            appState.openImport(try Data(contentsOfSecurityScoped: url))
+        } catch {
+            appState.report(error, while: "open the file")
         }
     }
 

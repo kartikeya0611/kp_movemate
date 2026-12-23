@@ -16,7 +16,8 @@ struct PlanHomeView: View {
     @State private var now = Date.now
 
     var body: some View {
-        NavigationStack {
+        @Bindable var appState = appState
+        NavigationStack(path: $appState.planPath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     PlanGreetingView()

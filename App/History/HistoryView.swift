@@ -21,7 +21,7 @@ struct HistoryView: View {
                     WorkoutDetailView(workout: workout)
                 }
         }
-        .sheet(item: $appState.editingWorkout) { workout in
+        .sheet(item: $appState.editingWorkout, onDismiss: appState.openPendingImportIfAny) { workout in
             ActiveWorkoutView(workout: workout, mode: .edit)
                 .environment(appState)
         }

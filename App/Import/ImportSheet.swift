@@ -91,16 +91,10 @@ struct ImportSheet: View {
 
     // MARK: - Actions
 
-    /// Reads a file picked in Files. Such a file is outside the app's sandbox,
-    /// so access has to be opened before reading and closed afterwards.
+    /// Reads a file picked in Files.
     private func read(_ result: Result<URL, any Error>) {
         do {
-            let url = try result.get()
-            let accessing = url.startAccessingSecurityScopedResource()
-            defer {
-                if accessing { url.stopAccessingSecurityScopedResource() }
-            }
-            model.load(data: try Data(contentsOf: url), context: modelContext)
+            model.load(data: try Data(contentsOfSecurityScoped: result.get()), context: modelContext)
         } catch {
             model.fail(error)
         }
