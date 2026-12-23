@@ -1,72 +1,33 @@
 import Foundation
 import SwiftData
 
-/// Loads a plan file into SwiftData.
+/// Loads a plan file into SwiftData. The writing itself is in `PlanImporter+Apply.swift`.
 @MainActor
 public enum PlanImporter {
     /// Seeds the plan on first launch. Does nothing (returns `false`) if any plan day already exists,
     /// so the user's edits and later Muse updates are never overwritten.
-    /// Validates the whole file before inserting anything.
+    /// Validates the whole file before inserting anything, then writes it with `apply`, like any other plan import.
     @discardableResult
     public static func seedIfEmpty(context: ModelContext, planData: Data) throws -> Bool {
         let file = try PlanFile.decode(from: planData)
         guard try context.fetchCount(FetchDescriptor<PlanDay>()) == 0 else { return false }
 
-        // Exercises matched by name (see `NameKey`); the first entry of a name wins.
-        var exercisesByName: [String: ExerciseDTO] = [:]
-        var exerciseOrder: [String] = []
-        for dto in file.exercises {
-            let key = NameKey.key(dto.name)
-            guard exercisesByName[key] == nil else { continue }
-            exercisesByName[key] = dto
-            exerciseOrder.append(key)
-        }
-
+        // The first entry of a name wins, as in `apply`. Every exercise a day uses must be in the file's list.
+        var listed: Set<String> = []
+        for dto in file.exercises { listed.insert(NameKey.key(dto.name)) }
         for day in file.planDays {
-            for item in day.exercises where exercisesByName[NameKey.key(item.exercise)] == nil {
+            for item in day.exercises where !listed.contains(NameKey.key(item.exercise)) {
                 throw PlanImportError.unknownExercise(name: item.exercise, day: day.name)
             }
         }
 
-        // Reuse exercises already in the store (for example from imported history) so one name never becomes two rows.
-        var models: [String: Exercise] = [:]
-        for existing in try context.fetch(FetchDescriptor<Exercise>()) {
-            let key = NameKey.key(existing.name)
-            if models[key] == nil { models[key] = existing }
-        }
-        for key in exerciseOrder where models[key] == nil {
-            guard let dto = exercisesByName[key] else { continue }
-            let exercise = Exercise(
-                name: NameKey.trimmed(dto.name),
-                primaryMuscles: dto.primaryMuscles.map(NameKey.trimmed),
-                equipment: dto.equipment,
-                formCues: dto.formCues,
-                isUnilateral: dto.isUnilateral,
-                defaultRestSeconds: dto.defaultRestSeconds
-            )
-            context.insert(exercise)
-            models[key] = exercise
-        }
-
-        for dayDTO in file.planDays {
-            let day = PlanDay(name: dayDTO.name, sortOrder: dayDTO.sortOrder, notes: dayDTO.notes)
-            context.insert(day)
-            for (index, item) in dayDTO.exercises.enumerated() {
-                let planExercise = PlanExercise(
-                    exercise: models[NameKey.key(item.exercise)],
-                    sortOrder: index,
-                    targetSets: item.targetSets,
-                    repRangeLow: item.repRangeLow,
-                    repRangeHigh: item.repRangeHigh,
-                    restSeconds: item.restSeconds,
-                    notes: item.notes ?? "",
-                    supersetGroup: item.supersetGroup
-                )
-                day.exercises.append(planExercise)
-            }
-        }
-
-        try context.save()
+        // The store is empty of days, so everything is new except exercises already there (for example from
+        // imported history); `apply` reuses those by name so one name never becomes two rows.
+        try apply(
+            file,
+            source: ImportSource(json: String(decoding: planData, as: UTF8.self), lineOffset: 0),
+            removingMissingDays: false,
+            context: context)
         return true
     }
 }

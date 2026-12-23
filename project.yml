@@ -62,6 +62,21 @@ targets:
       # (see docs/superpowers/specs/2026-12-22-slice-1-skeleton-design.md, "Watch embedding").
       # To turn on: uncomment the next line, then run `xcodegen`.
       # - target: WorkoutWatch
+    # Keys that can't be written as INFOPLIST_KEY_ settings. xcodegen writes App/Info.plist from this
+    # (don't edit that file by hand), and Xcode adds the INFOPLIST_KEY_ values below when it builds.
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # "Open in Workout" for .json files. Alternate: offered as a choice, never the default app for JSON.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: JSON file from Muse
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.json]
+        # Files hands over the original file instead of copying it into the app first.
+        LSSupportsOpeningDocumentsInPlace: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.kartikeya0611.workout

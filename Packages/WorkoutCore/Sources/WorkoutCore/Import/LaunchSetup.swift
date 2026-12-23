@@ -16,9 +16,12 @@ public enum LaunchSetup {
         defaults.set(true, forKey: planSeededKey)
     }
 
-    /// Loads the bundled history once. `historyData` is `nil` when the file isn't bundled; the flag stays unset
-    /// so a later build that does bundle it still loads it.
+    /// Loads the bundled history once, and only after the plan has seeded (so workouts link to their plan days).
+    /// While `planSeeded` is false this does nothing and leaves the flag unset, so the next launch tries both again.
+    /// `historyData` is `nil` when the file isn't bundled; the flag stays unset so a later build that does bundle it
+    /// still loads it. This load makes no undo record: it is setup, not an import the user chose.
     public static func loadHistoryIfNeeded(context: ModelContext, defaults: UserDefaults, historyData: Data?) throws {
+        guard defaults.bool(forKey: planSeededKey) else { return }
         guard !defaults.bool(forKey: historyLoadedKey), let historyData else { return }
         try HistoryImporter.importHistory(context: context, data: historyData)
         defaults.set(true, forKey: historyLoadedKey)

@@ -114,6 +114,7 @@ High-quality HEVC (`.mov`/`.mp4`) loops bundled in the app for every plan exerci
 2. **Logging + plan editor.** Active workout, tick sets, prefill from last session (load `history.json` here), history. Create/edit workouts by hand. Usable in the gym from here.
    - *Slice 2 as built (22 Dec 2026):* logging shipped first. The hand-made plan editor is deferred to its own slice, "2b", and its timing is up to the user (before slice 3 or later). A phone-only rest countdown (with a notification) arrived early; slice 4 adds the Watch side.
 3. **Muse import.** Clipboard + file import with preview.
+   - *Slice 3 as built (24 Dec 2026):* one Import screen on the Plan tab (Paste, Choose File, or a `.json` opened from Files / the share sheet) detects plan or history and previews it before saving. Plan days in the file replace that day; other days are kept unless "Also remove these days" is on. History skips duplicates, and the last history import can be undone. Design: `docs/superpowers/specs/2026-12-23-slice-3-import-design.md`.
 4. **Rest timer + Watch.** Auto-start on tick, watch countdown + haptics, +30s/pause/skip. Test with phone locked in a pocket. (Moved ahead of demos — it's the most-missed feature, and licensed clips aren't sourced yet.)
 5. **Demos.** Demo sheet with HD loops and cues on every plan exercise (placeholder + cues until licensed clips exist).
 6. **HealthKit write.** Save completed workouts to Apple Health.

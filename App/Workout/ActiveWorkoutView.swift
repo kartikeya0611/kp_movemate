@@ -73,7 +73,12 @@ struct ActiveWorkoutView: View {
                 }
             }
             .safeAreaBar(edge: .top) {
-                WorkoutStatsHeader(workout: workout)
+                VStack(spacing: 0) {
+                    if appState.pendingImportData != nil {
+                        PendingImportBanner()
+                    }
+                    WorkoutStatsHeader(workout: workout)
+                }
             }
             .navigationTitle(workout.title)
             .navigationBarTitleDisplayMode(.inline)

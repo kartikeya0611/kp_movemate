@@ -7,7 +7,8 @@ import WorkoutCore
 struct PlanHomeView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \PlanDay.sortOrder) private var days: [PlanDay]
+    /// Unsorted; shown through `PlanImporter.inPlanOrder`, which a database sort can't match for names.
+    @Query private var days: [PlanDay]
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil })
     private var finished: [Workout]
     @Environment(\.scenePhase) private var scenePhase
@@ -16,16 +17,18 @@ struct PlanHomeView: View {
     @State private var now = Date.now
 
     var body: some View {
-        NavigationStack {
+        @Bindable var appState = appState
+        NavigationStack(path: $appState.planPath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     PlanGreetingView()
-                    WeekStripView(planDayCount: days.count, workouts: finished, now: now)
+                    // Undoing an import deletes workouts; the query can still list them for one update.
+                    WeekStripView(planDayCount: days.count, workouts: finished.filter(\.isAlive), now: now)
                     Text("Workouts")
                         .font(.title2.bold())
                     ScrollView(.horizontal) {
                         LazyHStack(spacing: 12) {
-                            ForEach(days) { day in
+                            ForEach(PlanImporter.inPlanOrder(days.filter(\.isAlive))) { day in
                                 NavigationLink(value: day) {
                                     PlanDayCard(day: day)
                                 }
@@ -51,6 +54,11 @@ struct PlanHomeView: View {
                 DayDetailView(day: day)
             }
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Import from Muse", systemImage: "square.and.arrow.down") {
+                        appState.importRequest = ImportRequest()
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Empty Workout", systemImage: "plus", action: startEmpty)
                 }

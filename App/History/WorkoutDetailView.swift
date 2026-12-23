@@ -17,11 +17,23 @@ struct WorkoutDetailView: View {
     @State private var deleteOnDisappear = false
 
     var body: some View {
+        // Undoing an import can delete this workout while the screen is still in the History tab.
+        if workout.isAlive {
+            content
+        } else {
+            ContentUnavailableView("Workout Removed", systemImage: "trash")
+        }
+    }
+
+    private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
                 ForEach(workout.sortedExercises) { item in
-                    exerciseSection(item)
+                    // SwiftUI can re-run a row on its own, without `body`'s check, after Undo has deleted it.
+                    if item.isAlive {
+                        exerciseSection(item)
+                    }
                 }
             }
             .padding()
@@ -87,23 +99,29 @@ struct WorkoutDetailView: View {
                 .font(.headline)
                 .foregroundStyle(Theme.lime)
             ForEach(item.sortedSets) { set in
-                HStack {
-                    Text(WorkoutSession.setLabel(set))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(minWidth: 44, alignment: .leading)
-                    Text(HistoryFormat.values(of: set, kind: kind))
-                        .font(.subheadline.monospacedDigit())
-                    Spacer(minLength: 0)
+                if set.isAlive {
+                    setRow(set, kind: kind)
                 }
-                .padding(.vertical, 6)
-                .padding(.horizontal, 10)
-                .background(Theme.surface, in: .rect(cornerRadius: 8))
-                .accessibilityElement(children: .combine)
             }
         }
         .padding(12)
         .background(Theme.surface.opacity(0.45), in: .rect(cornerRadius: 16))
+    }
+
+    private func setRow(_ set: WorkoutSet, kind: ExerciseKind) -> some View {
+        HStack {
+            Text(WorkoutSession.setLabel(set))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 44, alignment: .leading)
+            Text(HistoryFormat.values(of: set, kind: kind))
+                .font(.subheadline.monospacedDigit())
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, 10)
+        .background(Theme.surface, in: .rect(cornerRadius: 8))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Actions

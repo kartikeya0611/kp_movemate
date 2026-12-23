@@ -7,6 +7,13 @@ struct HistoryCard: View {
     let workout: Workout
 
     var body: some View {
+        // Undoing an import deletes workouts while the History tab still holds their cards; read nothing from a deleted one.
+        if workout.isAlive {
+            content
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(workout.title)
@@ -32,9 +39,13 @@ struct HistoryCard: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(workout.sortedExercises) { item in
-                    Text(Self.line(for: item))
-                        .font(.subheadline)
-                        .lineLimit(1)
+                    // SwiftUI can re-run a row on its own, without `body`'s check, after Undo has deleted
+                    // the workout and the exercise the import created.
+                    if item.isAlive {
+                        Text(Self.line(for: item))
+                            .font(.subheadline)
+                            .lineLimit(1)
+                    }
                 }
             }
         }

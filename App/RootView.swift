@@ -7,6 +7,8 @@ import WorkoutCore
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var appState = AppState()
+    /// Shown only once the Import sheet has closed, so the alert isn't lost behind it.
+    @State private var showingImportMessage = false
 
     var body: some View {
         TabView(selection: $appState.selectedTab) {
@@ -23,16 +25,48 @@ struct RootView: View {
             }
         }
         // On launch an unfinished workout only shows the Resume bar; it never opens by itself.
-        .fullScreenCover(item: $appState.presentedWorkout, onDismiss: { appState.completePendingEnd(in: modelContext) }) { workout in
+        .fullScreenCover(item: $appState.presentedWorkout, onDismiss: workoutClosed) { workout in
             ActiveWorkoutView(workout: workout, mode: .live)
                 .environment(appState)
         }
-        // A covering workout screen (live or History edit) shows the alert itself.
-        .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil)
+        .sheet(item: $appState.importRequest, onDismiss: { showingImportMessage = appState.importMessage != nil }) { request in
+            ImportSheet(request: request)
+                .environment(appState)
+        }
+        .alert("Import finished", isPresented: $showingImportMessage) {
+            Button("OK", role: .cancel) { appState.importMessage = nil }
+        } message: {
+            Text(appState.importMessage ?? "")
+        }
+        // A covering screen (live workout, History edit or Import) shows the alert itself.
+        .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil
+            && appState.importRequest == nil)
         .environment(appState)
+        // A .json file sent to the app from Files or the share sheet.
+        .onOpenURL(perform: openFile)
         .task {
             appState.rest.restore()
             runLaunchSetup()
+        }
+    }
+
+    /// Finishes or discards first, so a waiting file is previewed against the up-to-date store.
+    private func workoutClosed() {
+        appState.completePendingEnd(in: modelContext)
+        appState.openPendingImportIfAny()
+    }
+
+    private func openFile(at url: URL) {
+        do {
+            appState.openImport(try Data(contentsOfSecurityScoped: url))
+        } catch {
+            appState.report(error, while: "open the file")
+        }
+        do {
+            try InboxCleanup.removeIfInInbox(url)
+        } catch {
+            // The import itself is unaffected, so this is only logged.
+            Logger.workout.error("Couldn't delete the Inbox copy: \(String(describing: error), privacy: .public)")
         }
     }
 

@@ -10,17 +10,33 @@ final class AppState {
     /// The workout shown full screen (the active workout), or nil when the cover is closed.
     var presentedWorkout: Workout?
     var selectedTab: AppTab = .plan
+    /// The plan days pushed on the Plan tab. Kept here so opening a file can go back to the top.
+    var planPath: [PlanDay] = []
     /// A finished workout History should open (set by Finish; History opens it and clears this).
     var historyFocus: Workout?
     /// The finished workout open in the History edit sheet, or nil.
     var editingWorkout: Workout?
     let rest = AppState.makeRestController()
+    /// Set to show the Import sheet; nil when it is closed.
+    var importRequest: ImportRequest?
+    /// The sentence shown after an import, like "Plan updated: 1 day changed", or nil.
+    var importMessage: String?
+    /// A file opened while a workout screen was up, waiting for it to close; nil when none is waiting.
+    private(set) var pendingImportData: Data?
+    /// Where the last history import is remembered for Undo.
+    let importDefaults = AppState.makeImportDefaults()
     /// The message of the error alert, or nil when no error is showing.
     var errorMessage: String?
     /// Finish or Discard chosen on the active-workout screen, carried out once that screen has closed:
     /// both delete rows the screen is showing, and a view reading a deleted model crashes.
     /// RootView calls `completePendingEnd(in:)` from the cover's `onDismiss`.
     var pendingEnd: PendingWorkoutEnd?
+
+    /// UI tests (`-uiTestInMemory`) get throwaway storage, so they never touch the real Undo record.
+    private static func makeImportDefaults() -> UserDefaults {
+        guard ProcessInfo.processInfo.arguments.contains("-uiTestInMemory") else { return .standard }
+        return UserDefaults(suiteName: UUID().uuidString) ?? .standard
+    }
 
     /// UI tests (`-uiTestInMemory`) get throwaway storage and no notifications, so they never touch the real ones.
     private static func makeRestController() -> RestController {
@@ -49,6 +65,26 @@ final class AppState {
                 report(error, while: "discard the workout")
             }
         }
+    }
+
+    /// Shows the Import sheet for a file opened from outside the app. A live workout or a History edit
+    /// is never interrupted: the file is held (a newer one replaces it) until that screen has closed.
+    func openImport(_ data: Data) {
+        // `pendingEnd` is set while the workout screen is still sliding away after Finish or Discard.
+        guard presentedWorkout == nil, editingWorkout == nil, pendingEnd == nil else {
+            pendingImportData = data
+            return
+        }
+        selectedTab = .plan
+        planPath = []
+        importRequest = ImportRequest(data: data)
+    }
+
+    /// Opens the held file, if there is one. Called when the workout screen or the History edit closes.
+    func openPendingImportIfAny() {
+        guard let data = pendingImportData else { return }
+        pendingImportData = nil
+        openImport(data)
     }
 
     /// Logs a failed data operation and shows it in an alert. `action` reads like "tick the set".

@@ -6,6 +6,13 @@ struct DayDetailView: View {
     let day: PlanDay
 
     var body: some View {
+        // The day may have been removed by a plan import a moment ago; SwiftUI can render this once more, so read nothing from it.
+        if day.isAlive {
+            content
+        }
+    }
+
+    private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 DayDetailHeader(day: day)
@@ -15,7 +22,7 @@ struct DayDetailView: View {
                 Text("Exercises")
                     .font(.title3.bold())
                     .padding(.top, 4)
-                ForEach(day.sortedExercises) { item in
+                ForEach(day.sortedExercises.filter(\.isAlive)) { item in
                     ExerciseRow(item: item)
                 }
             }
