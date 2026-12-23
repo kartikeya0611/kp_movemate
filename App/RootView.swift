@@ -62,6 +62,12 @@ struct RootView: View {
         } catch {
             appState.report(error, while: "open the file")
         }
+        do {
+            try InboxCleanup.removeIfInInbox(url)
+        } catch {
+            // The import itself is unaffected, so this is only logged.
+            Logger.workout.error("Couldn't delete the Inbox copy: \(String(describing: error), privacy: .public)")
+        }
     }
 
     /// First-launch work: seed Muse's plan, then load the bundled history. Each step is guarded by a flag and logs its own failure.
