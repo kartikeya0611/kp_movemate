@@ -151,6 +151,19 @@ struct HistoryPreviewTests {
         #expect(try ctx.fetchCount(FetchDescriptor<Workout>()) == 2)
     }
 
+    @Test(arguments: [WorkoutSource.museImport, .movemate, .dashboard])
+    func sameDayNoteForImportedWorkout(source: WorkoutSource) throws {
+        let ctx = try makeContext()
+        let start = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 2, hour: 12)))
+        ctx.insert(Workout(planDay: nil, title: "Evening Run", startedAt: start, finishedAt: start, source: source))
+        try ctx.save()
+
+        let json = #"""
+        {"version":1,"workouts":[{"date":"2026-03-02","title":"Pull","planDay":null,"durationMin":50,"source":"movemate","sets":[]}]}
+        """#
+        #expect(try preview(json, in: ctx).sameDayNotes == ["You already have Evening Run on 2 Mar"])
+    }
+
     @Test func noSameDayNoteForOtherDays() throws {
         let ctx = try makeContext()
         let start = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 3, hour: 18)))

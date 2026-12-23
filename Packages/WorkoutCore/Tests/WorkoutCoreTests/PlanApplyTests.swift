@@ -211,6 +211,16 @@ struct PlanApplyTests {
         #expect(open.exercises.count == 1)
     }
 
+    @Test func fileWithNoDaysRemovesNothing() throws {
+        let ctx = try seededContext()
+        let linked = try logDay("Legs", finished: true, in: ctx, at: Date(timeIntervalSince1970: 1_700_000_000))
+        let before = try counts(ctx)
+        let message = try apply(ctx, removing: true) { root in root["planDays"] = [[String: Any]]() }
+        #expect(try counts(ctx) == before)
+        #expect(linked.planDay?.name == "Legs")
+        #expect(message == "Plan is already up to date")
+    }
+
     // MARK: Exercise library
 
     @Test func exercisesNeverDeleted() throws {
@@ -335,6 +345,16 @@ struct PlanApplyTests {
         let ctx = try seededContext()
         let result = try preview(ctx)
         #expect(!result.hasChanges(removingMissing: true))
+    }
+
+    // MARK: Order
+
+    @Test func tiedDaysSortByNameIgnoringCase() {
+        let days = [
+            PlanDay(name: "core", sortOrder: 1, notes: nil), PlanDay(name: "Arms", sortOrder: 2, notes: nil),
+            PlanDay(name: "Delts", sortOrder: 1, notes: nil), PlanDay(name: "back", sortOrder: 1, notes: nil),
+        ]
+        #expect(PlanImporter.inPlanOrder(days).map(\.name) == ["back", "core", "Delts", "Arms"])
     }
 
     // MARK: Errors

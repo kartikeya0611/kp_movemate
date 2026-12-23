@@ -73,10 +73,16 @@ struct PlanPreviewList: View {
                 Label(hint, systemImage: "lightbulb")
                     .font(.subheadline)
             }
-            Toggle("Also remove these days", isOn: $removeMissing)
-            if removeMissing {
-                Label(removalWarning, systemImage: "trash")
-                    .foregroundStyle(.red)
+            // A file with no days would remove the whole plan, and a plan import has no Undo.
+            if dayCount == 0 {
+                Text("This file has no days, so your days are kept.")
+                    .font(.subheadline)
+            } else {
+                Toggle("Also remove these days", isOn: $removeMissing)
+                if removeMissing {
+                    Label(removalWarning, systemImage: "trash")
+                        .foregroundStyle(.red)
+                }
             }
         }
         .listRowBackground(Theme.surface)

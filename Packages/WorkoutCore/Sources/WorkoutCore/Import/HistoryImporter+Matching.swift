@@ -92,7 +92,11 @@ extension HistoryImporter {
             // Anything else on that day is a second workout, whatever its title or time. (A real duplicate,
             // same noon start and same title, never gets here: it was listed as already imported above.)
             for other in stored where calendar.isDate(other.startedAt, inSameDayAs: entry.start) {
-                let note = "You also logged \(other.title) on \(dayText(other.startedAt, calendar: calendar)) in the app"
+                let day = dayText(other.startedAt, calendar: calendar)
+                // Only a workout recorded here was "logged in the app"; the rest came from an earlier import.
+                let note = other.source == .app
+                    ? "You also logged \(other.title) on \(day) in the app"
+                    : "You already have \(other.title) on \(day)"
                 if !notes.contains(note) { notes.append(note) }
             }
         }

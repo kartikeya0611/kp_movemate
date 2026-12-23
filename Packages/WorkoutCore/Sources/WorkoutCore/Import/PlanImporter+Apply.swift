@@ -14,6 +14,7 @@ extension PlanImporter {
     ///   and `demoVideoName` is never touched.
     /// - With `removingMissingDays`, days the file doesn't mention are deleted. Workouts that pointed at one keep
     ///   their title and sets but lose the link (`Workout.planDay` has no inverse, so that is done here by hand).
+    ///   It is ignored for a file with no days, which would otherwise delete the whole plan with no undo.
     /// - Workouts, their exercises and their sets are never changed otherwise.
     @discardableResult
     public static func apply(
@@ -25,12 +26,13 @@ extension PlanImporter {
         // Everything that can fail on the file's content, and everything the message needs, happens before the first change.
         let match = try match(file, source: source, context: context)
         let summary = try preview(of: match, context: context)
+        let removing = removingMissingDays && !file.planDays.isEmpty
         var exercisesByName: [String: Exercise] = [:]
         for stored in try context.fetch(FetchDescriptor<Exercise>()) {
             let key = NameKey.key(stored.name)
             if exercisesByName[key] == nil { exercisesByName[key] = stored }
         }
-        let workouts = removingMissingDays && !match.missingDays.isEmpty
+        let workouts = removing && !match.missingDays.isEmpty
             ? try context.fetch(FetchDescriptor<Workout>()) : []
 
         do {
@@ -84,7 +86,7 @@ extension PlanImporter {
                 }
             }
 
-            if removingMissingDays {
+            if removing {
                 for day in match.missingDays {
                     for workout in workouts where workout.planDay?.id == day.id {
                         workout.planDay = nil
@@ -98,7 +100,7 @@ extension PlanImporter {
             context.rollback()
             throw error
         }
-        return message(for: summary, match: match, removedDays: removingMissingDays ? match.missingDays.count : 0)
+        return message(for: summary, match: match, removedDays: removing ? match.missingDays.count : 0)
     }
 
     // MARK: Confirmation text

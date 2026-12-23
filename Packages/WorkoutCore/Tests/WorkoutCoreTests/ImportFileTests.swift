@@ -70,6 +70,30 @@ struct ImportFileTests {
         #expect(error?.line == 2)
     }
 
+    @Test(arguments: [#""2""#, "2.0", #"" 2.0 ""#])
+    func otherSpellingsOfVersionTwoRejected(version: String) {
+        let error = readError("{\n  \"version\": \(version),\n  \"workouts\": []\n}")
+        #expect(error?.reason == "This file uses format version 2; this app reads version 1.")
+        #expect(error?.line == 2)
+    }
+
+    @Test func fractionalVersionRejected() {
+        let error = readError(#"{"version": 1.5, "workouts": []}"#)
+        #expect(error?.reason == "This file uses format version 1.5; this app reads version 1.")
+    }
+
+    @Test func wholeDoubleVersionOneReads() throws {
+        let result = try ImportFile.read(text: #"{"version":1.0,"workouts":[]}"#)
+        guard case .history = result.file else { Issue.record("Expected a history"); return }
+    }
+
+    @Test(arguments: [#""1""#, #""two""#])
+    func versionThatIsNotANumberGetsTheDecoderError(version: String) {
+        let error = readError("{\"version\": \(version), \"workouts\": []}")
+        #expect(error?.field == "version")
+        #expect(error?.reason.contains("format version") == false)
+    }
+
     @Test func typeMismatchHasFieldAndLine() {
         // Two lines of chat, a fence line, then the JSON starts on pasted line 4.
         let text = """

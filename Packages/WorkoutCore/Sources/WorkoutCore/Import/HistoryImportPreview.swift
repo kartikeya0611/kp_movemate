@@ -29,7 +29,8 @@ public struct HistoryImportPreview: Equatable, Sendable {
     /// Names of exercises the import would create, so a typo in the file is visible before it lands.
     public var newExercises: [String]
     /// Workouts that would be added on a day the phone already has a different workout,
-    /// like `"You also logged Pull on 2 Mar in the app"`. Both are kept.
+    /// like `"You also logged Pull on 2 Mar in the app"` or, for an imported one,
+    /// `"You already have Pull on 2 Mar"`. Both are kept.
     public var sameDayNotes: [String]
 
     public init(

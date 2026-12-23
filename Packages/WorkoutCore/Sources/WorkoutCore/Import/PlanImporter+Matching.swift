@@ -41,8 +41,7 @@ extension PlanImporter {
             let key = NameKey.key(exercise.name)
             if storedExercises[key] == nil { storedExercises[key] = exercise }
         }
-        let storedDays = try context.fetch(FetchDescriptor<PlanDay>())
-            .sorted { orderedBefore($0.sortOrder, $0.name, $1.sortOrder, $1.name) }
+        let storedDays = inPlanOrder(try context.fetch(FetchDescriptor<PlanDay>()))
         var storedDaysByName: [String: PlanDay] = [:]
         for day in storedDays {
             let key = NameKey.key(day.name)
@@ -82,6 +81,12 @@ extension PlanImporter {
 
         match.missingDays = storedDays.filter { !seenDays.contains(NameKey.key($0.name)) }
         return match
+    }
+
+    /// The days in the order the plan shows them. The Plan tab and the import preview both use this,
+    /// so the order a preview promises is the order on screen.
+    public static func inPlanOrder(_ days: [PlanDay]) -> [PlanDay] {
+        days.sorted { orderedBefore($0.sortOrder, $0.name, $1.sortOrder, $1.name) }
     }
 
     /// Days sort by `sortOrder`, then by name, because a one-day file can reuse a number another day has.

@@ -38,7 +38,8 @@ public enum ImportFile: Sendable {
         }
         guard isPlan || isHistory else { throw notMuseFile }
 
-        if let version = top["version"] as? Int, version != supportedVersion {
+        if let number = versionNumber(top["version"]), number != Double(supportedVersion) {
+            let version = Int(exactly: number).map(String.init) ?? String(number)
             throw source.error(
                 field: "version",
                 reason: "This file uses format version \(version); this app reads version \(supportedVersion).")
@@ -60,6 +61,13 @@ public enum ImportFile: Sendable {
             throw ImportError(field: nil, line: nil, reason: "The file isn't text")
         }
         return try read(text: text)
+    }
+
+    /// `2`, `2.0` and `"2"` all read as 2, so a newer file is reported as such however it writes its version.
+    /// Anything that isn't a number is nil and is left to the decoder to reject.
+    private static func versionNumber(_ value: Any?) -> Double? {
+        let number = (value as? Double) ?? (value as? String).flatMap { Double(NameKey.trimmed($0)) }
+        return number.flatMap { $0.isFinite ? $0 : nil }
     }
 
     private static var notMuseFile: ImportError {
