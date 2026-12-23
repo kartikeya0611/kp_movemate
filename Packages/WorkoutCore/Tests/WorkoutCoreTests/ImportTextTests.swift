@@ -44,4 +44,11 @@ struct ImportTextTests {
         #expect(result.json == "{\"a\":[1,2")
         #expect(result.lineOffset == 1)
     }
+
+    @Test func windowsLineEndingsStillFindTheFence() throws {
+        let text = "Sure {not json} ok\r\n```json\r\n{\"a\":1}\r\n```\r\nBye {x}"
+        let result = try #require(ImportText.extractJSON(from: text))
+        #expect(result.json == #"{"a":1}"#)
+        #expect(result.lineOffset == 2)
+    }
 }

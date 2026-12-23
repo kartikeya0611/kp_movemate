@@ -62,4 +62,21 @@ struct JSONLineLocatorTests {
         #expect(JSONLineLocator.line(atOffset: 9, in: json) == 3)  // first char of line 3
         #expect(JSONLineLocator.line(atOffset: 999, in: json) == 3)
     }
+
+    @Test func nonASCIITextBeforeTheTarget() {
+        let json = "{\"note\":\"caf\u{E9} \u{1F4AA}\",\n\"b\":2}"
+        #expect(JSONLineLocator.line(ofField: "b", in: json) == 2)
+    }
+
+    @Test func emptyContainersDoNotDisturbPaths() {
+        let json = "{\"a\":{},\"b\":[],\n\"c\":[[],\n{\"d\":1}]}"
+        #expect(JSONLineLocator.line(ofField: "c", in: json) == 2)
+        #expect(JSONLineLocator.line(ofField: "c[1].d", in: json) == 3)
+    }
+
+    @Test func arrayRootPath() {
+        let json = "[\n{\"name\":\"A\"},\n{\"name\":\"B\"}]"
+        #expect(JSONLineLocator.line(ofField: "[0].name", in: json) == 2)
+        #expect(JSONLineLocator.line(ofField: "[1].name", in: json) == 3)
+    }
 }

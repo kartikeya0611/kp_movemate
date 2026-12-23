@@ -21,7 +21,8 @@ public enum ImportText {
         var searchStart = text.startIndex
         while let open = text.range(of: "```", range: searchStart..<text.endIndex) {
             // The opening fence line may carry a language tag like "json"; skip to the end of that line.
-            guard let lineEnd = text[open.upperBound...].firstIndex(of: "\n") else { return nil }
+            // `isNewline` also matches a Windows "\r\n", which Swift treats as one Character that is not "\n".
+            guard let lineEnd = text[open.upperBound...].firstIndex(where: \.isNewline) else { return nil }
             let contentStart = text.index(after: lineEnd)
             let close = text.range(of: "```", range: contentStart..<text.endIndex)
             let contents = text[contentStart..<(close?.lowerBound ?? text.endIndex)]
