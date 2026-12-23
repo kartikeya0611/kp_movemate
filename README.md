@@ -20,6 +20,22 @@ Spec: `docs/spec.md`.
 6. First install only: on the iPhone, Settings → General → VPN & Device Management → your Apple ID → Trust
    (and turn on Developer Mode if asked). Free signing expires after 7 days: press Run again to re-install.
 
+## Importing from Muse
+
+Ask Muse for your plan or workout history as JSON. Then either:
+
+- copy the reply, and in the app tap the download-arrow button on the Plan tab, then **Paste**; or
+- save the `.json` file and tap **Choose File** there, or share it to **Workout** from Files.
+
+You always see what will change first. Nothing is saved until you tap **Import**.
+
+- **Plan file:** each day in the file replaces that day. Days not in the file are kept, unless you turn on
+  "Also remove these days" (past workouts stay in History).
+- **History file:** adds past workouts and skips ones already imported. **Undo** on the Import screen removes
+  what the last history import added.
+- If a workout is open, the file waits until you finish or close it.
+- Errors name the line and field, for example `Line 6, …targetSets: expected a whole number`.
+
 ## Tests
 
 `cd Packages/WorkoutCore && swift test`
