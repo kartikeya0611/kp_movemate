@@ -112,7 +112,6 @@ extension PlanImporter {
         if removedDays > 0 { parts.append(count(removedDays, "day", "removed")) }
         if addedExercises > 0 { parts.append(count(addedExercises, "exercise", "added")) }
         if updatedExercises > 0 { parts.append(count(updatedExercises, "exercise", "updated")) }
-        if summary.dayOrder != nil && summary.changedDays.isEmpty && summary.addedDays.isEmpty { parts.append("days reordered") }
         return parts.isEmpty ? "Plan is already up to date" : "Plan updated: " + parts.joined(separator: ", ")
     }
 

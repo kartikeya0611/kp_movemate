@@ -6,6 +6,13 @@ struct ExerciseRow: View {
     let item: PlanExercise
 
     var body: some View {
+        // Replaced by a plan import a moment ago: SwiftUI may render this row once more; read nothing from it.
+        if item.isAlive {
+            content
+        }
+    }
+
+    private var content: some View {
         HStack(alignment: .top, spacing: 12) {
             ExerciseImage(exercise: item.exercise)
             VStack(alignment: .leading, spacing: 3) {

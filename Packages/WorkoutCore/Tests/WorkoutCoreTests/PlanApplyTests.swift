@@ -120,6 +120,7 @@ struct PlanApplyTests {
     @Test func oneDayFileKeepsOtherDays() throws {
         let ctx = try seededContext()
         let legs = try logDay("Legs", finished: true, in: ctx, at: Date(timeIntervalSince1970: 1_700_000_000))
+        let pullWorkout = try logDay("Pull", finished: true, in: ctx, at: Date(timeIntervalSince1970: 1_700_100_000))
         let before = try ctx.fetch(FetchDescriptor<PlanDay>()).filter { $0.name != "Pull" }
             .map { ($0.name, $0.sortOrder, $0.sortedExercises.map(\.id)) }
         try apply(ctx) { root in
@@ -138,6 +139,7 @@ struct PlanApplyTests {
             #expect(match.sortedExercises.map(\.id) == entry.2)
         }
         #expect(legs.planDay?.name == "Legs")
+        #expect(pullWorkout.planDay?.id == (try day("Pull", in: ctx)).id)
         #expect(try day("Pull", in: ctx).sortedExercises[0].targetSets == 5)
     }
 

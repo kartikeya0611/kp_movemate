@@ -22,7 +22,7 @@ struct DayDetailView: View {
                 Text("Exercises")
                     .font(.title3.bold())
                     .padding(.top, 4)
-                ForEach(day.sortedExercises) { item in
+                ForEach(day.sortedExercises.filter(\.isAlive)) { item in
                     ExerciseRow(item: item)
                 }
             }
