@@ -168,8 +168,11 @@ struct HistoryImporterTests {
           {"exercise":"Lat Pulldown","setIndex":"zero"}]}]}
         """#
         let ctx = try makeContext()
-        #expect(throws: PlanImportError.self) {
+        #expect {
             try HistoryImporter.importHistory(context: ctx, data: Data(json.utf8))
+        } throws: { error in
+            guard case let PlanImportError.invalidFile(field, _) = error else { return false }
+            return field == "workouts[0].sets[0].setIndex"
         }
     }
 
