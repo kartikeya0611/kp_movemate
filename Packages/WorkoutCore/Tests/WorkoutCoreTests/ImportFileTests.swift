@@ -107,6 +107,22 @@ struct ImportFileTests {
         #expect(readError(text)?.reason == reason)
     }
 
+    @Test func textInNumberFieldAsksForANumber() {
+        let text = """
+        {"version": 1, "workouts": [{"date": "2026-03-02", "title": "A", "source": "movemate",
+          "sets": [{"exercise": "Squat", "setIndex": 1, "weightKg": "heavy"}]}]}
+        """
+        #expect(readError(text)?.reason == "expected a number")
+    }
+
+    @Test func textInSwitchFieldAsksForTrueOrFalse() {
+        let text = """
+        {"version": 1, "planDays": [], "exercises": [{"name": "Squat", "primaryMuscles": [],
+          "equipment": "barbell", "isUnilateral": "no", "defaultRestSeconds": 60, "formCues": []}]}
+        """
+        #expect(readError(text)?.reason == "expected true or false")
+    }
+
     @Test func wrongShapeAsksForAList() {
         #expect(readError(#"{"version": 1, "workouts": 4}"#)?.reason == "expected a list")
     }

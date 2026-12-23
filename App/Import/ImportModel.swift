@@ -81,10 +81,10 @@ final class ImportModel {
 
     // MARK: Importing
 
-    /// Imports the previewed file and returns the confirmation sentence.
+    /// Imports the previewed file and returns the confirmation sentence, or nil when there is nothing to say.
     /// `defaults` is where a history import is remembered for Undo.
-    func confirm(context: ModelContext, defaults: UserDefaults) throws -> String {
-        guard let source else { return "" }
+    func confirm(context: ModelContext, defaults: UserDefaults) throws -> String? {
+        guard let source else { return nil }
         // A failed import rolls back everything unsaved, so save pending edits first.
         try context.save()
         let message: String
@@ -93,14 +93,17 @@ final class ImportModel {
             message = try PlanImporter.apply(file, source: source, removingMissingDays: removeMissing, context: context)
         case .history(let file, _):
             let receipt = try HistoryImporter.apply(file, source: source, context: context)
-            ImportUndo.record(receipt, at: .now, defaults: defaults)
+            // An import that turned out to add nothing must not replace the Undo record of an earlier one.
+            if !receipt.workoutIDs.isEmpty {
+                ImportUndo.record(receipt, at: .now, defaults: defaults)
+            }
             message = receipt.summary
         case .empty, .failed:
-            return ""
+            return nil
         }
         // Leaves the preview, so a second tap while the sheet closes can't import twice.
         reset()
-        return message
+        return message.isEmpty ? nil : message
     }
 
     // MARK: Undo
