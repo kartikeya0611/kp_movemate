@@ -88,3 +88,17 @@ final class InMemoryDefaults: UserDefaults, @unchecked Sendable {
     override func data(forKey defaultName: String) -> Data? { values[defaultName] as? Data }
     override func set(_ value: Any?, forKey defaultName: String) { values[defaultName] = value }
 }
+
+/// Remembers which "Rest over" alerts the Watch asked for.
+@MainActor
+final class FakeAlerts: RestAlerting {
+    enum Call: Equatable {
+        case schedule(Date, String)
+        case cancel
+    }
+
+    private(set) var calls: [Call] = []
+
+    func schedule(at date: Date, body: String) { calls.append(.schedule(date, body)) }
+    func cancel() { calls.append(.cancel) }
+}
