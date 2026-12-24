@@ -12,7 +12,7 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 2 | Logging (+ polish) | Done, on iPhone | `docs/superpowers/specs/2026-12-22-slice-2-logging-design.md` | `433308e` |
 | 2b | Plan editor (by hand) | Deferred; user picks when | n/a | n/a |
 | 3 | Muse import (paste, file, Open in) | Done, on iPhone | `docs/superpowers/specs/2026-12-23-slice-3-import-design.md` | `75a8e55` |
-| 4 | Rest timer + Watch | **Next**. Brief: `docs/slices/slice-4-brief.md` | n/a | n/a |
+| 4 | Rest timer + Watch | **Next**, simulator only until the Watch is registered (borrowed Mac). Brief: `docs/slices/slice-4-brief.md` | n/a | n/a |
 | 5 | Demos (HD loops, cues) | Waiting | n/a | n/a |
 | 6 | HealthKit write | Waiting | n/a | n/a |
 | 7 | Progress screens, body metrics, Lock Screen rest timer (Live Activity) | Waiting | n/a | n/a |

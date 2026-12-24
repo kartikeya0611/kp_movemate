@@ -10,9 +10,10 @@ The headline Watch feature: after the user ticks a set, the Apple Watch counts d
 
 Free signing can only install a Watch app once the Watch has been registered to the user's Personal Team by Xcode. This work Mac can't see the Watch (company security software). The agreed plan is a one-time registration on a **borrowed Mac**. The steps are in the auto-memory note "Watch install plan" and in `project.yml`'s "WATCH EMBEDDING" comment.
 
-**First question to the user:** has the borrowed-Mac registration happened yet?
-- **Yes:** the slice can finish on the real Watch. Turning embedding on (uncomment the `- target: WorkoutWatch` line, `xcodegen`) is part of the slice. Verify the embedded app reaches the Watch through the iPhone. That has never been tested.
-- **No:** build and verify against the paired Watch simulator. Mark the real-Watch acceptance check "pending registration", and don't turn on embedding, because it breaks the iPhone device build. Ask the user whether to start anyway or switch to 2b or slice 5 first.
+**Decided with the coordinator (2026-12-25):** the registration has **not** happened yet, and the user chose to build slice 4 now, **in the simulator**.
+- Build and verify against the paired Watch simulator (iPhone simulator + Watch simulator).
+- Keep Watch embedding **off**: don't uncomment the `- target: WorkoutWatch` line, because it breaks the iPhone device build. Phone-side changes still go onto the iPhone as usual.
+- Mark the real-Watch acceptance check "pending registration". After the borrowed-Mac step, a short follow-up turns embedding on and runs that check. Design so that follow-up is small, and list its exact steps in the hand-off.
 
 Don't suggest getting around Kaspersky or the MDM, third-party sideloaders, or a paid account unless the user raises it. The README and the memory note list the fallbacks.
 
@@ -58,7 +59,7 @@ Don't suggest getting around Kaspersky or the MDM, third-party sideloaders, or a
 
 ## Process and skills (use them)
 
-1. `superpowers:brainstorming`: blocker question first, then the decisions above; design doc in `docs/superpowers/specs/`.
+1. `superpowers:brainstorming`: the decisions above (the blocker is already settled); design doc in `docs/superpowers/specs/`.
 2. `superpowers:writing-plans`: plan in `docs/superpowers/plans/`.
 3. `superpowers:subagent-driven-development`: a reviewer after every task, then a whole-branch review at the end.
 4. Project skills, while writing and reviewing:
