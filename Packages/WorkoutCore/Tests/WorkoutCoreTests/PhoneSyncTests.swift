@@ -3,29 +3,6 @@ import SwiftData
 import Testing
 @testable import WorkoutCore
 
-/// Stands in for the phone's rest countdown and remembers what it was told.
-@MainActor
-private final class FakeRest: RestHolding {
-    var timer: RestTimer?
-    private(set) var replaceCount = 0
-    /// Runs inside `replace`, like the real one telling `PhoneSync` that the rest changed.
-    var onReplace: @MainActor () -> Void = {}
-
-    func replace(with timer: RestTimer?) {
-        self.timer = timer
-        replaceCount += 1
-        onReplace()
-    }
-}
-
-/// Settings kept in memory. A real throwaway suite leaves a file in ~/Library/Preferences for every test.
-private final class InMemoryDefaults: UserDefaults, @unchecked Sendable {
-    private var values: [String: Any] = [:]
-
-    override func data(forKey defaultName: String) -> Data? { values[defaultName] as? Data }
-    override func set(_ value: Any?, forKey defaultName: String) { values[defaultName] = value }
-}
-
 @MainActor
 struct PhoneSyncTests {
     private let ctx: ModelContext

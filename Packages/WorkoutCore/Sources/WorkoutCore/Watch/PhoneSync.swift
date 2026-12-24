@@ -58,12 +58,25 @@ public final class PhoneSync {
     }
 
     private func makeSnapshot(of info: WorkoutSnapshot.Info?, now: Date) throws -> WorkoutSnapshot {
-        var updated = record
-        updated.notePhoneChanges(in: info, now: now)
+        var updated = try updatedRecord(active: info, now: now)
         updated.rest = latestRest(now: now)
         updated.advanceRevision(now: now)
         store(updated, encoded: try JSONEncoder().encode(updated))
         return updated.snapshot(now: now)
+    }
+
+    /// `record` brought up to date with the store, where `active` is the workout in progress.
+    /// When the last one seen isn't any more, it was finished or discarded, and it joins the closed workouts.
+    /// Another workout may already have taken its place.
+    func updatedRecord(active: WorkoutSnapshot.Info?, now: Date) throws -> Record {
+        var updated = record
+        if let last = record.infoWithChangeTimes, last.id != active?.id {
+            let stored = try ClosedWorkout.storedWorkout(last.id, in: context)
+            updated.addClosedWorkout(last, stored: stored, now: now)
+        }
+        updated.removeExpiredClosedWorkouts(now: now)
+        updated.notePhoneChanges(in: active, now: now)
+        return updated
     }
 
     /// The phone's rest, or the last one seen if that has run out since. The app clears a rest once it is over,
@@ -109,6 +122,8 @@ extension PhoneSync {
         var rest: RestTimer?
         /// By set id.
         var changes: [UUID: SetChanges] = [:]
+        /// The workouts closed most recently, oldest first. Late Watch ticks can still be added to these.
+        var closedWorkouts: [ClosedWorkout] = []
         /// 0 until the first snapshot.
         var revision = 0
         /// Oldest first.
@@ -144,14 +159,19 @@ extension PhoneSync {
             revision = max(revision + 1, Int(now.timeIntervalSince1970 * 1000))
         }
 
-        /// The snapshot to send: the workout with each set's change times filled in, and the rest if still running.
-        func snapshot(now: Date) -> WorkoutSnapshot {
+        /// The active workout as last seen, with each set's change times filled in.
+        var infoWithChangeTimes: WorkoutSnapshot.Info? {
             var workout = info
             if let info {
                 workout?.exercises = info.exercises.map(addingChangeTimes)
             }
-            return WorkoutSnapshot(
-                revision: revision, workout: workout, rest: ChangeRules.running(rest, at: now),
+            return workout
+        }
+
+        /// The snapshot to send: the workout with its change times, and the rest if still running.
+        func snapshot(now: Date) -> WorkoutSnapshot {
+            WorkoutSnapshot(
+                revision: revision, workout: infoWithChangeTimes, rest: ChangeRules.running(rest, at: now),
                 appliedCommandIDs: appliedCommandIDs
             )
         }

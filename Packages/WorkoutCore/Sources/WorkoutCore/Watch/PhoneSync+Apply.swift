@@ -14,14 +14,17 @@ extension PhoneSync {
         // Numbers still being typed on the phone are saved first, so undoing a failed batch can't lose them.
         try context.save()
         let workout = try WorkoutSession.unfinished(in: context)
-        var batch = Batch(workout: workout, record: record, rest: latestRest(now: now))
-        batch.record.notePhoneChanges(in: workout.map(SnapshotBuilder.info), now: now)
+        var batch = Batch(
+            workout: workout,
+            record: try updatedRecord(active: workout.map(SnapshotBuilder.info), now: now),
+            rest: latestRest(now: now)
+        )
 
         let newRest: RestTimer?
         do {
             for command in commands.sorted(by: { $0.madeAt < $1.madeAt })
             where !batch.record.appliedCommandIDs.contains(command.id) {
-                try batch.apply(command)
+                try batch.apply(command, now: now, in: context)
                 batch.record.addAppliedCommand(command.id)
             }
             // Judged only now, so that a later command could first extend a rest.
@@ -46,17 +49,24 @@ extension PhoneSync {
     }
 }
 
-/// The commands of one `receive`, applied to the workout but not saved yet.
+/// The commands of one `receive`, applied to the workouts but not saved yet.
 @MainActor
 private struct Batch {
+    /// The active workout.
     let workout: Workout?
     var record: PhoneSync.Record
     /// The rest so far. It may already be over; that is judged once the whole batch is in.
     var rest: RestTimer?
 
-    /// Applies one command. One for another workout, or for a set deleted on the phone, changes nothing.
-    mutating func apply(_ command: WatchCommand) throws {
-        guard let workout, command.workoutID == workout.id else { return }
+    /// Applies one command. One for a set deleted on the phone, or for a workout that is neither active
+    /// nor closed recently, changes nothing.
+    mutating func apply(_ command: WatchCommand, now: Date, in context: ModelContext) throws {
+        guard let workout, command.workoutID == workout.id else {
+            if let index = record.closedWorkouts.firstIndex(where: { $0.info.id == command.workoutID }) {
+                try record.closedWorkouts[index].apply(command, now: now, in: context)
+            }
+            return
+        }
         switch command.action {
         case let .tick(setID, values, valuesChangedAt):
             guard let set = workout.sets.first(where: { $0.id == setID }) else { return }

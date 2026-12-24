@@ -186,10 +186,15 @@ public enum WorkoutSession {
         for item in workout.exercises where !item.sets.contains(where: \.isCompleted) {
             context.delete(item)
         }
-        workout.finishedAt = finishedAt
-        let minutes = finishedAt.timeIntervalSince(workout.startedAt) / 60
-        workout.durationMinutes = Int(minutes.rounded(.toNearestOrAwayFromZero))
+        setEnd(of: workout, to: finishedAt)
         try context.save()
+    }
+
+    /// Sets `finishedAt` and the `durationMinutes` that follow from it (rounded). Does not save.
+    static func setEnd(of workout: Workout, to date: Date) {
+        workout.finishedAt = date
+        let minutes = date.timeIntervalSince(workout.startedAt) / 60
+        workout.durationMinutes = Int(minutes.rounded(.toNearestOrAwayFromZero))
     }
 
     /// Deletes the workout with all its exercises and sets.

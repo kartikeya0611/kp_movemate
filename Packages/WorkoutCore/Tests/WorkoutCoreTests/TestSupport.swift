@@ -65,3 +65,26 @@ func tickFilled(_ set: WorkoutSet, at date: Date, in ctx: ModelContext) throws -
     }
     return try WorkoutSession.tick(set, at: date, in: ctx)
 }
+
+/// Stands in for the phone's rest countdown and remembers what it was told.
+@MainActor
+final class FakeRest: RestHolding {
+    var timer: RestTimer?
+    private(set) var replaceCount = 0
+    /// Runs inside `replace`, like the real one telling `PhoneSync` that the rest changed.
+    var onReplace: @MainActor () -> Void = {}
+
+    func replace(with timer: RestTimer?) {
+        self.timer = timer
+        replaceCount += 1
+        onReplace()
+    }
+}
+
+/// Settings kept in memory. A real throwaway suite leaves a file in ~/Library/Preferences for every test.
+final class InMemoryDefaults: UserDefaults, @unchecked Sendable {
+    private var values: [String: Any] = [:]
+
+    override func data(forKey defaultName: String) -> Data? { values[defaultName] as? Data }
+    override func set(_ value: Any?, forKey defaultName: String) { values[defaultName] = value }
+}
