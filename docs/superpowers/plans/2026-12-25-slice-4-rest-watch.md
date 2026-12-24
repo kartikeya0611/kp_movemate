@@ -369,18 +369,25 @@ Tick on an already ticked row: keep the earlier `completedAt`, apply values by `
 - Modify: `docs/spec.md` (§2 item 2, §4 item 5, §7 slice 4 "as built"), `README.md` (Watch section and manual checklist)
 - Create: `docs/slices/slice-4-handoff.md`
 
-**Simulator connection:** result of the first check → *see "Connection check" below*.
+**Simulator connection:** Watch → phone only; follow the recipe in "Connection check" below.
 
 - [ ] **Step 1:** Run all core tests and both compile checks. Expected: PASS.
-- [ ] **Step 2: Phone and Watch together**, by the route the connection check allows. Boot the iPhone 17e + SE 3 (44 mm) pair, then check: tick on the phone → the Watch shows the rest; tick on the Watch → the phone shows the tick and the rest; edit each way; ±15 and Skip each way; quit the phone app and tick on the Watch; quit and reopen the Watch app mid-rest; finish on the phone → "Start a workout on your iPhone". Shut both down. Record each result, including failures.
+- [ ] **Step 2: Phone and Watch together**, using the connection check's recipe. Boot one iPhone 17e + SE 3 (44 mm) pair, then check from the Watch: tick → the phone shows the tick and the rest; edit; ±15 and Skip; quit the phone app and tick; quit and reopen the Watch app mid-rest. Then, from the phone: tick, edit, and finish, each showing on the Watch after its next message is answered. Shut both down. Record each result, including failures.
 - [ ] **Step 3: iPhone.** Install on the user's iPhone through the Xcode MCP (embedding off). The user checks: existing plan and history intact, the rest bar and "Rest over" work, and the phone auto-locks with a workout open.
 - [ ] **Step 4: Docs.** Spec: "the device you tick on owns the rest's alert", ±15 / Skip instead of +30 / pause / skip. Hand-off: what shipped, rulings, what was not verified, the design's "Pending the real Watch" list, and the exact registration follow-up steps. State plainly that the spec §8 check is **pending registration**.
 - [ ] **Step 5:** Commit `Slice 4: docs and hand-off`. Then superpowers:finishing-a-development-branch: merge to `main`, and ask before pushing.
 
 ## Connection check
 
-Run before Task 1 (throwaway apps, outside the repo). Result: *pending*.
+Done 2026-12-25 with throwaway apps, outside the repo. Result: **Watch → phone works in the simulator, including the phone's replies (8 messages, 8 replies, 10 contexts). Phone → Watch does not:** the phone keeps reporting `isWatchAppInstalled == false`.
 
-- Works with separate installs → use them in Task 10.
-- Works only when embedded → uncomment the embed line locally for Task 10's simulator run, then restore it; confirm `git diff project.yml` is empty.
-- Neither works → Task 10 Step 2 checks each app alone (`-sampleWorkout`, UI tests), relies on `SyncScenarioTests` for the exchange, and moves the paired checks to the real-Watch list in the hand-off.
+Why earlier tries failed:
+- The iOS 27.3 simulator did not start the services the phone needs to list the Watch's apps (`appconduitd` and others in the runtime's `System/Library/NanoLaunchDaemons`), so the phone's `WCSession` never activated. This happened on all pairs tried, on a heavily loaded Mac. Starting them by hand fixes the phone's side; the same commands were rejected on the Watch.
+- The test apps were built with signing off, so their code identity was not their bundle id. With ad-hoc signing on a new pair, the Watch saw the phone app.
+
+Recipe for Task 10, on a pair made with `simctl create` and `simctl pair`:
+1. Build with ad-hoc signing (`CODE_SIGN_IDENTITY=-`, never `CODE_SIGNING_ALLOWED=NO`) and the Watch app embedded. Uncomment the embed line **locally only**, then restore it and confirm `git diff project.yml` is empty.
+2. Boot the phone, then the Watch. On the phone run `simctl spawn <phone> launchctl enable user/501/<service>` and `launchctl bootstrap user/501 <plist>` for each plist in `NanoLaunchDaemons`, then `launchctl kickstart -k user/501/com.apple.wcd`.
+3. Install both apps after that, then launch them.
+
+What this lets Task 10 check: everything the Watch starts (tick, edit, ±15, Skip), with the phone's reply updating the Watch. Changes the phone starts reach the Watch only in a reply, so live phone → Watch updates are covered by `SyncScenarioTests` and go on the real-Watch list.

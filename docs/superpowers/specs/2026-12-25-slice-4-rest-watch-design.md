@@ -160,16 +160,14 @@ Layout B, chosen by the user from mockups. Colours follow the phone: black, lime
 - **Phone:** all existing unit and UI tests still pass, apart from the `nextUpLabel` tests changed above.
 - **Simulator, manual:** paired iPhone 17e + SE 3 (44 mm), then the 40 mm for layout. Tick each way, edit each way, change and skip a rest, quit and reopen each app mid-rest.
 
-**Open technical check.** Whether the two simulator apps can talk is not yet known. A first throwaway test failed both with and without embedding, but on a freshly created pair and a badly overloaded Mac, so it proves nothing. Repeat it as the first task of the plan, at a time agreed with the user, and shut the simulators down afterwards:
-1. If it works with separate installs, use that.
-2. If only with embedding, turn embedding on locally for simulator builds and never commit it.
-3. If neither works, check each app alone (sample workout on the Watch, fake connection in tests) and move the end-to-end check to the real-Watch list.
+**Technical check, done 2026-12-25.** In the simulator the Watch can message the phone and gets its replies, once some missing simulator services are started by hand. The phone can't start a message to the Watch, because it reports the Watch app as not installed. The paired simulator check therefore covers what the Watch starts; live phone → Watch updates are tested with the fake connection and on the real Watch. Recipe: "Connection check" in the build plan.
 
-The design does not change in any of the three cases.
+The design does not change.
 
 **Pending the real Watch**
 - Spec §8: start Pull day, tick a set with the phone locked; the Watch counts down the planned rest and buzzes at zero.
 - Ticked on the Watch: one buzz on the wrist, phone locked and unlocked. Ticked on the phone: the phone alerts if unlocked; if locked, the Watch does, once, with the Watch app open and closed.
+- A change made on the phone (tick, edit, rest, finish) shows on the Watch straight away.
 - A Watch tick wakes the phone app when it is in the background and when it has been closed.
 - Offline ticks arrive through the background queue with the Watch app asleep.
 - Double Tap, Crown feel, wrist-down display, battery over a full session.
