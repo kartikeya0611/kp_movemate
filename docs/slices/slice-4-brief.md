@@ -1,0 +1,83 @@
+# Slice 4 brief: Rest timer + Apple Watch
+
+From the coordinator session, 2026-12-24. You are the worker for this slice. Read this brief, then `CLAUDE.md`, `docs/roadmap.md` and `docs/spec.md` (§2 items 1–2, §4 items 3 and 5, Watch screens, §7 slice 4, §8 first acceptance check).
+
+## Goal
+
+The headline Watch feature: after the user ticks a set, the Apple Watch counts down the planned rest and buzzes at zero, **even with the iPhone locked in a pocket**. The Watch shows the current exercise and set, has a tick button, and offers +30 s, pause and skip. The spec's line: "The Watch owns its rest timer (stores the end time, schedules a local notification)."
+
+## Blocker: check this before brainstorming
+
+Free signing can only install a Watch app once the Watch has been registered to the user's Personal Team by Xcode. This work Mac can't see the Watch (company security software). The agreed plan is a one-time registration on a **borrowed Mac**. The steps are in the auto-memory note "Watch install plan" and in `project.yml`'s "WATCH EMBEDDING" comment.
+
+**First question to the user:** has the borrowed-Mac registration happened yet?
+- **Yes:** the slice can finish on the real Watch. Turning embedding on (uncomment the `- target: WorkoutWatch` line, `xcodegen`) is part of the slice. Verify the embedded app reaches the Watch through the iPhone. That has never been tested.
+- **No:** build and verify against the paired Watch simulator. Mark the real-Watch acceptance check "pending registration", and don't turn on embedding, because it breaks the iPhone device build. Ask the user whether to start anyway or switch to 2b or slice 5 first.
+
+Don't suggest getting around Kaspersky or the MDM, third-party sideloaders, or a paid account unless the user raises it. The README and the memory note list the fallbacks.
+
+## What exists
+
+- **Phone rest countdown (slice 2):**
+  - `Packages/WorkoutCore/Sources/WorkoutCore/Session/RestTimer.swift` is a value type with an end time, `remaining(at:)`, `adding(seconds:now:)` and `isFinished(at:)`.
+  - `App/Workout/RestController.swift` starts, adjusts by ±15 s, skips, restores after relaunch from `UserDefaults`, and schedules the "Rest over" local notification.
+  - Rest rules live in `Session/RestRules.swift` (WorkoutCore) and are unit-tested:
+    - unilateral: rest starts after the R row;
+    - drop sets: no rest;
+    - cardio or 0 s: no rest.
+  - The rest bar reads "next: Set N · Exercise".
+- **Watch target:** `Watch/WorkoutWatchApp.swift` is a placeholder screen. The `WorkoutWatch` scheme runs on its own in the Watch simulator (`WKRunsIndependentlyOfCompanionApp: YES`). It isn't embedded in the iPhone app yet.
+- **No WatchConnectivity code exists yet.**
+- All workout data lives in SwiftData on the phone. The Watch has no store.
+
+## Decisions the user still has to make (brainstorm these; don't assume)
+
+- **Watch controls:** ±15 s (as on the phone) or the spec's +30 s / pause / skip? Should the two match?
+- **Ticking on the Watch:** does it tick the next unticked row on the phone, with the phone's values (prefilled weight and reps)? Can weight and reps be changed on the Watch, or only on the phone?
+- **When the two disagree:** for example, the phone isn't reachable, or both tick at once. What wins, and what does the Watch show while it's out of touch with the phone?
+- **When the rest ends:** a haptic only, a notification, or both? What if the Watch screen is off?
+- **Launching:** does starting a workout on the phone open anything on the Watch, or does the user open the Watch app?
+
+## Constraints and lessons from earlier slices
+
+- **Rules:** everything in `CLAUDE.md`. In particular:
+  - xcodegen only; never edit the `.pbxproj`;
+  - Swift Testing for timer logic;
+  - a manual test note for UI;
+  - explain things in plain terms (the user is new to Swift).
+- **Work location:** work in this folder on a branch `slice-4-rest-watch`, not a separate worktree. Git-ignored files the build needs (`Local.xcconfig`, `history.json`, exercise images) exist only here.
+- **Shared logic:** timer and sync logic goes in WorkoutCore, which already builds for watchOS. Reuse `RestTimer` and the rest rules; don't duplicate them on the Watch.
+- **Deleted models:** SwiftUI can redraw a view holding a deleted SwiftData model. Any view that takes a model must guard with `isAlive` (`App/Workout/PersistentModel+Alive.swift`). Slices 2 and 3 each crashed on this before the guard went in.
+- **Tests:**
+  - UI tests use the `-uiTestInMemory` launch argument;
+  - never tap destructive actions against the simulator's or the phone's real store;
+  - the iPhone holds the user's real plan and history.
+- **iPhone:** install, run and read logs through the Xcode MCP: `XcodeOpenWorkspace`, then `XcodeSwitchRunDestination` to the user's iPhone, `RunProject`, `GetConsoleOutput`. XcodeBuildMCP here only drives simulators. The first device build may ask for the Mac login password (codesign keychain prompt). Claude can't capture the Mac screen (no Screen Recording permission); ask the user for phone screenshots instead.
+- **Phone clipboard:** to see what the iPhone clipboard holds, have the user copy on the phone, then run `pbpaste` (Universal Clipboard).
+- **Commits:** end with the attribution lines the session's own instructions give.
+
+## Process and skills (use them)
+
+1. `superpowers:brainstorming`: blocker question first, then the decisions above; design doc in `docs/superpowers/specs/`.
+2. `superpowers:writing-plans`: plan in `docs/superpowers/plans/`.
+3. `superpowers:subagent-driven-development`: a reviewer after every task, then a whole-branch review at the end.
+4. Project skills, while writing and reviewing:
+   - **axiom-watchos:** app structure, Watch Connectivity, background behaviour and extended runtime;
+   - **swift-concurrency-pro:** WatchConnectivity delegates and timers;
+   - **swiftui-pro**, **swiftdata-pro** and **swift-testing-pro**.
+5. Context7 or Apple docs (`DocumentationSearch`) for WatchConnectivity, watchOS notifications and haptics, and `WKExtendedRuntimeSession`. Don't rely on memory.
+6. `superpowers:systematic-debugging` for any device bug.
+7. `superpowers:finishing-a-development-branch`: merge to `main`, and ask before pushing.
+
+## Done means
+
+- The slice's spec items work in the Watch simulator, paired with the iPhone simulator.
+- On real hardware, the spec §8 check passes: start Pull day, tick a set with the phone locked, and the Watch counts down the planned rest and buzzes at zero. If the Watch isn't registered yet, this is "pending registration", and the hand-off must say so plainly.
+- The phone's existing rest countdown still works; unit and UI tests pass.
+- Merged to `main`, with `docs/slices/slice-4-handoff.md` written (see `docs/roadmap.md`).
+
+## Out of scope (don't pull in)
+
+- Lock Screen Live Activity (slice 7) and time-sensitive notifications (impossible on a free account).
+- Plan editor (2b), demos (5), HealthKit (6) and the Muse connector (8).
+- The slice 3 backlog in `docs/roadmap.md`, unless the user asks.
