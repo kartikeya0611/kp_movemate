@@ -101,6 +101,13 @@ struct ClosedWorkoutTests {
         _ = try sync.storeChanged(now: date)
     }
 
+    /// Replaces the workout by one started 2 minutes in, whose exercises all have left and right rows.
+    private func startPairedWorkout() throws -> Workout {
+        for item in day.exercises { item.exercise?.isUnilateral = true }
+        try discard(at: at(1))
+        return try WorkoutSession.start(day: day, at: at(2), in: ctx)
+    }
+
     // MARK: - Finished
 
     /// The locker case: the Watch was out of reach for the whole workout.
@@ -133,9 +140,7 @@ struct ClosedWorkoutTests {
     }
 
     @Test func leftAndRightRowsComeBackAsPairs() throws {
-        for item in day.exercises { item.exercise?.isUnilateral = true }
-        try discard(at: at(1))
-        let paired = try WorkoutSession.start(day: day, at: at(2), in: ctx)
+        let paired = try startPairedWorkout()
         let rows = paired.sortedExercises[0].sortedSets
         let ids = rows.map(\.id)
         try tickFilled(rows[1], at: at(4), in: ctx) // only the right side of set 1
@@ -265,6 +270,64 @@ struct ClosedWorkoutTests {
         #expect(answer.appliedCommandIDs.contains(lost.id))
     }
 
+    // MARK: - Start moved in History
+
+    /// Moving the start moves every set and the end along, so late ticks must move too.
+    @Test(arguments: [-60.0, 60.0])
+    func lateTickMovesWithTheStart(movedBy: Double) throws {
+        try tickOnPhone(0, at: at(2))
+        try finish(at: at(30))
+        try WorkoutSession.setStart(workout, to: at(movedBy), in: ctx)
+        _ = try sync.receive([tick(1, at: at(4))], now: at(40))
+
+        #expect(storedIDs() == [setIDs[0], setIDs[1]])
+        #expect(try storedSet(0)?.completedAt == at(movedBy + 2))
+        #expect(try storedSet(0)?.actualRestSeconds == 120)
+        #expect(try storedSet(1)?.completedAt == at(movedBy + 4))
+        #expect(workout.finishedAt == at(movedBy + 30))
+        #expect(workout.durationMinutes == 30)
+    }
+
+    /// The set was done on both devices: the earlier time still wins, counted from the new start.
+    @Test(arguments: [(3.0, 63.0), (7.0, 65.0)])
+    func tickOnBothDevicesMovesWithTheStart(watchMinute: Double, expectedMinute: Double) throws {
+        try tickOnPhone(0, at: at(5))
+        try finish(at: at(30))
+        try WorkoutSession.setStart(workout, to: at(60), in: ctx)
+        _ = try sync.receive([tick(0, at: at(watchMinute))], now: at(40))
+
+        #expect(workout.sets.count == 1)
+        #expect(try storedSet(0)?.completedAt == at(expectedMinute))
+        #expect(workout.finishedAt == at(90))
+        #expect(workout.durationMinutes == 30)
+    }
+
+    @Test func movingTheStartIsNotATickChange() throws {
+        try tickOnPhone(0, at: at(5))
+        try finish(at: at(30))
+        try WorkoutSession.setStart(workout, to: at(60), in: ctx)
+        _ = try sync.receive([edit(0, at: at(6), kg: 65)], now: at(40))
+        let row = try #require(sync.record.closedWorkouts.last?.info.exercises.first?.rows.first)
+        #expect(row.completedAt == at(5))
+        #expect(row.tickChangedAt == at(5))
+    }
+
+    @Test func separateBatchesAfterAMoveLineUp() throws {
+        try tickOnPhone(1, at: at(4))
+        try finish(at: at(30))
+        try WorkoutSession.setStart(workout, to: at(-60), in: ctx)
+        _ = try sync.receive([tick(4, at: at(42))], now: at(50))
+        _ = try sync.receive([tick(0, at: at(2))], now: at(51))
+
+        #expect(storedIDs() == [setIDs[0], setIDs[1], setIDs[4]])
+        #expect(try storedSet(0)?.completedAt == at(-58))
+        #expect(try storedSet(0)?.actualRestSeconds == 120)
+        #expect(try storedSet(1)?.completedAt == at(-56))
+        #expect(try storedSet(4)?.completedAt == at(-18))
+        #expect(workout.finishedAt == at(-18))
+        #expect(workout.durationMinutes == 42)
+    }
+
     // MARK: - Edits
 
     @Test func editAloneCreatesNothing() throws {
@@ -387,6 +450,54 @@ struct ClosedWorkoutTests {
         #expect(storedIDs() == [setIDs[0]])
     }
 
+    /// Deleting a set deletes both sides, so a late tick must not bring back one of them.
+    @Test func otherSideOfASetDeletedInHistoryStaysDeleted() throws {
+        let paired = try startPairedWorkout()
+        let rows = paired.sortedExercises[0].sortedSets
+        let ids = rows.map(\.id)
+        try tickFilled(rows[0], at: at(4), in: ctx) // left of set 1
+        try tickFilled(rows[2], at: at(6), in: ctx) // left of set 2
+        _ = try sync.storeChanged(now: at(6))
+        try WorkoutSession.finish(paired, at: at(30), in: ctx)
+        try WorkoutSession.deleteSet(rows[0], in: ctx)
+
+        let ticks = [(1, 5.0), (3, 7.0)].map { index, minutes in
+            WatchCommand(
+                id: UUID(), workoutID: paired.id, madeAt: at(minutes),
+                action: .tick(setID: ids[index], values: SetValues(reps: 8), valuesChangedAt: nil)
+            )
+        }
+        _ = try sync.receive(ticks, now: at(40))
+        #expect(paired.sortedExercises[0].sortedSets.map(\.id) == [ids[2], ids[3]])
+    }
+
+    @Test func recreatedSetDeletedInHistoryStaysDeleted() throws {
+        try tickOnPhone(0, at: at(2))
+        try finish(at: at(30))
+        _ = try sync.receive([tick(1, at: at(4))], now: at(40))
+        try WorkoutSession.deleteSet(try #require(try storedSet(1)), in: ctx)
+        _ = try sync.receive([tick(1, at: at(4))], now: at(41))
+        #expect(storedIDs() == [setIDs[0]])
+    }
+
+    /// The app was killed after saving a workout brought back by a tick, but before recording that it did.
+    @Test func restoredWorkoutDeletedInHistoryStaysDeletedAfterACrash() throws {
+        try discard(at: at(30))
+        let recordBefore = defaults.data(forKey: PhoneSync.storageKey)
+        let late = tick(0, at: at(4))
+        _ = try sync.receive([late], now: at(40))
+        defaults.set(recordBefore, forKey: PhoneSync.storageKey)
+
+        let relaunched = PhoneSync(context: ctx, rest: rest, defaults: defaults)
+        _ = try relaunched.receive([late], now: at(41))
+        let restored = try #require(try allWorkouts().first)
+        #expect(restored.sets.count == 1)
+        ctx.delete(restored)
+        try ctx.save()
+        _ = try relaunched.receive([tick(1, at: at(6))], now: at(42))
+        #expect(try allWorkouts().isEmpty)
+    }
+
     @Test(arguments: [true, false])
     func exerciseRemovedOrReplacedInHistoryStaysSo(removed: Bool) throws {
         try tickOnPhone(0, at: at(2))
@@ -446,6 +557,31 @@ struct ClosedWorkoutTests {
         let answer = try sync.receive([tick(1, at: at(30))], now: at(30.5))
         #expect(workout.sets.count == 2)
         #expect(answer.rest == nil)
+        #expect(rest.replaceCount == 0)
+    }
+
+    @Test func oldWorkoutsCommandsLeaveTheNewRestAlone() throws {
+        try tickOnPhone(0, at: at(2))
+        try finish(at: at(30))
+        let next = try WorkoutSession.start(day: day, at: at(31), in: ctx)
+        let first = try #require(next.sortedExercises.first?.sortedSets.first)
+        try tickFilled(first, at: at(32), in: ctx)
+        let running = RestTimer(setID: first.id, startedAt: at(32), seconds: 90, nextLabel: "Set 2 · Bench Press")
+        rest.timer = running
+        _ = try sync.storeChanged(now: at(32))
+
+        // The rest commands even name the new rest's set; only their workout is the old one.
+        let answer = try sync.receive(
+            [
+                tick(1, at: at(32.1)),
+                command(.setRestEnd(setID: first.id, endsAt: at(40)), at: at(32.2)),
+                command(.skipRest(setID: first.id), at: at(32.3)),
+            ],
+            now: at(32.5)
+        )
+        #expect(workout.sets.count == 2)
+        #expect(answer.rest == running)
+        #expect(rest.timer == running)
         #expect(rest.replaceCount == 0)
     }
 

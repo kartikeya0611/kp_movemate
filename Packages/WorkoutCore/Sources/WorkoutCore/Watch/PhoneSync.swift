@@ -75,6 +75,13 @@ public final class PhoneSync {
             updated.addClosedWorkout(last, stored: stored, now: now)
         }
         updated.removeExpiredClosedWorkouts(now: now)
+        // A tick may have brought back a discarded workout just before the app was killed, too early to be recorded.
+        // Noted here, so that deleting it from History is final.
+        for index in updated.closedWorkouts.indices where updated.closedWorkouts[index].ending == .discardedEmpty {
+            if try ClosedWorkout.storedWorkout(updated.closedWorkouts[index].info.id, in: context) != nil {
+                updated.closedWorkouts[index].ending = .finished
+            }
+        }
         updated.notePhoneChanges(in: active, now: now)
         return updated
     }

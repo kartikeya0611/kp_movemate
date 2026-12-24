@@ -15,6 +15,7 @@ enum Ending: String, Codable, Sendable {
 /// Finishing deletes the unticked rows, so `info` is the only copy of them.
 struct ClosedWorkout: Codable, Sendable {
     /// The workout as last known, with each row's change times filled in.
+    /// All times are the original ones, even if the user has moved the workout in History since (`startShift`).
     var info: WorkoutSnapshot.Info
     let closedAt: Date
     var ending: Ending
@@ -27,6 +28,8 @@ extension PhoneSync.Record {
     /// Remembers a workout that has just closed. `info` is how it was last seen, `stored` what is in the store now.
     mutating func addClosedWorkout(_ info: WorkoutSnapshot.Info, stored: Workout?, now: Date) {
         let ending: Ending
+        // Any stored workout counts as finished without looking at `finishedAt`. That is safe because this one is
+        // no longer the unfinished workout, and there is never more than one of those.
         if stored != nil {
             ending = .finished
         } else if info.exercises.contains(where: { $0.rows.contains { $0.completedAt != nil } }) {
@@ -67,8 +70,9 @@ extension ClosedWorkout {
         _ setID: UUID, to values: SetValues, at editedAt: Date, now: Date, in context: ModelContext
     ) throws {
         guard let place = place(of: setID) else { return }
-        let set = try Self.storedWorkout(info.id, in: context)?.sets.first { $0.id == setID }
-        if let set { noteHistoryEdits(of: set, at: place, now: now) }
+        let stored = try Self.storedWorkout(info.id, in: context)
+        let set = stored?.sets.first { $0.id == setID }
+        if let set { noteHistoryEdits(of: set, at: place, shift: startShift(of: stored), now: now) }
 
         guard ChangeRules.valuesApply(changedAt: editedAt, over: self[place].valuesChangedAt) else { return }
         self[place].values = values
@@ -84,9 +88,10 @@ extension ClosedWorkout {
         // Without a stored workout, only one discarded with nothing ticked may come back.
         guard stored != nil || ending == .discardedEmpty else { return }
 
+        let shift = startShift(of: stored)
         let existing = stored?.sets.first { $0.id == setID }
         if let existing {
-            noteHistoryEdits(of: existing, at: place, now: now)
+            noteHistoryEdits(of: existing, at: place, shift: shift, now: now)
         } else if let stored, wasDeletedInHistory(place, from: stored) {
             PhoneSync.logger.notice("Dropped a late Watch tick of a set deleted in History")
             return
@@ -111,19 +116,20 @@ extension ClosedWorkout {
         guard let completedAt = result.completedAt else { return }
 
         // Everything that can drop the tick is behind us, so from here on rows may be created.
+        let storedCompletedAt = completedAt.addingTimeInterval(shift)
         let set: WorkoutSet
         if let existing {
             set = existing
         } else {
-            let workout = try stored ?? recreateWorkout(endingAt: completedAt, in: context)
+            let workout = try stored ?? recreateWorkout(endingAt: storedCompletedAt, in: context)
             set = recreateSet(at: place, of: exercise, in: workout, context: context)
-            if let finishedAt = workout.finishedAt, completedAt > finishedAt {
-                WorkoutSession.setEnd(of: workout, to: completedAt)
+            if let finishedAt = workout.finishedAt, storedCompletedAt > finishedAt {
+                WorkoutSession.setEnd(of: workout, to: storedCompletedAt)
             }
         }
         set.values = new.values
-        if set.completedAt != completedAt {
-            try WorkoutSession.markTicked(set, at: completedAt)
+        if existing == nil || completedAt != row.completedAt {
+            try WorkoutSession.markTicked(set, at: storedCompletedAt)
         }
 
         self[place].values = new.values
@@ -132,28 +138,57 @@ extension ClosedWorkout {
         self[place].tickChangedAt = result.tickChangedAt
     }
 
+    /// How far the user has moved the workout's start in History (`WorkoutSession.setStart`), in seconds.
+    /// That moves every stored set and the end too, so times are shifted by this between `info` and the store.
+    /// Zero for a workout that isn't stored.
+    private func startShift(of stored: Workout?) -> TimeInterval {
+        stored?.startedAt.timeIntervalSince(info.startedAt) ?? 0
+    }
+
     /// Records what the user changed in History since, as changed `now`, so an older Watch change doesn't undo it.
-    private mutating func noteHistoryEdits(of set: WorkoutSet, at place: Place, now: Date) {
+    /// Moving the whole workout by `shift` is not a change to its sets.
+    private mutating func noteHistoryEdits(of set: WorkoutSet, at place: Place, shift: TimeInterval, now: Date) {
         if set.values != self[place].values {
             self[place].values = set.values
             self[place].valuesChangedAt = now
         }
-        if set.completedAt != self[place].completedAt {
-            self[place].completedAt = set.completedAt
+        let completedAt = set.completedAt?.addingTimeInterval(-shift)
+        if !Self.isSameTime(completedAt, self[place].completedAt) {
+            self[place].completedAt = completedAt
             self[place].tickChangedAt = now
         }
     }
 
+    /// Whether two times are equal, apart from the tiny rounding that shifting them can cause.
+    private static func isSameTime(_ first: Date?, _ second: Date?) -> Bool {
+        guard let first, let second else { return first == second }
+        return abs(first.timeIntervalSince(second)) < 0.001
+    }
+
     /// Whether the user, rather than `WorkoutSession.finish`, removed a row that `workout` no longer has.
     /// Finishing keeps ticked rows and their exercises, so if one of those is gone, it was deleted in History.
-    /// The same goes for an exercise that was replaced by another there.
+    /// The same goes for an exercise that was replaced by another there, and for the other side of a left/right
+    /// pair, since deleting a set deletes both sides.
     private func wasDeletedInHistory(_ place: Place, from workout: Workout) -> Bool {
         if self[place].completedAt != nil { return true }
         let slot = info.exercises[place.slot]
+        if let partner = partner(of: self[place], in: slot), partner.completedAt != nil,
+           !workout.sets.contains(where: { $0.id == partner.id }) {
+            return true
+        }
         guard let item = workout.exercises.first(where: { $0.id == slot.id }) else {
             return slot.rows.contains { $0.completedAt != nil }
         }
         return item.exercise?.id != slot.exerciseID
+    }
+
+    /// The other side of a left/right pair, matched like `WorkoutSession.deleteSet` does.
+    private func partner(of row: WorkoutSnapshot.Row, in slot: WorkoutSnapshot.Slot) -> WorkoutSnapshot.Row? {
+        guard let side = row.side else { return nil }
+        return slot.rows.first { other in
+            other.side != nil && other.side != side && other.setIndex == row.setIndex
+                && (other.type == .warmup) == (row.type == .warmup)
+        }
     }
 
     // MARK: - Recreating
