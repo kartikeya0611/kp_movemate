@@ -14,7 +14,7 @@ extension PhoneSync {
         // Numbers still being typed on the phone are saved first, so undoing a failed batch can't lose them.
         try context.save()
         let workout = try WorkoutSession.unfinished(in: context)
-        var batch = Batch(workout: workout, record: record, rest: rest.timer)
+        var batch = Batch(workout: workout, record: record, rest: latestRest(now: now))
         batch.record.notePhoneChanges(in: workout.map(SnapshotBuilder.info), now: now)
 
         let newRest: RestTimer?
@@ -27,7 +27,7 @@ extension PhoneSync {
             // Judged only now, so that a later command could first extend a rest.
             newRest = ChangeRules.running(batch.rest, at: now)
             batch.record.info = workout.map(SnapshotBuilder.info)
-            batch.record.rest = newRest
+            batch.record.rest = batch.rest
             batch.record.advanceRevision(now: now)
             // The save comes last of the steps that can fail.
             let encoded = try JSONEncoder().encode(batch.record)
@@ -42,7 +42,7 @@ extension PhoneSync {
         if newRest != ChangeRules.running(rest.timer, at: now) {
             rest.replace(with: newRest)
         }
-        return record.snapshot
+        return record.snapshot(now: now)
     }
 }
 
@@ -60,11 +60,15 @@ private struct Batch {
         switch command.action {
         case let .tick(setID, values, valuesChangedAt):
             guard let set = workout.sets.first(where: { $0.id == setID }) else { return }
-            try tick(set, in: workout, at: command.madeAt, values: values, valuesChangedAt: valuesChangedAt)
+            try tick(set, in: workout, at: command.madeAt, with: .init(values: values, changedAt: valuesChangedAt))
 
         case let .edit(setID, values):
             guard let set = workout.sets.first(where: { $0.id == setID }) else { return }
-            changeValues(of: set, to: values, changedAt: command.madeAt)
+            let recordedAt = record.changes[set.id]?.valuesChangedAt
+            if ChangeRules.valuesApply(changedAt: command.madeAt, over: recordedAt) {
+                set.values = values
+                record.changes[set.id, default: .init()].valuesChangedAt = command.madeAt
+            }
 
         case let .setRestEnd(setID, endsAt):
             if ChangeRules.restChangeApplies(to: rest, setID: setID, madeAt: command.madeAt) {
@@ -79,17 +83,18 @@ private struct Batch {
     }
 
     private mutating func tick(
-        _ set: WorkoutSet, in workout: Workout, at tickedAt: Date, values: SetValues, valuesChangedAt: Date?
+        _ set: WorkoutSet, in workout: Workout, at tickedAt: Date, with ticked: ChangeRules.DatedValues
     ) throws {
-        let oldValues = set.values
-        let oldChanges = record.changes[set.id]
-        changeValues(of: set, to: values, changedAt: valuesChangedAt)
-        guard WorkoutSession.canTick(set) else {
-            set.values = oldValues
-            record.changes[set.id] = oldChanges
+        let recorded = ChangeRules.DatedValues(
+            values: set.values, changedAt: record.changes[set.id]?.valuesChangedAt
+        )
+        let kind = set.exercise?.kind ?? .strength
+        guard let new = ChangeRules.values(afterTickWith: ticked, madeAt: tickedAt, over: recorded, kind: kind) else {
             PhoneSync.logger.notice("Dropped a Watch tick of a set with no reps or minutes")
             return
         }
+        set.values = new.values
+        record.changes[set.id, default: .init()].valuesChangedAt = new.changedAt
 
         let result = ChangeRules.tick(
             completedAt: set.completedAt, changedAt: record.changes[set.id]?.tickChangedAt, madeAt: tickedAt
@@ -105,14 +110,5 @@ private struct Batch {
             nextLabel: SetQueue.current(in: SnapshotBuilder.info(for: workout).exercises)?.nextLabel ?? "",
             owner: .watch, replacing: rest
         )
-    }
-
-    /// Takes the Watch's numbers, unless the set's were changed later than `changedAt`.
-    private mutating func changeValues(of set: WorkoutSet, to values: SetValues, changedAt: Date?) {
-        guard ChangeRules.valuesApply(changedAt: changedAt, over: record.changes[set.id]?.valuesChangedAt) else {
-            return
-        }
-        set.values = values
-        record.changes[set.id, default: .init()].valuesChangedAt = changedAt
     }
 }

@@ -24,6 +24,14 @@ public struct SetValues: Codable, Equatable, Sendable {
 
     /// No values at all (no history to copy from).
     public static let empty = SetValues()
+
+    /// Whether these are enough to tick a set: reps for strength (no weight = bodyweight), minutes for cardio.
+    public func canTick(as kind: ExerciseKind) -> Bool {
+        switch kind {
+        case .strength: reps != nil
+        case .cardio: durationMinutes != nil
+        }
+    }
 }
 
 extension WorkoutSet {

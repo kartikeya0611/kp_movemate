@@ -143,6 +143,43 @@ struct SnapshotOverlayTests {
         #expect(result.rest == nil)
     }
 
+    @Test(arguments: [(nil, "numbers only shown"), (9.0, "numbers turned on the Watch")])
+    func tickBringsBackRepsClearedOnThePhone(changedAt: Double?, reason: String) throws {
+        var base = snapshot()
+        base.workout?.exercises[0].rows[0].values = SetValues(weightKg: 72.5)
+        base.workout?.exercises[0].rows[0].valuesChangedAt = at(20)
+        let command = tick(try firstSetID(base), at: at(10), changedAt: changedAt.map(at))
+        let ticked = try #require(rows(base.overlaying([command], now: at(30))).first)
+        #expect(ticked.completedAt == at(10))
+        #expect(ticked.values == SetValues(weightKg: 70, reps: 8))
+        #expect(ticked.valuesChangedAt == at(10))
+    }
+
+    @Test func cardioTickNeedsMinutes() throws {
+        var base = snapshot()
+        base.workout?.exercises[0].kind = .cardio
+        base.workout?.exercises[0].rows[0].values = SetValues(speedKmh: 5)
+        let setID = try firstSetID(base)
+        let noMinutes = SetValues(reps: 8, speedKmh: 5)
+        let blank = command(.tick(setID: setID, values: noMinutes, valuesChangedAt: nil), at: at(5))
+        #expect(base.overlaying([blank], now: at(6)) == base)
+
+        let walk = SetValues(durationMinutes: 15, speedKmh: 5.5)
+        let full = command(.tick(setID: setID, values: walk, valuesChangedAt: nil), at: at(5))
+        let ticked = try #require(rows(base.overlaying([full], now: at(6))).first)
+        #expect(ticked.completedAt == at(5))
+        #expect(ticked.values == walk)
+    }
+
+    @Test func blankTickOnABlankRowChangesNothing() throws {
+        var base = snapshot(rest: phoneRest(UUID(), startedAt: t0))
+        base.workout?.exercises[0].rows[0].values = .empty
+        let blank = command(
+            .tick(setID: try firstSetID(base), values: SetValues(weightKg: 70), valuesChangedAt: at(5)), at: at(5)
+        )
+        #expect(base.overlaying([blank], now: at(6)) == base)
+    }
+
     @Test func alreadyAppliedCommandIsIgnored() throws {
         var base = snapshot()
         let command = tick(try firstSetID(base), at: at(5), changedAt: at(5))

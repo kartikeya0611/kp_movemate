@@ -16,6 +16,30 @@ public enum ChangeRules {
         return madeAt > recorded
     }
 
+    /// A row's numbers and when they last changed.
+    public struct DatedValues: Equatable, Sendable {
+        public let values: SetValues
+        public let changedAt: Date?
+
+        public init(values: SetValues, changedAt: Date?) {
+            self.values = values
+            self.changedAt = changedAt
+        }
+    }
+
+    /// The numbers a row holds after a tick made at `madeAt` that carried `ticked`, or nil when the tick must be
+    /// dropped because it leaves the row without reps (or minutes, for cardio).
+    /// Normally the newer numbers win. But when the row would be left blank, because its box was emptied on the
+    /// phone, the tick's own numbers are used, so that a set really done is never lost.
+    public static func values(
+        afterTickWith ticked: DatedValues, madeAt: Date, over recorded: DatedValues, kind: ExerciseKind
+    ) -> DatedValues? {
+        let winner = valuesApply(changedAt: ticked.changedAt, over: recorded.changedAt) ? ticked : recorded
+        if winner.values.canTick(as: kind) { return winner }
+        guard ticked.values.canTick(as: kind) else { return nil }
+        return DatedValues(values: ticked.values, changedAt: madeAt)
+    }
+
     /// What a tick does to a row.
     public struct TickResult: Equatable, Sendable {
         public let completedAt: Date?
@@ -81,16 +105,10 @@ extension WorkoutSnapshot {
     private mutating func apply(_ command: WatchCommand) {
         switch command.action {
         case let .tick(setID, values, valuesChangedAt):
-            updateRow(setID) { row in
-                if ChangeRules.valuesApply(changedAt: valuesChangedAt, over: row.valuesChangedAt) {
-                    row.values = values
-                    row.valuesChangedAt = valuesChangedAt
-                }
-            }
-            tick(setID, at: command.madeAt)
+            tick(setID, at: command.madeAt, with: .init(values: values, changedAt: valuesChangedAt))
 
         case let .edit(setID, values):
-            updateRow(setID) { row in
+            updateRow(setID) { row, _ in
                 if ChangeRules.valuesApply(changedAt: command.madeAt, over: row.valuesChangedAt) {
                     row.values = values
                     row.valuesChangedAt = command.madeAt
@@ -109,9 +127,15 @@ extension WorkoutSnapshot {
         }
     }
 
-    private mutating func tick(_ setID: UUID, at tickedAt: Date) {
+    private mutating func tick(_ setID: UUID, at tickedAt: Date, with ticked: ChangeRules.DatedValues) {
         var restSeconds: Int?
-        updateRow(setID) { row in
+        updateRow(setID) { row, kind in
+            let recorded = ChangeRules.DatedValues(values: row.values, changedAt: row.valuesChangedAt)
+            guard let new = ChangeRules.values(afterTickWith: ticked, madeAt: tickedAt, over: recorded, kind: kind)
+            else { return }
+            row.values = new.values
+            row.valuesChangedAt = new.changedAt
+
             let result = ChangeRules.tick(completedAt: row.completedAt, changedAt: row.tickChangedAt, madeAt: tickedAt)
             row.completedAt = result.completedAt
             row.tickChangedAt = result.tickChangedAt
@@ -127,12 +151,12 @@ extension WorkoutSnapshot {
         )
     }
 
-    /// Changes the row with this id, if the workout has one.
-    private mutating func updateRow(_ setID: UUID, _ change: (inout Row) -> Void) {
+    /// Changes the row with this id, if the workout has one. `change` also gets the exercise's kind.
+    private mutating func updateRow(_ setID: UUID, _ change: (inout Row, ExerciseKind) -> Void) {
         guard var exercises = workout?.exercises else { return }
         for slot in exercises.indices {
             guard let row = exercises[slot].rows.firstIndex(where: { $0.id == setID }) else { continue }
-            change(&exercises[slot].rows[row])
+            change(&exercises[slot].rows[row], exercises[slot].kind)
             workout?.exercises = exercises
             return
         }

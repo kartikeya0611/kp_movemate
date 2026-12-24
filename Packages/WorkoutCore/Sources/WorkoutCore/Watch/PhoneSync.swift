@@ -60,10 +60,19 @@ public final class PhoneSync {
     private func makeSnapshot(of info: WorkoutSnapshot.Info?, now: Date) throws -> WorkoutSnapshot {
         var updated = record
         updated.notePhoneChanges(in: info, now: now)
-        updated.rest = ChangeRules.running(rest.timer, at: now)
+        updated.rest = latestRest(now: now)
         updated.advanceRevision(now: now)
         store(updated, encoded: try JSONEncoder().encode(updated))
-        return updated.snapshot
+        return updated.snapshot(now: now)
+    }
+
+    /// The phone's rest, or the last one seen if that has run out since. The app clears a rest once it is over,
+    /// but a "+15" made on the Watch in time may still arrive and extend it.
+    /// A rest that is gone before its end was skipped, so that one is not brought back.
+    func latestRest(now: Date) -> RestTimer? {
+        if let timer = rest.timer { return timer }
+        guard let last = record.rest, last.isFinished(at: now) else { return nil }
+        return last
     }
 
     /// Keeps `record` for the next call and, as `encoded`, for the next launch.
@@ -96,7 +105,7 @@ extension PhoneSync {
 
         /// The active workout as last seen, without change times. Nil when there was none.
         var info: WorkoutSnapshot.Info?
-        /// The running rest as last sent.
+        /// The rest as last seen. It may be over by now; see `latestRest`.
         var rest: RestTimer?
         /// By set id.
         var changes: [UUID: SetChanges] = [:]
@@ -135,14 +144,15 @@ extension PhoneSync {
             revision = max(revision + 1, Int(now.timeIntervalSince1970 * 1000))
         }
 
-        /// The snapshot to send: the workout with each set's change times filled in.
-        var snapshot: WorkoutSnapshot {
+        /// The snapshot to send: the workout with each set's change times filled in, and the rest if still running.
+        func snapshot(now: Date) -> WorkoutSnapshot {
             var workout = info
             if let info {
                 workout?.exercises = info.exercises.map(addingChangeTimes)
             }
             return WorkoutSnapshot(
-                revision: revision, workout: workout, rest: rest, appliedCommandIDs: appliedCommandIDs
+                revision: revision, workout: workout, rest: ChangeRules.running(rest, at: now),
+                appliedCommandIDs: appliedCommandIDs
             )
         }
 

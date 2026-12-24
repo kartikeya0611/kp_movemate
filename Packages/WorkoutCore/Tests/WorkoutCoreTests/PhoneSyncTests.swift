@@ -169,14 +169,47 @@ struct PhoneSyncTests {
     func blankTickIsAcknowledgedAndDropped(changedAt: Double?, reason: String) throws {
         sets[0].reps = nil
         try ctx.save()
-        _ = try sync.storeChanged(now: at(1))
+        let base = try #require(try sync.storeChanged(now: at(1)))
 
         let blank = tick(0, at: at(5), reps: nil, changedAt: changedAt.map(at))
         let snapshot = try sync.receive([blank], now: at(6))
+        #expect(base.overlaying([blank], now: at(6)) == base)
         #expect(sets[0].completedAt == nil)
         #expect(sets[0].weightKg == 70)
         #expect(rest.timer == nil)
         #expect(snapshot.appliedCommandIDs == [blank.id])
+    }
+
+    @Test(arguments: [(nil, "numbers only shown"), (9.0, "numbers turned on the Watch")])
+    func tickBringsBackRepsClearedOnThePhone(changedAt: Double?, reason: String) throws {
+        sets[0].reps = nil
+        try ctx.save()
+        let cleared = try #require(try sync.storeChanged(now: at(20)))
+
+        let command = tick(0, at: at(10), changedAt: changedAt.map(at))
+        let shown = cleared.overlaying([command], now: at(30))
+        let answer = try sync.receive([command], now: at(30))
+        #expect(sets[0].completedAt == at(10))
+        #expect(sets[0].reps == 8)
+        #expect(sets[0].weightKg == 60)
+        #expect(try row(0, in: answer).valuesChangedAt == at(10))
+        #expect(answer.workout == shown.workout)
+        #expect(answer.rest == shown.rest)
+    }
+
+    @Test func cardioTickBringsBackMinutesClearedOnThePhone() throws {
+        sets[0].exercise?.primaryMuscles = ["cardio"]
+        sets[0].values = SetValues(speedKmh: 5)
+        try ctx.save()
+        let cleared = try #require(try sync.storeChanged(now: at(20)))
+
+        let walk = SetValues(durationMinutes: 15, speedKmh: 5.5, inclinePercent: 8)
+        let walked = command(.tick(setID: sets[0].id, values: walk, valuesChangedAt: nil), at: at(10))
+        let shown = cleared.overlaying([walked], now: at(30))
+        let answer = try sync.receive([walked], now: at(30))
+        #expect(sets[0].completedAt == at(10))
+        #expect(sets[0].values == walk)
+        #expect(answer.workout == shown.workout)
     }
 
     // MARK: - Phone changes against Watch changes
@@ -266,6 +299,58 @@ struct PhoneSyncTests {
         rest.timer = phoneRest(after: 0, startedAt: t0)
         let edit = command(.edit(setID: sets[1].id, values: SetValues(weightKg: 60, reps: 8)), at: at(80))
         let snapshot = try sync.receive([edit], now: at(90))
+        #expect(snapshot.rest == nil)
+        #expect(rest.replaceCount == 0)
+    }
+
+    /// The rest of set 1 (90 s from `t0`) ran out, the screen cleared it, and only then a "+15" made in time arrives.
+    @Test(arguments: [false, true])
+    func addedTimeArrivingAfterTheRestWasClearedStillCounts(phoneEditInBetween: Bool) throws {
+        rest.timer = phoneRest(after: 0, startedAt: t0)
+        _ = try sync.storeChanged(now: t0)
+        rest.timer = nil
+        _ = try sync.storeChanged(now: at(91))
+        if phoneEditInBetween {
+            sets[2].weightKg = 65
+            try ctx.save()
+            #expect(try sync.storeChanged(now: at(92))?.rest == nil)
+        }
+
+        let longer = command(.setRestEnd(setID: sets[0].id, endsAt: at(105)), at: at(80))
+        let snapshot = try sync.receive([longer], now: at(95))
+        #expect(rest.timer?.endsAt == at(105))
+        #expect(snapshot.rest == rest.timer)
+        #expect(rest.replaceCount == 1)
+    }
+
+    /// The tick and its "+15" can come in separate deliveries, both after the rest's first end.
+    @Test func addedTimeArrivingAfterALateTickStillCounts() throws {
+        _ = try sync.receive([tick(0, at: t0)], now: at(91))
+        #expect(rest.replaceCount == 0)
+        _ = try sync.receive([command(.setRestEnd(setID: sets[0].id, endsAt: at(105)), at: at(80))], now: at(95))
+        #expect(rest.timer?.endsAt == at(105))
+    }
+
+    @Test(arguments: [50.0, 95.0])
+    func restSkippedOnThePhoneStaysSkipped(arrivesAt: Double) throws {
+        rest.timer = phoneRest(after: 0, startedAt: t0)
+        _ = try sync.storeChanged(now: t0)
+        rest.timer = nil
+        _ = try sync.storeChanged(now: at(40))
+
+        let longer = command(.setRestEnd(setID: sets[0].id, endsAt: at(105)), at: at(30))
+        let snapshot = try sync.receive([longer], now: at(arrivesAt))
+        #expect(snapshot.rest == nil)
+        #expect(rest.timer == nil)
+        #expect(rest.replaceCount == 0)
+    }
+
+    @Test func clearedRestThatNothingExtendsIsNotReplaced() throws {
+        rest.timer = phoneRest(after: 0, startedAt: t0)
+        _ = try sync.storeChanged(now: t0)
+        rest.timer = nil
+        let tooShort = command(.setRestEnd(setID: sets[0].id, endsAt: at(93)), at: at(80))
+        let snapshot = try sync.receive([tooShort], now: at(95))
         #expect(snapshot.rest == nil)
         #expect(rest.replaceCount == 0)
     }
@@ -365,7 +450,7 @@ struct PhoneSyncTests {
         // A dropped tick would work the second time, once the set has reps: only its id tells it is a replay.
         sets[0].reps = nil
         try ctx.save()
-        let dropped = tick(0, at: at(5))
+        let dropped = tick(0, at: at(5), reps: nil)
         let before = try sync.receive([dropped], now: at(6))
         sets[0].reps = 10
         try ctx.save()
@@ -388,6 +473,7 @@ struct PhoneSyncTests {
         #expect(snapshot.workout?.exercises.first?.rows.allSatisfy { $0.tickChangedAt == nil } == true)
     }
 
+    /// The "save failed … Code=513" line this prints in the test log is expected.
     @Test func failedSaveRecordsNothing() throws {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

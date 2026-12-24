@@ -155,10 +155,7 @@ public enum WorkoutSession {
     /// True when the row holds enough to be logged: reps for strength (no weight = bodyweight),
     /// minutes for cardio. A blank ticked row would hide real history from prefill.
     nonisolated public static func canTick(_ set: WorkoutSet) -> Bool {
-        if set.exercise?.kind == .cardio {
-            return set.durationMinutes != nil
-        }
-        return set.reps != nil
+        set.values.canTick(as: set.exercise?.kind ?? .strength)
     }
 
     /// Marks `set` not done again and forgets its recorded rest.
