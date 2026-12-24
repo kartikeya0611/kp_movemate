@@ -64,7 +64,7 @@ Do these on the iPhone 13 (tick each box):
 
 ### Polish (after slice 2)
 
-- [ ] During a workout the phone doesn't auto-lock while the workout screen is open; after closing it, it auto-locks as usual.
+- [ ] During a workout the phone auto-locks as usual, even with the workout screen open (this saves battery).
 - [ ] ⋯ → Add Note on an exercise: the note shows under its name for today only; the plan day is unchanged.
 - [ ] Mark set 2 of a 3-set exercise as a drop set: labels read "1, D, 2", and after ticking set 1 the rest bar says "next: Drop set · …".
 - [ ] Finish one exercise (it folds), then use Move Up/Down on another: it always moves past the next unfinished exercise.
