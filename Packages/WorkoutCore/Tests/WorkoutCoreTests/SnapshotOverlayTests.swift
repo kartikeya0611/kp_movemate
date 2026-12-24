@@ -199,6 +199,40 @@ struct SnapshotOverlayTests {
         #expect(result.rest == newer)
     }
 
+    @Test(arguments: [(95.0, true), (110.0, false)])
+    func extendedRestIsJudgedByItsNewEnd(now: Double, isRunning: Bool) throws {
+        let base = snapshot()
+        let setID = try firstSetID(base)
+        let commands = [
+            tick(setID, at: t0),
+            command(.setRestEnd(setID: setID, endsAt: at(105)), at: at(80)),
+        ]
+        let result = base.overlaying(commands, now: at(now))
+        #expect(result.rest?.endsAt == (isRunning ? at(105) : nil))
+    }
+
+    @Test func tickThenSkipLeavesNoRest() throws {
+        let base = snapshot()
+        let setID = try firstSetID(base)
+        let commands = [tick(setID, at: at(5)), command(.skipRest(setID: setID), at: at(10))]
+        #expect(base.overlaying(commands, now: at(11)).rest == nil)
+    }
+
+    @Test func newerTickReplacesAnOlderRunningRest() throws {
+        let base = snapshot(rest: phoneRest(UUID(), startedAt: t0))
+        let setID = try firstSetID(base)
+        let result = base.overlaying([tick(setID, at: at(10))], now: at(20))
+        #expect(result.rest?.setID == setID)
+        #expect(result.rest?.endsAt == at(100))
+    }
+
+    @Test func newerTickWhoseRestIsOverAlsoEndsAnOlderLongerRest() throws {
+        let longer = RestTimer(setID: UUID(), startedAt: t0, seconds: 600, nextLabel: "Set 2 · A")
+        let base = snapshot(rest: longer)
+        let result = base.overlaying([tick(try firstSetID(base), at: at(10))], now: at(200))
+        #expect(result.rest == nil)
+    }
+
     @Test func unknownSetOrWorkoutChangesNothing() throws {
         let setID = UUID()
         let base = snapshot(rest: phoneRest(setID, startedAt: t0))
