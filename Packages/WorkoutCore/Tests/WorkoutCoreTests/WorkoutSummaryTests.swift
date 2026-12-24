@@ -102,13 +102,13 @@ struct WorkoutSummaryTests {
         #expect(WorkoutSummary.nextUpLabel(workout) == nil)
     }
 
-    @Test func nextUpLabelSkipsWarmups() throws {
+    @Test func nextUpLabelIncludesWarmups() throws {
         let workout = logWorkout(ctx, exercise: lat, startedAt: t0, sets: [
             (0, nil, .warmup, 20, 10),
             (0, nil, .normal, 70, 10),
         ])
         workout.sets.forEach { $0.completedAt = nil }
-        #expect(WorkoutSummary.nextUpLabel(workout) == "Set 1 · Lat Pulldown")
+        #expect(WorkoutSummary.nextUpLabel(workout) == "Warm-up · Lat Pulldown")
     }
 
     @Test func formatWeight() {

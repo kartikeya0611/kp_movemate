@@ -1,7 +1,7 @@
 import Foundation
 
 /// The numbers a set row can hold: weight and reps for strength, duration / speed / incline for cardio.
-public struct SetValues: Equatable, Sendable {
+public struct SetValues: Codable, Equatable, Sendable {
     public var weightKg: Double?
     public var reps: Int?
     public var durationMinutes: Double?
