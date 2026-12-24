@@ -1,0 +1,164 @@
+import Foundation
+import OSLog
+import SwiftData
+
+/// Whatever holds the phone's running rest (`RestController` in the app, a fake in tests).
+@MainActor
+public protocol RestHolding: AnyObject {
+    var timer: RestTimer? { get }
+    /// Swaps the running rest for another, or ends it with nil, along with its notification.
+    func replace(with timer: RestTimer?)
+}
+
+/// The phone's side of the Watch link, without the connection itself: turns the store into snapshots for the
+/// Watch and applies the commands that come back (in `PhoneSync+Apply.swift`).
+///
+/// It remembers when each set last changed, so an older Watch change never undoes a newer one from the phone.
+/// Phone changes are found by comparing the workout with how it was last time, so the views need no extra code.
+@MainActor
+public final class PhoneSync {
+    static let storageKey = "phoneSync"
+    static let logger = Logger(subsystem: "io.github.kartikeya0611.workout", category: "watch")
+
+    let context: ModelContext
+    let rest: any RestHolding
+    private let defaults: UserDefaults
+    private(set) var record: Record
+    /// True while `receive` runs. Its own changes call `storeChanged` back, and those are not phone edits.
+    var isReceiving = false
+
+    public init(context: ModelContext, rest: any RestHolding, defaults: UserDefaults) {
+        self.context = context
+        self.rest = rest
+        self.defaults = defaults
+        self.record = Self.loadRecord(from: defaults)
+    }
+
+    /// Call after every save and every rest change. Returns the snapshot to send,
+    /// or nil when nothing the Watch sees has changed.
+    public func storeChanged(now: Date) throws -> WorkoutSnapshot? {
+        guard !isReceiving else { return nil }
+        let info = try activeInfo()
+        // Compared as the Watch sees them now: it notices by itself that a rest has run out.
+        let isSameRest = ChangeRules.running(rest.timer, at: now) == ChangeRules.running(record.rest, at: now)
+        let wasSentBefore = record.revision > 0
+        if wasSentBefore, isSameRest, info == record.info { return nil }
+        return try makeSnapshot(of: info, now: now)
+    }
+
+    /// The workout and rest as they are now, whether or not they changed.
+    public func currentSnapshot(now: Date) throws -> WorkoutSnapshot {
+        try makeSnapshot(of: activeInfo(), now: now)
+    }
+
+    // MARK: - Helpers
+
+    private func activeInfo() throws -> WorkoutSnapshot.Info? {
+        try WorkoutSession.unfinished(in: context).map(SnapshotBuilder.info)
+    }
+
+    private func makeSnapshot(of info: WorkoutSnapshot.Info?, now: Date) throws -> WorkoutSnapshot {
+        var updated = record
+        updated.notePhoneChanges(in: info, now: now)
+        updated.rest = ChangeRules.running(rest.timer, at: now)
+        updated.advanceRevision(now: now)
+        store(updated, encoded: try JSONEncoder().encode(updated))
+        return updated.snapshot
+    }
+
+    /// Keeps `record` for the next call and, as `encoded`, for the next launch.
+    func store(_ record: Record, encoded: Data) {
+        self.record = record
+        defaults.set(encoded, forKey: Self.storageKey)
+    }
+
+    private static func loadRecord(from defaults: UserDefaults) -> Record {
+        guard let data = defaults.data(forKey: storageKey) else { return Record() }
+        do {
+            return try JSONDecoder().decode(Record.self, from: data)
+        } catch {
+            logger.error("Reading the Watch record failed: \(String(describing: error), privacy: .public)")
+            return Record()
+        }
+    }
+}
+
+extension PhoneSync {
+    /// When a set's numbers and its tick last changed, on either device. Nil if not since the workout started.
+    struct SetChanges: Codable {
+        var valuesChangedAt: Date?
+        var tickChangedAt: Date?
+    }
+
+    /// What the phone remembers between calls and launches.
+    struct Record: Codable {
+        static let maxCommandIDs = 200
+
+        /// The active workout as last seen, without change times. Nil when there was none.
+        var info: WorkoutSnapshot.Info?
+        /// The running rest as last sent.
+        var rest: RestTimer?
+        /// By set id.
+        var changes: [UUID: SetChanges] = [:]
+        /// 0 until the first snapshot.
+        var revision = 0
+        /// Oldest first.
+        var appliedCommandIDs: [UUID] = []
+
+        /// Compares the workout with how it was last seen and records `now` for every set that differs.
+        /// A different workout starts with no change times.
+        mutating func notePhoneChanges(in newInfo: WorkoutSnapshot.Info?, now: Date) {
+            if let newInfo, newInfo.id == info?.id {
+                let oldRows = Dictionary(uniqueKeysWithValues: (info?.rows ?? []).map { ($0.id, $0) })
+                for row in newInfo.rows {
+                    guard let oldRow = oldRows[row.id] else { continue }
+                    if row.values != oldRow.values {
+                        changes[row.id, default: SetChanges()].valuesChangedAt = now
+                    }
+                    if row.completedAt != oldRow.completedAt {
+                        changes[row.id, default: SetChanges()].tickChangedAt = now
+                    }
+                }
+            } else if newInfo != nil {
+                changes = [:]
+            }
+            info = newInfo
+        }
+
+        /// Remembers that a command was dealt with, so the Watch stops sending it.
+        mutating func addAppliedCommand(_ id: UUID) {
+            appliedCommandIDs = Array((appliedCommandIDs + [id]).suffix(Self.maxCommandIDs))
+        }
+
+        /// Based on the clock, so a reinstalled phone app still counts on from its old snapshots.
+        mutating func advanceRevision(now: Date) {
+            revision = max(revision + 1, Int(now.timeIntervalSince1970 * 1000))
+        }
+
+        /// The snapshot to send: the workout with each set's change times filled in.
+        var snapshot: WorkoutSnapshot {
+            var workout = info
+            if let info {
+                workout?.exercises = info.exercises.map(addingChangeTimes)
+            }
+            return WorkoutSnapshot(
+                revision: revision, workout: workout, rest: rest, appliedCommandIDs: appliedCommandIDs
+            )
+        }
+
+        private func addingChangeTimes(to slot: WorkoutSnapshot.Slot) -> WorkoutSnapshot.Slot {
+            var slot = slot
+            for index in slot.rows.indices {
+                let change = changes[slot.rows[index].id]
+                slot.rows[index].valuesChangedAt = change?.valuesChangedAt
+                slot.rows[index].tickChangedAt = change?.tickChangedAt
+            }
+            return slot
+        }
+    }
+}
+
+private extension WorkoutSnapshot.Info {
+    /// Every set row of every exercise.
+    var rows: [WorkoutSnapshot.Row] { exercises.flatMap(\.rows) }
+}

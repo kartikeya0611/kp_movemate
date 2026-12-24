@@ -199,6 +199,38 @@ struct WorkoutSessionTests {
         #expect(rows[1].actualRestSeconds == 90)
     }
 
+    /// A tick made on the Watch can arrive after later ones were saved.
+    @Test func tickArrivingLateRecordsTheRestOnBothSides() throws {
+        let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
+        let rows = try item("Lat Pulldown", in: workout).sortedSets
+        try tickFilled(rows[0], at: t0, in: ctx)
+        try tickFilled(rows[2], at: t0.addingTimeInterval(300), in: ctx)
+        try tickFilled(rows[1], at: t0.addingTimeInterval(100), in: ctx)
+        #expect(rows[0].actualRestSeconds == 100)
+        #expect(rows[1].actualRestSeconds == 200)
+        #expect(rows[2].actualRestSeconds == nil)
+    }
+
+    @Test func rightTickArrivingLateLeavesNoRestOnTheLeft() throws {
+        let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
+        let rows = try item("Single-Arm Cable Lat Pulldown", in: workout).sortedSets
+        try tickFilled(rows[0], at: t0, in: ctx)
+        try tickFilled(rows[2], at: t0.addingTimeInterval(120), in: ctx)
+        try tickFilled(rows[1], at: t0.addingTimeInterval(30), in: ctx)
+        #expect(rows[0].actualRestSeconds == nil)
+        #expect(rows[1].actualRestSeconds == 90)
+    }
+
+    @Test func movingATickEarlierCorrectsTheRests() throws {
+        let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
+        let rows = try item("Lat Pulldown", in: workout).sortedSets
+        try tickFilled(rows[0], at: t0.addingTimeInterval(100), in: ctx)
+        try tickFilled(rows[1], at: t0.addingTimeInterval(300), in: ctx)
+        try tickFilled(rows[1], at: t0.addingTimeInterval(40), in: ctx)
+        #expect(rows[0].actualRestSeconds == nil)
+        #expect(rows[1].actualRestSeconds == 60)
+    }
+
     @Test func canTickNeedsRepsForStrength() throws {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         let row = try #require(try item("Lat Pulldown", in: workout).sortedSets.first)

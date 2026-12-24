@@ -41,13 +41,7 @@ public enum SnapshotBuilder {
             rowOrder: set.rowOrder,
             type: set.setType,
             side: set.side,
-            values: SetValues(
-                weightKg: set.weightKg,
-                reps: set.reps,
-                durationMinutes: set.durationMinutes,
-                speedKmh: set.speedKmh,
-                inclinePercent: set.inclinePercent
-            ),
+            values: set.values,
             completedAt: set.completedAt,
             restAfterTick: RestRules.restSeconds(afterTicking: set)
         )

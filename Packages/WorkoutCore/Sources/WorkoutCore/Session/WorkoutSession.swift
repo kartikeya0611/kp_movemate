@@ -130,14 +130,26 @@ public enum WorkoutSession {
     /// Throws `.missingValues` (changing nothing) when `canTick(set)` is false.
     @discardableResult
     public static func tick(_ set: WorkoutSet, at date: Date, in context: ModelContext) throws -> Int? {
-        guard canTick(set) else { throw WorkoutSessionError.missingValues }
-        if let previous = previousTicked(before: date, for: set) {
-            let seconds = Int(date.timeIntervalSince(previous.completedAt ?? date).rounded())
-            previous.actualRestSeconds = seconds <= maxRecordedRestSeconds ? seconds : nil
-        }
-        set.completedAt = date
+        try markTicked(set, at: date)
         try context.save()
         return RestRules.restSeconds(afterTicking: set)
+    }
+
+    /// `tick` without the save, for changes that are saved together.
+    ///
+    /// A tick from the Watch can arrive late, between ticks already saved, or move an earlier tick back.
+    /// The sets on both sides then get their actual rest corrected too.
+    static func markTicked(_ set: WorkoutSet, at date: Date) throws {
+        guard canTick(set) else { throw WorkoutSessionError.missingValues }
+        let oldPrevious = set.completedAt.flatMap { previousTicked(before: $0, for: set) }
+        set.completedAt = date
+        if let oldPrevious {
+            recordRest(on: oldPrevious, until: nextTicked(after: oldPrevious))
+        }
+        if let previous = previousTicked(before: date, for: set) {
+            recordRest(on: previous, until: set)
+        }
+        recordRest(on: set, until: nextTicked(after: set))
     }
 
     /// True when the row holds enough to be logged: reps for strength (no weight = bodyweight),
@@ -197,16 +209,30 @@ public enum WorkoutSession {
     }
 
     /// The workout's set ticked most recently before `date`, other than `set`.
-    /// Nil when that set is the left partner of `set` (the L→R gap is not rest; the rest before the pair
-    /// was already recorded when the left row was ticked).
     private static func previousTicked(before date: Date, for set: WorkoutSet) -> WorkoutSet? {
         let candidates = (set.workout?.sets ?? []).filter { other in
             guard other !== set, let completedAt = other.completedAt else { return false }
             return completedAt <= date
         }
-        let latest = candidates.max { ($0.completedAt ?? .distantPast) < ($1.completedAt ?? .distantPast) }
-        guard let latest else { return nil }
-        return isLeftPartner(latest, of: set) ? nil : latest
+        return candidates.max { ($0.completedAt ?? .distantPast) < ($1.completedAt ?? .distantPast) }
+    }
+
+    /// The workout's first set ticked after `set` was, if any.
+    private static func nextTicked(after set: WorkoutSet) -> WorkoutSet? {
+        guard let date = set.completedAt else { return nil }
+        let candidates = (set.workout?.sets ?? []).filter { ($0.completedAt ?? .distantPast) > date }
+        return candidates.min { ($0.completedAt ?? .distantFuture) < ($1.completedAt ?? .distantFuture) }
+    }
+
+    /// Records the time from ticking `set` to ticking `next` as the rest after `set`. Records none when there is
+    /// no next set, when the gap is too long, or between the left and right row of a pair (that gap is not rest).
+    private static func recordRest(on set: WorkoutSet, until next: WorkoutSet?) {
+        guard let next, let start = set.completedAt, let end = next.completedAt, !isLeftPartner(set, of: next) else {
+            set.actualRestSeconds = nil
+            return
+        }
+        let seconds = Int(end.timeIntervalSince(start).rounded())
+        set.actualRestSeconds = seconds <= maxRecordedRestSeconds ? seconds : nil
     }
 
     private static func isLeftPartner(_ other: WorkoutSet, of set: WorkoutSet) -> Bool {

@@ -25,3 +25,25 @@ public struct SetValues: Codable, Equatable, Sendable {
     /// No values at all (no history to copy from).
     public static let empty = SetValues()
 }
+
+extension WorkoutSet {
+    /// The row's numbers, all together.
+    var values: SetValues {
+        get {
+            SetValues(
+                weightKg: weightKg,
+                reps: reps,
+                durationMinutes: durationMinutes,
+                speedKmh: speedKmh,
+                inclinePercent: inclinePercent
+            )
+        }
+        set {
+            weightKg = newValue.weightKg
+            reps = newValue.reps
+            durationMinutes = newValue.durationMinutes
+            speedKmh = newValue.speedKmh
+            inclinePercent = newValue.inclinePercent
+        }
+    }
+}
