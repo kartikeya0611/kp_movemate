@@ -28,7 +28,7 @@ struct DayEditorView: View {
             .listRowBackground(Theme.surface)
 
             Section("Exercises") {
-                ForEach(exercises) { item in
+                ForEach(day.livingExercises) { item in
                     row(item)
                 }
                 .onMove(perform: move)
@@ -67,16 +67,11 @@ struct DayEditorView: View {
         }
     }
 
-    /// The day's exercises in order. Deleted ones are dropped before sorting, because sorting reads them.
-    private var exercises: [PlanExercise] {
-        day.exercises.filter(\.isAlive).sorted { $0.sortOrder < $1.sortOrder }
-    }
-
     // MARK: - Actions
 
     private func move(from source: IndexSet, to destination: Int) {
         guard day.isAlive else { return }
-        var items = exercises
+        var items = day.livingExercises
         items.move(fromOffsets: source, toOffset: destination)
         do {
             try PlanEditor.setExerciseOrder(items, in: modelContext)

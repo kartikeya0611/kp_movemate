@@ -23,6 +23,9 @@ struct PlanEditorSheet: View {
                         PendingImportBanner(message: "Muse file ready to import — close the editor to review it")
                     }
                 }
+                .navigationDestination(for: PlanDay.self) { day in
+                    DayEditorView(day: day)
+                }
                 .navigationDestination(for: PlanExercise.self) { item in
                     PlanExerciseEditorView(item: item)
                 }
@@ -35,10 +38,7 @@ struct PlanEditorSheet: View {
     @ViewBuilder private var content: some View {
         switch target {
         case .plan:
-            List {}
-                .scrollContentBackground(.hidden)
-                .background(Theme.background)
-                .navigationTitle("Edit Plan")
+            PlanDaysEditorView()
         case .day(let day):
             DayEditorView(day: day)
         }

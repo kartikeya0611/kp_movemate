@@ -15,7 +15,7 @@ struct DayDetailView: View {
     }
 
     private var content: some View {
-        let exercises = day.sortedExercises.filter(\.isAlive)
+        let exercises = day.livingExercises
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 DayDetailHeader(day: day)

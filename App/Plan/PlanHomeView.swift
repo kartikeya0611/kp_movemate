@@ -3,12 +3,12 @@ import SwiftData
 import SwiftUI
 import WorkoutCore
 
-/// Home: greeting, this week's strip, and a swipeable card per plan day.
+/// Home: greeting, this week's strip, and a swipeable card per plan day. A plan without days shows `EmptyPlanView` instead.
 struct PlanHomeView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
-    /// Unsorted; shown through `PlanImporter.inPlanOrder`, which a database sort can't match for names.
-    @Query private var days: [PlanDay]
+    /// Unsorted, and may still hold a day deleted a moment ago; the screen shows `days`.
+    @Query private var storedDays: [PlanDay]
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil })
     private var finished: [Workout]
     @Environment(\.scenePhase) private var scenePhase
@@ -18,27 +18,32 @@ struct PlanHomeView: View {
 
     var body: some View {
         @Bindable var appState = appState
+        let days = days
         NavigationStack(path: $appState.planPath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     PlanGreetingView()
-                    // Undoing an import deletes workouts; the query can still list them for one update.
-                    WeekStripView(planDayCount: days.count, workouts: finished.filter(\.isAlive), now: now)
-                    Text("Workouts")
-                        .font(.title2.bold())
-                    ScrollView(.horizontal) {
-                        LazyHStack(spacing: 12) {
-                            ForEach(PlanImporter.inPlanOrder(days.filter(\.isAlive))) { day in
-                                NavigationLink(value: day) {
-                                    PlanDayCard(day: day)
+                    if days.isEmpty {
+                        EmptyPlanView()
+                    } else {
+                        // Undoing an import deletes workouts; the query can still list them for one update.
+                        WeekStripView(planDayCount: days.count, workouts: finished.filter(\.isAlive), now: now)
+                        Text("Workouts")
+                            .font(.title2.bold())
+                        ScrollView(.horizontal) {
+                            LazyHStack(spacing: 12) {
+                                ForEach(days) { day in
+                                    NavigationLink(value: day) {
+                                        PlanDayCard(day: day)
+                                    }
+                                    .buttonStyle(.plain)
                                 }
-                                .buttonStyle(.plain)
                             }
+                            .scrollTargetLayout()
                         }
-                        .scrollTargetLayout()
+                        .scrollTargetBehavior(.viewAligned)
+                        .scrollIndicators(.hidden)
                     }
-                    .scrollTargetBehavior(.viewAligned)
-                    .scrollIndicators(.hidden)
                 }
                 .padding()
             }
@@ -54,6 +59,11 @@ struct PlanHomeView: View {
                 DayDetailView(day: day)
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Edit Plan", systemImage: "pencil") {
+                        appState.planEditor = .plan
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Import from Muse", systemImage: "square.and.arrow.down") {
                         appState.importRequest = ImportRequest()
@@ -65,6 +75,12 @@ struct PlanHomeView: View {
             }
             .blockedWorkoutStartDialog($blocked)
         }
+    }
+
+    /// The days in plan order, which a database sort can't match for names. Deleted ones are dropped first,
+    /// because sorting reads them.
+    private var days: [PlanDay] {
+        PlanImporter.inPlanOrder(storedDays.filter(\.isAlive))
     }
 
     private func startEmpty() {
