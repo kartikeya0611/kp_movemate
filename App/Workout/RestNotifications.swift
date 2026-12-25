@@ -1,28 +1,9 @@
 import Foundation
 import OSLog
 import UserNotifications
+import WorkoutCore
 
-/// The "rest is over" notification for when the phone is locked or the app is in the background.
-/// A small seam so `RestController` doesn't talk to the system directly.
-@MainActor
-protocol RestNotifying: AnyObject {
-    /// Asks for permission to show notifications (the system only ever prompts once).
-    func requestAuthorizationIfNeeded()
-    /// Replaces any pending rest notification with one that fires after `interval` seconds.
-    func schedule(after interval: TimeInterval, body: String)
-    /// Removes the pending rest notification.
-    func cancel()
-}
-
-/// Does nothing. Used by UI tests, which never touch the real notification center.
-@MainActor
-final class SilentRestNotifications: RestNotifying {
-    func requestAuthorizationIfNeeded() {}
-    func schedule(after interval: TimeInterval, body: String) {}
-    func cancel() {}
-}
-
-/// The real thing, built on `UNUserNotificationCenter`.
+/// The phone's "Rest over" notification, built on `UNUserNotificationCenter`.
 @MainActor
 final class SystemRestNotifications: RestNotifying {
     private static let identifier = "rest"

@@ -40,7 +40,9 @@ final class AppState {
 
     /// UI tests (`-uiTestInMemory`) get throwaway storage and no notifications, so they never touch the real ones.
     private static func makeRestController() -> RestController {
-        guard ProcessInfo.processInfo.arguments.contains("-uiTestInMemory") else { return RestController() }
+        guard ProcessInfo.processInfo.arguments.contains("-uiTestInMemory") else {
+            return RestController(notifications: SystemRestNotifications())
+        }
         let defaults = UserDefaults(suiteName: UUID().uuidString) ?? .standard
         return RestController(defaults: defaults, notifications: SilentRestNotifications())
     }

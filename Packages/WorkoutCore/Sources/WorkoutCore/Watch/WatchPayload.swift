@@ -1,9 +1,11 @@
 import Foundation
+import OSLog
 
 /// How the phone and the Watch wrap what they send each other: JSON under one key, in the kind of dictionary
 /// Watch Connectivity carries. Messages, replies, application context and user info all look the same.
 public enum WatchPayload {
     public static let key = "payload"
+    private static let logger = Logger(subsystem: "io.github.kartikeya0611.workout", category: "watch")
 
     public static func encode(_ snapshot: WorkoutSnapshot) throws -> [String: Any] {
         [key: try JSONEncoder().encode(snapshot)]
@@ -25,6 +27,11 @@ public enum WatchPayload {
 
     private static func decode<Value: Decodable>(_ type: Value.Type, from payload: [String: Any]) -> Value? {
         guard let data = payload[key] as? Data else { return nil }
-        return try? JSONDecoder().decode(type, from: data)
+        do {
+            return try JSONDecoder().decode(type, from: data)
+        } catch {
+            logger.error("Reading a phone–Watch payload failed: \(String(describing: error), privacy: .public)")
+            return nil
+        }
     }
 }

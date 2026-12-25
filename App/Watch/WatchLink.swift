@@ -23,6 +23,9 @@ final class WatchLink: NSObject {
     private let session = WCSession.default
     /// The send waiting for `sendDelay` to pass, if any.
     private var pendingSend: Task<Void, Never>?
+    /// The rest in the last live message or answer, unless that message failed. A failed send matters to the rest
+    /// only when it carried a different one: otherwise the Watch already has it.
+    private var restToldToWatch: RestTimer?
 
     init(container: ModelContainer, rest: RestController) {
         context = container.mainContext
@@ -71,8 +74,10 @@ final class WatchLink: NSObject {
             do {
                 try await Task.sleep(for: Self.sendDelay)
             } catch {
-                return // a newer snapshot replaced this one
+                return // cancelled while waiting: a newer snapshot replaced this one
             }
+            // The wait may have ended just before the cancel, which then comes too late to stop it.
+            guard !Task.isCancelled else { return }
             send(snapshot)
         }
     }
@@ -93,24 +98,66 @@ final class WatchLink: NSObject {
 
     /// Sends `snapshot`, the newest one, in place of any still waiting. The application context reaches the Watch
     /// app whenever it next runs; the live message shows the change at once if it is running now.
-    /// Pass `live: false` when the Watch gets the snapshot as an answer anyway.
-    private func send(_ snapshot: WorkoutSnapshot, live: Bool = true) {
+    ///
+    /// Snapshots can't overtake each other: each is made and sent in one go on the main actor, except the waiting
+    /// one, and that is cancelled here and in `reply`.
+    private func send(_ snapshot: WorkoutSnapshot) {
+        cancelPendingSend()
+        let payload = encode(snapshot)
+        sendLive(payload, rest: snapshot.rest)
+        updateApplicationContext(payload)
+    }
+
+    private func cancelPendingSend() {
         pendingSend?.cancel()
         pendingSend = nil
-        // Not sent now? Then it is once the session is active or the Watch app installed (see the delegate methods).
-        guard session.activationState == .activated, session.isWatchAppInstalled else { return }
+    }
+
+    /// Nil, and logged, if it fails.
+    private func encode(_ snapshot: WorkoutSnapshot) -> [String: Any]? {
         do {
-            let payload = try WatchPayload.encode(snapshot)
-            if live, session.isReachable {
-                // `@Sendable` because the connection calls this on a background thread.
-                session.sendMessage(payload, replyHandler: nil) { @Sendable error in
-                    Logger.workout.error("Messaging the Watch failed: \(String(describing: error), privacy: .public)")
-                }
-            }
+            return try WatchPayload.encode(snapshot)
+        } catch {
+            Logger.workout.error("Preparing data for the Watch failed: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// Whether anything can be sent. If not, the newest snapshot goes out once the session is active or
+    /// the Watch app installed (see the delegate methods).
+    private var canSend: Bool {
+        session.activationState == .activated && session.isWatchAppInstalled
+    }
+
+    private func updateApplicationContext(_ payload: [String: Any]?) {
+        guard let payload, canSend else { return }
+        do {
             try session.updateApplicationContext(payload)
         } catch {
             Logger.workout.error("Sending to the Watch failed: \(String(describing: error), privacy: .public)")
         }
+    }
+
+    /// Messages the Watch app if it is running. `rest` is the one in `payload`: if it is new to the Watch and
+    /// doesn't get there, `RestController` is told.
+    private func sendLive(_ payload: [String: Any]?, rest sentRest: RestTimer?) {
+        let isNewRest = sentRest != restToldToWatch
+        guard let payload, canSend, session.isReachable else {
+            if isNewRest, let sentRest { rest.watchMissed(sentRest) }
+            return
+        }
+        restToldToWatch = sentRest
+        // `@Sendable` because the connection calls this on a background thread.
+        session.sendMessage(payload, replyHandler: nil) { @Sendable [weak self] error in
+            Logger.workout.error("Messaging the Watch failed: \(String(describing: error), privacy: .public)")
+            guard isNewRest else { return }
+            Task { @MainActor in self?.liveSendFailed(rest: sentRest) }
+        }
+    }
+
+    private func liveSendFailed(rest sentRest: RestTimer?) {
+        if restToldToWatch == sentRest { restToldToWatch = nil }
+        if let sentRest { rest.watchMissed(sentRest) }
     }
 
     // MARK: - Receiving
@@ -136,14 +183,13 @@ final class WatchLink: NSObject {
     /// the Watch ignores, when there is nothing to confirm.
     private func reply(to commands: [WatchCommand]) -> [String: Any] {
         guard let snapshot = apply(commands) else { return [:] }
+        cancelPendingSend()
+        let payload = encode(snapshot)
         // Also left as the application context, in case the answer gets lost.
-        send(snapshot, live: false)
-        do {
-            return try WatchPayload.encode(snapshot)
-        } catch {
-            Logger.workout.error("Answering the Watch failed: \(String(describing: error), privacy: .public)")
-            return [:]
-        }
+        updateApplicationContext(payload)
+        guard let payload else { return [:] }
+        restToldToWatch = snapshot.rest
+        return payload
     }
 
     private func reachabilityChanged() {
@@ -164,8 +210,8 @@ extension WatchLink: WCSessionDelegate {
         }
         guard activationState == .activated else { return }
         Task { @MainActor in
-            sendCurrentSnapshot()
             if isReachable { rest.watchBecameReachable() }
+            sendCurrentSnapshot()
         }
     }
 

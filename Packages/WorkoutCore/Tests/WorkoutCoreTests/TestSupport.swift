@@ -86,7 +86,10 @@ final class InMemoryDefaults: UserDefaults, @unchecked Sendable {
     private var values: [String: Any] = [:]
 
     override func data(forKey defaultName: String) -> Data? { values[defaultName] as? Data }
+    override func bool(forKey defaultName: String) -> Bool { values[defaultName] as? Bool ?? false }
     override func set(_ value: Any?, forKey defaultName: String) { values[defaultName] = value }
+    override func set(_ value: Bool, forKey defaultName: String) { values[defaultName] = value }
+    override func removeObject(forKey defaultName: String) { values[defaultName] = nil }
 }
 
 /// Remembers which "Rest over" alerts the Watch asked for.
