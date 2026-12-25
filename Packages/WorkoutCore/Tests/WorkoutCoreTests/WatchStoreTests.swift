@@ -528,6 +528,33 @@ final class WatchStoreTests {
         #expect(store.isOffline(at: at(31)))
     }
 
+    // MARK: - When to redraw and send
+
+    @Test func nextChangeIsTheEndOfTheRest() {
+        #expect(store.nextChange(after: t0) == nil)
+        store.receive(snapshot(rest: phoneRest), now: t0)
+        #expect(store.nextChange(after: at(1)) == at(90))
+        #expect(store.nextChange(after: at(90)) == nil)
+    }
+
+    @Test func nextChangeIsWhenAnUnconfirmedCommandTurnsOffline() {
+        store.receive(snapshot(), now: t0)
+        store.tickCurrentSet(now: at(10))
+        #expect(store.nextChange(after: at(10)) == at(15))
+        // The rest started by the tick is all that is left to wait for.
+        #expect(store.nextChange(after: at(15)) == at(100))
+    }
+
+    @Test func lastEditTimeFollowsTheLatestEditUntilItIsSent() {
+        store.receive(snapshot(), now: t0)
+        #expect(store.lastUnsentEditAt == nil)
+        store.turn(.weight, steps: 1, now: at(1))
+        store.turn(.reps, steps: 1, now: at(2))
+        #expect(store.lastUnsentEditAt == at(2))
+        store.flushEdits(now: at(3))
+        #expect(store.lastUnsentEditAt == nil)
+    }
+
     @Test func unsentCommandsAreSentAgainWhenThePhoneIsBack() {
         store.resend()
         #expect(sender.batches.isEmpty)

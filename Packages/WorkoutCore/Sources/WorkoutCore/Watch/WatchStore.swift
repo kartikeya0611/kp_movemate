@@ -40,6 +40,8 @@ public final class WatchStore {
     private var isPhoneReachable: Bool
     /// When a set was last ticked here since the app opened.
     @ObservationIgnored private var lastTickAt: Date?
+    /// How long the phone may take to confirm a command before the Watch counts as offline.
+    private static let confirmationLimit: TimeInterval = 5
 
     /// Opens the state saved in `fileURL`, if any. Nothing is sent until `resend` or the next action.
     public init(fileURL: URL, sender: any CommandSending, alerts: any RestAlerting) {
@@ -73,8 +75,20 @@ public final class WatchStore {
 
     /// Whether to show "phone not connected": it can't be reached, or has left a command unconfirmed for over 5 s.
     public func isOffline(at date: Date) -> Bool {
-        !isPhoneReachable || state.queue.contains { date.timeIntervalSince($0.madeAt) > 5 }
+        !isPhoneReachable || state.queue.contains { date.timeIntervalSince($0.madeAt) > Self.confirmationLimit }
     }
+
+    /// The next time after `date` when `screen` or `isOffline` changes by itself, or nil if neither will:
+    /// the rest ends, or a command has waited too long for the phone. Redraw just after it.
+    public func nextChange(after date: Date) -> Date? {
+        let restEnd = shown(at: date)?.rest?.endsAt
+        let offlineAt = state.queue.map(\.madeAt).min()?.addingTimeInterval(Self.confirmationLimit)
+        return [restEnd, offlineAt].compactMap(\.self).filter { $0 > date }.min()
+    }
+
+    /// When a number or the rest was last changed without being sent yet, or nil if everything was sent.
+    /// Call `flushEdits` about 1 s after this.
+    public var lastUnsentEditAt: Date? { state.drafts.last?.madeAt }
 
     /// The phone's last snapshot with the Watch's own changes on top.
     func shown(at date: Date) -> WorkoutSnapshot? {

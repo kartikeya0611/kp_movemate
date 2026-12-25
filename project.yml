@@ -110,6 +110,8 @@ targets:
       Release: Signing.xcconfig
     sources:
       - path: Watch
+    dependencies:
+      - package: WorkoutCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.kartikeya0611.workout.watchkitapp
