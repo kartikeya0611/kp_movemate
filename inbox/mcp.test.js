@@ -610,3 +610,169 @@ test("only 20 plans are kept, and a waiting one is never dropped", async () => {
   assert.ok(!kept.includes("done10"));
   assert.ok(kept.includes("done11"));
 });
+
+// ---- get_workouts for one exercise ----
+
+const set = (name, setIndex = 1) => ({ exercise: name, setIndex, weightKg: 10, reps: 12 });
+const note = (name) => ({ exercise: name, text: `Made-up note on ${name}` });
+
+// A made-up workout on the given day with these sets (and whatever else).
+function holding(number, sets, extra = {}) {
+  const workout = onDay(number);
+  return { ...workout, json: JSON.stringify({ ...JSON.parse(workout.json), sets, ...extra }) };
+}
+
+const daysOf = (workouts) => workouts.map((w) => Number(w.date.slice(-2)));
+
+test("get_workouts with an exercise: only its workouts, sets and notes", async () => {
+  const env = makeEnv();
+  const extra = { planDay: "Pull", durationMin: 50, source: "app", notes: "Made-up session note" };
+  await upload(env, {
+    workouts: [
+      holding(1, [set("Bicep Curl", 1), set("Lat Pulldown"), set("Bicep Curl", 2)], {
+        ...extra,
+        exerciseNotes: [note("Lat Pulldown"), note("Bicep Curl")],
+      }),
+      holding(2, [set("Lat Pulldown")]),
+      holding(3, [set("Bicep Curl")], { exerciseNotes: [note("Lat Pulldown")] }),
+      holding(4, [], { exerciseNotes: [note("Bicep Curl")] }), // a note alone is not enough
+    ],
+  });
+
+  const reply = await read(env, "get_workouts", { exercise: "Bicep Curl" });
+  assert.deepEqual(Object.keys(reply), ["lastSyncedAt", "version", "workouts", "hasOlder"]);
+  assert.deepEqual(reply.workouts, [
+    { date: "2026-01-03", title: "Made-up 3", sets: [set("Bicep Curl")] },
+    {
+      date: "2026-01-01",
+      title: "Made-up 1",
+      sets: [set("Bicep Curl", 1), set("Bicep Curl", 2)],
+      ...extra,
+      exerciseNotes: [note("Bicep Curl")],
+    },
+  ]);
+});
+
+test("get_workouts with an exercise: capitals and outer spaces don't matter, in any language", async () => {
+  const env = makeEnv();
+  await upload(env, {
+    workouts: [
+      holding(1, [set("  ÉLÉVATION Latérale ")], { exerciseNotes: [note("Élévation LATÉRALE")] }),
+      holding(2, [set("élévation latérale"), set("Élévation")]),
+      holding(3, [set("\tBicep CURL\n")]),
+    ],
+  });
+
+  const raises = await read(env, "get_workouts", { exercise: " Élévation latérale  " });
+  assert.deepEqual(daysOf(raises.workouts), [2, 1]);
+  assert.deepEqual(raises.workouts[0].sets, [set("élévation latérale")]);
+  // Names are passed on as the user typed them.
+  assert.deepEqual(raises.workouts[1].sets, [set("  ÉLÉVATION Latérale ")]);
+  assert.deepEqual(raises.workouts[1].exerciseNotes, [note("Élévation LATÉRALE")]);
+
+  assert.deepEqual(daysOf((await read(env, "get_workouts", { exercise: "bicep curl" })).workouts), [3]);
+});
+
+test("get_workouts with an exercise: limit, hasOlder, from and to count matching workouts only", async () => {
+  const env = makeEnv();
+  // Curls on the odd days of 1 to 25 January, something else in between.
+  const all = Array.from({ length: 25 }, (_, i) => holding(i + 1, [set(i % 2 ? "Lat Pulldown" : "Bicep Curl")]));
+  await upload(env, { workouts: all });
+  const curls = async (args) => {
+    const { workouts, hasOlder } = await read(env, "get_workouts", { exercise: "Bicep Curl", ...args });
+    return { days: daysOf(workouts), hasOlder };
+  };
+
+  assert.deepEqual(await curls({}), { days: [25, 23, 21, 19, 17, 15, 13, 11, 9, 7], hasOlder: true });
+  assert.deepEqual(await curls({ limit: 2 }), { days: [25, 23], hasOlder: true });
+  assert.equal((await curls({ limit: 13 })).hasOlder, false);
+  assert.deepEqual(await curls({ from: "2026-01-04", to: "2026-01-09" }), { days: [9, 7, 5], hasOlder: false });
+  assert.deepEqual(await curls({ to: "2026-01-06", limit: 2 }), { days: [5, 3], hasOlder: true });
+  assert.deepEqual(await curls({ from: "2026-01-02", limit: 12 }), {
+    days: [25, 23, 21, 19, 17, 15, 13, 11, 9, 7, 5, 3],
+    hasOlder: false,
+  });
+});
+
+test("get_workouts with an exercise nobody did gives an empty list", async () => {
+  const empty = { lastSyncedAt: null, version: 1, workouts: [], hasOlder: false };
+  assert.deepEqual(await read(makeEnv(), "get_workouts", { exercise: "Bicep Curl" }), empty);
+  const env = makeEnv();
+  await upload(env, { workouts: [holding(1, [set("Lat Pulldown")])] });
+  for (const exercise of ["Bicep Curl", "Lat", `"Lat Pulldown"`, "%"]) {
+    assert.deepEqual(await read(env, "get_workouts", { exercise }), empty, exercise);
+  }
+});
+
+test("get_workouts: a bad exercise names the field", async () => {
+  const env = makeEnv();
+  for (const exercise of ["", "   ", "n".repeat(101), 7, true, ["Bicep Curl"], {}]) {
+    const reply = await tool(env, "get_workouts", { exercise });
+    assert.equal(reply.isError, true, JSON.stringify(exercise));
+    assert.ok(reply.value.error.startsWith("exercise:"), reply.value.error);
+  }
+  await read(env, "get_workouts", { exercise: ` ${"🇮🇳".repeat(100)} ` });
+});
+
+test("get_workouts with an exercise: stored rows of the wrong shape break nothing", async () => {
+  const env = makeEnv();
+  const stored = (number, json) => ({ ...onDay(number), json });
+  const curl = set("Bicep Curl");
+  await upload(env, {
+    workouts: [
+      stored(1, "{broken"),
+      stored(2, "null"),
+      stored(3, `"Bicep Curl"`),
+      stored(4, `{"date":"2026-01-04"}`),
+      stored(5, `{"date":"2026-01-05","sets":"Bicep Curl"}`),
+      stored(6, `{"date":"2026-01-06","sets":7}`),
+      stored(7, JSON.stringify({ date: "2026-01-07", sets: { first: curl } })),
+      stored(8, JSON.stringify({ date: "2026-01-08", sets: [null, 1, "Bicep Curl", [curl], {}, set(5)] })),
+      stored(9, JSON.stringify({
+        date: "2026-01-09",
+        sets: [null, "{broken", set(5), curl],
+        exerciseNotes: "not a list",
+      })),
+      stored(10, JSON.stringify({ date: "2026-01-10", sets: [curl], exerciseNotes: [null, 3, {}] })),
+    ],
+  });
+
+  const { workouts, hasOlder } = await read(env, "get_workouts", { exercise: "Bicep Curl" });
+  assert.deepEqual(workouts, [
+    { date: "2026-01-10", sets: [curl] },
+    { date: "2026-01-09", sets: [curl] },
+  ]);
+  assert.equal(hasOlder, false);
+});
+
+test("get_workouts with an exercise: other workouts are not read into the Worker", async () => {
+  const env = makeEnv();
+  await upload(env, {
+    workouts: [holding(1, [set("Bicep Curl")]), holding(2, [set("Lat Pulldown")])],
+  });
+  // Note down everything the database hands back.
+  const handedBack = [];
+  const prepare = env.DB.prepare;
+  const watched = (statement) => ({
+    ...statement,
+    bind: (...values) => watched(statement.bind(...values)),
+    all: async () => {
+      const reply = await statement.all();
+      handedBack.push(...reply.results);
+      return reply;
+    },
+  });
+  env.DB.prepare = (sql) => watched(prepare(sql));
+
+  await read(env, "get_workouts", { exercise: "Bicep Curl" });
+  const text = JSON.stringify(handedBack);
+  assert.match(text, /Made-up 1/);
+  assert.doesNotMatch(text, /Made-up 2/);
+});
+
+test("tools/list offers exercise for progress on one exercise", async () => {
+  const [getWorkouts] = (await mcp(makeEnv(), rpc("tools/list"))).body.result.tools;
+  assert.equal(getWorkouts.inputSchema.properties.exercise.type, "string");
+  assert.match(getWorkouts.description, /progress on one exercise/);
+  assert.match(getWorkouts.description, /get_plan/);
+});

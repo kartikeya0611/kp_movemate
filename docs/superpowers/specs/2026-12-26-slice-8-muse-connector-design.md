@@ -102,7 +102,7 @@ When nothing is missing, step 1 is the whole sync and sets `last_synced_at`. Oth
 
 | Tool | Does |
 |---|---|
-| `get_workouts` | Finished workouts, newest first. Optional `limit` (default 10, at most 50), `from` and `to` dates. Says whether there are older ones |
+| `get_workouts` | Finished workouts, newest first. Optional `limit` (default 10, at most 50), `from` and `to` dates, and `exercise` (only the workouts with it, showing only its sets and notes, for progress on one exercise). Says whether there are older ones |
 | `get_plan` | The current plan in the plan format, including the whole exercise library, and what happened to the last plans Muse sent |
 | `get_body_measurements` | Body weight and waist entries, newest first |
 | `send_plan` | Drops off a plan. Returns a receipt |

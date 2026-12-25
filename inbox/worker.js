@@ -68,6 +68,11 @@ const NEEDED_DOCUMENTS = `
   LEFT JOIN documents d ON d.name = c.key
   WHERE d.fingerprint IS NULL OR d.fingerprint <> c.value`;
 
+// Each entry of every workout's "sets", as rows "s", and the exercise it names (if any).
+// CASE keeps stored text that isn't JSON, and entries that aren't objects, from breaking the query.
+const EACH_SET = "json_each(CASE WHEN json_valid(workouts.json) THEN workouts.json ELSE '{}' END, '$.sets') s";
+const SET_EXERCISE = "CASE WHEN s.type = 'object' THEN s.value->>'exercise' END";
+
 export default {
   async fetch(request, env) {
     const { pathname, origin } = new URL(request.url);
@@ -294,11 +299,16 @@ const TOOLS = {
       "The user's finished workouts, newest first, set by set. Weights are in kg; weightKg null means " +
       "bodyweight. Left and right rows with the same setIndex are one set. An exercise note may be the " +
       "plan's instruction rather than something the user wrote; the sets show what was really done. " +
-      "hasOlder says whether older workouts also match.",
+      "hasOlder says whether older workouts also match. For progress on one exercise, pass exercise " +
+      "with its name as in get_plan.",
     properties: {
       limit: { type: "integer", minimum: 1, maximum: 50, description: "How many workouts. Default 10." },
       from: { type: "string", description: "First date to include, yyyy-MM-dd." },
       to: { type: "string", description: "Last date to include, yyyy-MM-dd." },
+      exercise: {
+        type: "string",
+        description: "Only workouts with this exercise, showing only its sets and notes.",
+      },
     },
   },
   get_plan: {
@@ -407,23 +417,52 @@ async function callTool(id, params, done, { env, seen }) {
   }
 }
 
-async function getWorkouts({ limit, from, to }, env) {
+async function getWorkouts({ limit, from, to, exercise }, env) {
   const count = integer(limit ?? 10, "limit", 1, 50);
   const first = from == null ? "" : date(from, "from");
   const last = to == null ? "9999-99-99" : date(to, "to");
+  const wanted = exercise == null ? null : nameKey(cleanName(exercise, "exercise"));
+  const values = [first, last];
+  let hasExercise = "";
+  if (wanted !== null) {
+    hasExercise = `AND json_type(json, '$.sets') = 'array'
+      AND EXISTS (SELECT 1 FROM ${EACH_SET}
+                  WHERE ${SET_EXERCISE} IN (SELECT value FROM json_each(?)))`;
+    values.push(JSON.stringify(await spellingsOf(wanted, env)));
+  }
   // One more than asked for shows whether there are older ones. Rows that aren't JSON are left out.
   const { results } = await env.DB.prepare(
     `SELECT json FROM workouts
-     WHERE CASE WHEN json_valid(json) THEN ifnull(json->>'date', '') BETWEEN ? AND ? END
+     WHERE CASE WHEN json_valid(json) THEN ifnull(json->>'date', '') BETWEEN ? AND ? ${hasExercise} END
      ORDER BY started_at DESC LIMIT ?`)
-    .bind(first, last, count + 1)
+    .bind(...values, count + 1)
     .all();
+  const workouts = results.slice(0, count).map((row) => JSON.parse(row.json));
   return {
     lastSyncedAt: await lastSyncedAt(env),
     version: 1,
-    workouts: results.slice(0, count).map((row) => JSON.parse(row.json)),
+    workouts: wanted === null ? workouts : workouts.map((workout) => onlyExercise(workout, wanted)),
     hasOlder: results.length > count,
   };
+}
+
+// The stored ways of writing an exercise's name. SQLite's lower() and trim() only know English
+// letters and plain spaces, so the names are compared here, as everywhere else.
+async function spellingsOf(wanted, env) {
+  const { results } = await env.DB.prepare(
+    `SELECT DISTINCT ${SET_EXERCISE} AS name FROM workouts, ${EACH_SET}`).all();
+  return results.map((row) => row.name).filter((name) => isName(name, wanted));
+}
+
+// The workout with only that exercise's sets and notes.
+function onlyExercise(workout, wanted) {
+  const isWanted = (item) => isName(item?.exercise, wanted);
+  workout.sets = workout.sets.filter(isWanted);
+  const notes = Array.isArray(workout.exerciseNotes) ? workout.exerciseNotes.filter(isWanted) : [];
+  // As the app does, leave the list out when it is empty.
+  if (notes.length > 0) workout.exerciseNotes = notes;
+  else delete workout.exerciseNotes;
+  return workout;
 }
 
 async function getPlan(_args, env) {
@@ -662,6 +701,11 @@ function isLongerThan(text, max) {
 // How names are compared, the same as in the app.
 function nameKey(name) {
   return name.trim().toLowerCase();
+}
+
+// Whether a stored value is a name that matches the key.
+function isName(value, key) {
+  return typeof value === "string" && nameKey(value) === key;
 }
 
 // ---- Shared ----
