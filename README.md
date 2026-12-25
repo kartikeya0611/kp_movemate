@@ -144,7 +144,7 @@ iOS lets you swipe it away; the app puts it back the next time you open it. The 
 ### Manual test — slice 7, Lock Screen timer
 
 - [ ] Installing over the existing app keeps the plan and history.
-- [ ] Tick a set and lock the phone: the card shows the countdown and the right next set.
+- [x] Tick a set and lock the phone: the card shows the countdown and the right next set.
 - [ ] Tap Skip on the locked phone: it changes to "Next" at once, the app doesn't open, and no "Rest over" comes later.
       Note whether Face ID has to unlock the phone first.
 - [ ] Let a rest run out with the phone locked: 0:00 with the next set, and exactly one "Rest over" that you hear or feel.
