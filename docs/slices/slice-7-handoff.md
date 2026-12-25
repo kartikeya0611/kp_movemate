@@ -25,17 +25,17 @@ Merged to `main`: `19f0bad`.
 
 ### Checked
 
-- 565 unit tests pass. All 16 UI tests passed on the iPhone 17e simulator at `5d0d746`.
-- **iPhone 13 (by the user):** installed over the existing app, and the user reports it works. They gave no detail for each check, so most README boxes are still open.
+- 567 unit tests pass (565 at the merge, 2 more with the rest-end fix below). All 16 UI tests passed on the iPhone 17e simulator at `5d0d746`.
+- **iPhone 13 (by the user):** installed over the existing app, and the user reports it works. Skip works on the locked phone and on the
+  Watch, and "Rest over" arrives. Not tried with Apple's Workout app running.
 - **Before the build,** with a throwaway version: the countdown ran on the locked iPhone and on the Watch. At zero both stayed on 0:00.
 
 ### Not checked
 
 All are in README, "Manual test — slice 7, Lock Screen timer". The ones that matter most:
 
-- **Skip on the locked phone.** Apple's pages disagree on whether it works without Face ID.
-- **On the Watch during a rest:** what the final version shows, whether Skip works there, how fast changes arrive, and whether the card keeps
-  taking the screen from Apple's Workout app. If Skip doesn't work there, the design says to remove it from the Watch layout.
+- **On the Watch during a rest:** what the final version shows, how fast changes arrive, and whether the card keeps
+  taking the screen from Apple's Workout app.
 - Exactly one "Rest over" with the Watch on, with it off, and with Apple's Workout app running.
 - Swiping the card away, force-quit and reopen, Live Activities off, airplane mode, VoiceOver.
 - A tap on the card while a dialog is open ("still in progress", "Delete this workout?"). The code can't see those dialogs, and what iOS
@@ -43,8 +43,6 @@ All are in README, "Manual test — slice 7, Lock Screen timer". The ones that m
 
 ### Known limits, for the backlog
 
-- If a rest ends while the app is open but the workout screen is closed, the card stays on 0:00 until the next tick or the next time the app
-  is opened. Fix: refresh the card once at the end of the rest while the app is running.
 - If a rest ends with the phone locked, the card stays on 0:00 (iOS pauses the app).
 - iOS stops updating the card after 8 hours. If Live Activities are then turned off and another workout is started, the old card can stay.
 - The part that talks to iOS (`ActivityCardPresenter`) has no unit tests. The logic that drives it does.
@@ -61,6 +59,11 @@ All are in README, "Manual test — slice 7, Lock Screen timer". The ones that m
 - After a failed start, the app tries again the next time it is opened, not on every change.
 - When a workout ends, every card is removed, including one iOS stopped updating after 8 hours.
 - At launch, a card iOS stopped updating is left alone if its workout may still be unfinished: nothing could replace it in the background.
+
+### Fixed after the merge
+
+- The card stayed on 0:00 when a rest ended with the app open but the workout screen closed: only that screen cleared an ended rest.
+  `WorkoutCardController` now plans one refresh for the end of the rest.
 
 ### Installing
 

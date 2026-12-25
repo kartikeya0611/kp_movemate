@@ -50,11 +50,36 @@ private final class SilentNotifications: RestNotifying {
     func cancel() {}
 }
 
+/// Stands in for the time until a rest ends: it passes when the test says so.
+@MainActor
+private final class FakeRestEnd {
+    private(set) var lastWait: Duration?
+    private var hasArrived = false
+    private var waiting: [AsyncStream<Never>.Continuation] = []
+
+    func wait(for duration: Duration) async throws {
+        lastWait = duration
+        if !hasArrived {
+            let (stream, continuation) = AsyncStream.makeStream(of: Never.self)
+            waiting.append(continuation)
+            for await _ in stream {}
+        }
+        try Task.checkCancellation()
+    }
+
+    func arrive() {
+        hasArrived = true
+        for continuation in waiting { continuation.finish() }
+        waiting = []
+    }
+}
+
 @MainActor
 struct WorkoutCardControllerTests {
     private let ctx: ModelContext
     private let rest = RestController(defaults: InMemoryDefaults(), notifications: SilentNotifications())
     private let presenter = FakePresenter()
+    private let restEnd = FakeRestEnd()
     private let controller: WorkoutCardController
 
     private let set1 = WorkoutCard(message: .next(values: "40 kg × 10", label: "Set 1 · Cable Test"), rest: nil)
@@ -62,7 +87,7 @@ struct WorkoutCardControllerTests {
 
     init() throws {
         ctx = try makeContext()
-        controller = WorkoutCardController(context: ctx, rest: rest, presenter: presenter)
+        controller = WorkoutCardController(context: ctx, rest: rest, presenter: presenter, wait: restEnd.wait)
     }
 
     /// Saves an unfinished workout with two unticked sets, whose card is `set1`.
@@ -145,6 +170,35 @@ struct WorkoutCardControllerTests {
         await controller.waitForPendingRefresh()
         #expect(presenter.shown?.card.rest?.endsAt == oldEnd.addingTimeInterval(-15))
         #expect(presenter.calls.count == 2)
+    }
+
+    /// Nothing clears the rest here, as when the app is open on a screen other than the workout.
+    @Test func theCountdownGoesWhenTheRestRunsOut() async throws {
+        _ = try makeShownWorkout()
+        rest.start(seconds: 90, setID: UUID(), label: "")
+        await controller.waitForPendingRefresh()
+        #expect(presenter.calls == [.update(try addingCurrentRest(to: set1))])
+        presenter.forgetCalls()
+
+        restEnd.arrive()
+        await controller.waitForRestEnd()
+        #expect(presenter.calls == [.update(set1)])
+    }
+
+    /// The refresh planned for the old end is dropped, so it can't remove the countdown early.
+    @Test func addedTimeMovesTheRefreshToo() async throws {
+        _ = try makeShownWorkout()
+        rest.start(seconds: 90, setID: UUID(), label: "")
+        await controller.waitForPendingRefresh()
+        rest.adjust(by: 600)
+        await controller.waitForPendingRefresh()
+        presenter.forgetCalls()
+
+        restEnd.arrive()
+        await controller.waitForRestEnd()
+        #expect(presenter.calls == [.update(set1)])
+        // Longer than the first rest was, however slowly the test runs.
+        #expect(try #require(restEnd.lastWait) > .seconds(90))
     }
 
     @Test func skipClearsTheCountdown() async throws {

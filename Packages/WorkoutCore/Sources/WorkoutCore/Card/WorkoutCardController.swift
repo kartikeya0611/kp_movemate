@@ -13,18 +13,26 @@ public final class WorkoutCardController {
     private let context: ModelContext
     private let rest: RestController
     private let presenter: any WorkoutCardShowing
+    /// Waits until a rest ends. Tests pass their own, so they don't depend on real time.
+    private let wait: @MainActor (Duration) async throws -> Void
     /// The refresh waiting to run after a save or a rest change, if any.
     private var pendingRefresh: Task<Void, Never>?
+    /// The refresh waiting for the running rest to end, if any.
+    private var restEndRefresh: Task<Void, Never>?
     /// True after a start failed, so it isn't tried again on every change.
     private var hasStartFailed = false
     /// Whether a card may be left on screen even if `presenter` shows none: the system ends a card after 8 hours but
     /// leaves it on the Lock Screen. True at launch, because the last run may have left one.
     private var mayHaveLeftover = true
 
-    public init(context: ModelContext, rest: RestController, presenter: any WorkoutCardShowing) {
+    public init(
+        context: ModelContext, rest: RestController, presenter: any WorkoutCardShowing,
+        wait: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    ) {
         self.context = context
         self.rest = rest
         self.presenter = presenter
+        self.wait = wait
     }
 
     /// Starts following the workout and the rest. Call once, after the rest has been restored.
@@ -52,10 +60,13 @@ public final class WorkoutCardController {
         guard let workout else {
             if presenter.shown != nil || mayHaveLeftover { presenter.endAll() }
             mayHaveLeftover = false
+            restEndRefresh?.cancel()
+            restEndRefresh = nil
             return
         }
         mayHaveLeftover = true
         show(WorkoutCard(workout: workout, rest: rest.timer, now: now), workoutID: workout.id)
+        refreshWhenRestEnds(now: now)
     }
 
     /// Call when the app comes to the foreground: the only time a card can be started, so one that was
@@ -84,6 +95,11 @@ public final class WorkoutCardController {
         await pendingRefresh?.value
     }
 
+    /// For tests: returns once the refresh planned for the end of the rest has run.
+    func waitForRestEnd() async {
+        await restEndRefresh?.value
+    }
+
     // MARK: - Private
 
     /// Refreshes once the current work on the main actor is done, so a tick and the rest it starts
@@ -95,6 +111,25 @@ public final class WorkoutCardController {
             guard !Task.isCancelled, let self else { return }
             pendingRefresh = nil
             refresh()
+        }
+    }
+
+    /// Plans one more refresh for when the running rest ends, so the countdown goes even if no screen clears the rest.
+    /// With the phone locked the app is usually paused by then, and the card changes the next time the app runs.
+    private func refreshWhenRestEnds(now: Date) {
+        restEndRefresh?.cancel()
+        restEndRefresh = nil
+        guard let timer = rest.timer, !timer.isFinished(at: now) else { return }
+        restEndRefresh = Task { [weak self, wait] in
+            do {
+                try await wait(.seconds(timer.remaining(at: now)))
+            } catch {
+                return // the rest changed or the workout ended
+            }
+            guard !Task.isCancelled, let self else { return }
+            restEndRefresh = nil
+            // Never before the end, even if the wait came back a moment early.
+            refresh(now: max(.now, timer.endsAt))
         }
     }
 

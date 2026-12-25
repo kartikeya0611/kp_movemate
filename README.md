@@ -146,9 +146,10 @@ iOS lets you swipe it away; the app puts it back the next time you open it. The 
 - [ ] Installing over the existing app keeps the plan and history.
 - [x] Tick a set and lock the phone: the card shows the countdown and the right next set.
 - [ ] Tap Skip on the locked phone: it changes to "Next" at once, the app doesn't open, and no "Rest over" comes later.
-      Note whether Face ID has to unlock the phone first.
+      (Skip works on the locked phone and on the Watch: user, 25 Dec 2026. Still to confirm: no "Rest over" comes later.)
 - [ ] Let a rest run out with the phone locked: 0:00 with the next set, and exactly one "Rest over" that you hear or feel.
       Try it with the Watch on, with the Watch off, and with Apple's Workout app running on the Watch.
+- [ ] Start a rest, leave the workout screen for another tab, and pull down Notification Centre as it ends: the countdown goes by itself.
 - [ ] −15 and +15 in the app move the card's countdown.
 - [ ] Tap the card (not Skip): the workout opens. With the plan editor open, the editor stays.
 - [ ] Swipe the card away mid-workout, then open the app: it is back, with the right time.
