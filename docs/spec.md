@@ -36,7 +36,7 @@ Not needed now: Supabase, Cloudflare, any paid account.
 2. **Watch app — watchOS SwiftUI.** Current set (weight and reps editable with the Crown), next set, tick button, rest countdown with −15 / Skip / +15. Syncs with the phone via WatchConnectivity; the phone holds the master copy, and the Watch keeps working out of reach and catches up later. **The device you tick on owns the rest's alert:** a set ticked on the Watch always buzzes the wrist (its own local notification); a set ticked on the phone alerts on the phone while it is in use, and iOS passes that alert to the Watch when the phone is locked.
 3. **Storage — SwiftData on device.** Single source of truth. No backend in v1.
 4. **Muse → app: import.** Muse produces workouts/plans in the JSON format in section 5; the app imports via "Import from clipboard" or by opening a `.json` file (share sheet / Files). Also accept CSV plan import later.
-5. **HealthKit (later slice).** Write completed workouts (strength training; walking for the incline walk). Ask permission in context. The rest timer must not depend on HealthKit.
+5. **HealthKit (parked, 25 Dec 2026).** Not needed while the user starts Apple's Workout app on the Watch themselves; a second saved workout would duplicate it. If it returns: write completed workouts (strength training; walking for the incline walk). Ask permission in context. The rest timer must not depend on HealthKit.
 6. **Optional later: direct Muse connector.** A tiny free-tier cloud "inbox" (Cloudflare Workers or Supabase free tier) Muse can write to / read from; the app pulls on open and stores locally. Only if copy/paste import becomes a chore. Requires confirming Muse's custom-connector format first.
 
 ## 3. Data model (SwiftData)
@@ -128,8 +128,8 @@ An exercise that isn't in the guide file (for example one Muse has just added) s
    - *Slice 4 as built (25 Dec 2026):* the Watch app has a set screen and a rest screen, and syncs both ways with the phone. The phone no longer keeps its screen on during a workout. The Watch app is not yet embedded in the iPhone app, so the first check in section 8 is **pending registration** of the Watch (steps in `docs/slices/slice-4-handoff.md`). Design: `docs/superpowers/specs/2026-12-25-slice-4-rest-watch-design.md`.
 5. **Demos.** Demo sheet on every exercise: a YouTube video, 2 + 2 tips that work offline, and "Find on YouTube" (section 6).
    - *Slice 5 as built (25 Dec 2026):* the sheet shows the tips first; YouTube's player loads only when "Play video" is tapped, starts muted and plays once. It opens from the day screen, the workout, the exercise picker, the plan editor and History. An exercise with no guide shows its form cues and no video. The workout screen now keeps one exercise open at a time (design: `docs/superpowers/specs/2026-12-25-one-open-exercise-design.md`). Checked in the simulator and on the iPhone 13, except the unticked items in README, "Manual test — slice 5", which include the memory check. Design: `docs/superpowers/specs/2026-12-25-slice-5-demos-design.md`.
-6. **HealthKit write.** Save completed workouts to Apple Health.
-7. **Progress screens** in MoveMate's style, body metrics, Lock Screen rest timer.
+6. **HealthKit write.** Save completed workouts to Apple Health. *Parked by the user, 25 Dec 2026; slice 7 follows slice 5.*
+7. **Lock Screen rest timer** (Live Activity) first, then **progress screens** in MoveMate's style and body metrics.
 8. **Optional: direct Muse connector** (free-tier cloud inbox).
 
 Rules: one slice per branch/PR; unit tests for timer, import and prefill logic; manual test note for UI.

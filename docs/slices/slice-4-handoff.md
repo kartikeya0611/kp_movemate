@@ -57,6 +57,8 @@ registered with the free Apple account yet, so nothing has run on a real Watch. 
    Keep turning while you tick: the new rest must not change.
 7. The rest buttons are easy to hit. On cardio, the "Next:" line isn't cut by the rounded corners.
 8. The offline icon doesn't flash when you raise your wrist. Battery over a full session.
+9. (Added 2026-12-25 by the coordinator.) With Apple's Workout app running on the Watch, as the user has at every session: the rest buzz still
+   arrives, for ticks on the phone and on the Watch, and switching between the two apps is bearable.
 
 ## Known limits
 

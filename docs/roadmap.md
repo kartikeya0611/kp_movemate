@@ -13,9 +13,9 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 2b | Plan editor (by hand) | Done, on iPhone (a few checks unticked, see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-2b-plan-editor-design.md` | `113000c` |
 | 3 | Muse import (paste, file, Open in) | Done, on iPhone | `docs/superpowers/specs/2026-12-23-slice-3-import-design.md` | `75a8e55` |
 | 4 | Rest timer + Watch | Merged. iPhone part on iPhone; Watch app run in simulators only. **Real-Watch check pending registration** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-4-rest-watch-design.md` | `597913f` |
-| 5 | Demos (YouTube video, tips) | **Next.** Brief: `docs/slices/slice-5-brief.md` | n/a | n/a |
-| 6 | HealthKit write | Waiting | n/a | n/a |
-| 7 | Progress screens, body metrics, Lock Screen rest timer (Live Activity) | Waiting | n/a | n/a |
+| 5 | Demos (YouTube video, tips) + one exercise open at a time | Done, on iPhone (a few checks open, see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-5-demos-design.md` | `5690cd8`, `46f07d3` |
+| 6 | HealthKit write | **Parked** by the user (2026-12-25, see Standing decisions) | n/a | n/a |
+| 7 | Lock Screen rest timer (Live Activity), then progress screens and body metrics | **Next.** Brief: `docs/slices/slice-7-brief.md` | n/a | n/a |
 | 8 | Direct Muse connector (free-tier cloud inbox) | Waiting | n/a | n/a |
 
 ## Open follow-ups
@@ -23,7 +23,8 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 - **Register the Watch on a borrowed Mac (once). Open; waiting for a Mac to borrow.** Until this is done, the Watch app can't go on the real Watch and spec §8's first check can't pass. Steps and the real-Watch checklist are in `docs/slices/slice-4-handoff.md`. Watch embedding stays off in `project.yml` until then. Two things to settle once it's registered:
   - whether the work Mac, which can't see the Watch, can install the Watch app through the iPhone (untested assumption);
   - phone → Watch updates, which the simulator couldn't test.
-- **Check the 36 YouTube videos** (part of slice 5). All are chosen and listed in `DATA_SOURCES.md`, but from their details and still frames, not watched in full. Each needs one play-through on the iPhone. YouTube access on this Mac comes and goes (company policy).
+  - whether the rest buzz arrives while Apple's Workout app is running on the Watch. The user starts it at every session.
+- **Finish the slice 5 checks on the iPhone** (unticked in the README's slice 5 lists). Most important: memory over 20 demo opens, in Instruments. Also: music while a video plays; auto-lock after a pause and after closing the sheet; "Find on YouTube" for an exercise with no guide; Play with the video half off screen; a Muse file opened over the tips; editing a finished workout; VoiceOver.
 - **Finish the slice 2b checks on the iPhone** (unticked in the README's slice 2b list): edit a day while its workout is open; import a Muse plan after hand edits; open a Muse file while the editor is open; VoiceOver and the largest text size.
 
 ## Standing decisions (the user's; don't re-open without asking)
@@ -38,11 +39,21 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 - **The phone auto-locks during a workout.** The keep-awake was removed in slice 4; don't bring it back (2026-12-25).
 - The user's Watch is the **40 mm** SE 3: check Watch layouts at that size first.
 - The device a set is ticked on owns the rest alert; Watch ticks always buzz the wrist (2026-12-25).
+- **Apple Health (slice 6) is parked.** The user starts Apple's Workout app on the Watch for the whole session, so saving a second workout would duplicate it (2026-12-25).
 - **Demo videos stream from YouTube** (ads accepted); nothing is stored in the app. Each exercise has 2 "do" and 2 "avoid" tips that work offline, and a "Find on YouTube" button. We choose the videos (views, length, one channel if possible) without waiting for the user's approval (2026-12-25).
 - **Adding an exercise in a new app version:** we research it and add its tips and video. More exercises come after all 8 slices.
 - Simulators slow this Mac down: agree a time with the user before booting them, and shut them down straight after.
 
 ## Backlog (picked up only when the user says so)
+
+From dropping slice 6:
+- Read the Watch's workout from Apple Health and show its duration, heart rate and calories next to the sets.
+
+From slice 5:
+- The workout list sometimes jumps back one row when a demo is opened near the top just after an exercise closes. Cause unknown; not rechecked since the scrolling code changed.
+- If the Watch finishes an exercise below the open one, the phone's list may scroll back to the open one.
+- UI tests that open the keyboard on the workout screen log "Invalid frame dimension". Nothing visible.
+- An error shown while a demo is open over the plan editor or a picker may look odd. OK clears it.
 
 From slice 5 planning:
 - Separate exercises for each equipment variant (for example standing and seated lateral raise machine, cable curl with an EZ bar or a straight bar), each with its own tips and video. The user wants this later (2026-12-25).
