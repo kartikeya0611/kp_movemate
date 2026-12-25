@@ -95,9 +95,9 @@ struct WorkoutDetailView: View {
     private func exerciseSection(_ item: WorkoutExercise) -> some View {
         let kind = item.exercise?.kind ?? .strength
         return VStack(alignment: .leading, spacing: 6) {
-            exerciseName(item.exercise)
+            exerciseHeader(item.exercise)
                 .font(.headline)
-                .foregroundStyle(Theme.lime)
+                .padding(.bottom, 4)
             ForEach(item.sortedSets) { set in
                 if set.isAlive {
                     setRow(set, kind: kind)
@@ -108,24 +108,31 @@ struct WorkoutDetailView: View {
         .background(Theme.surface.opacity(0.45), in: .rect(cornerRadius: 16))
     }
 
-    /// Tapping the name shows how to do the exercise. One deleted from the library is plain text.
+    /// Tapping the picture or the name shows how to do the exercise. One deleted from the library isn't tappable.
     @ViewBuilder
-    private func exerciseName(_ exercise: Exercise?) -> some View {
+    private func exerciseHeader(_ exercise: Exercise?) -> some View {
         if let exercise {
             Button {
                 appState.demo = ExerciseGuides.demo(for: exercise)
             } label: {
-                Text(exercise.name)
-                    .multilineTextAlignment(.leading)
-                    // Makes the touch area at least 44 points high without moving anything.
-                    .padding(.vertical, 12)
-                    .contentShape(.rect)
+                HStack(spacing: 12) {
+                    ExerciseImage(exercise: exercise, size: 32)
+                        .playMark(pictureSize: 32)
+                    Text(exercise.name)
+                        .multilineTextAlignment(.leading)
+                }
+                // Makes the touch area at least 44 points high without moving anything.
+                .padding(.vertical, 6)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .padding(.vertical, -12)
+            .padding(.vertical, -6)
             .accessibilityHint("Shows how to do it")
         } else {
-            Text("Exercise")
+            HStack(spacing: 12) {
+                ExerciseImage(exercise: nil, size: 32)
+                Text("Exercise")
+            }
         }
     }
 

@@ -48,12 +48,14 @@ What it shows when something is missing:
 |---|---|
 | Day screen | Anywhere on the exercise's row (nothing else there is tappable) |
 | Workout, open card (also when editing a past workout) | The picture or name |
-| Workout, finished folded row | ⓘ button; the rest of the row still folds and unfolds |
-| Add / Replace Exercise list | ⓘ button; the row still picks the exercise |
-| Plan editor, Edit Day list | ⓘ button; the row still opens sets and rest |
-| History, a finished workout | The exercise name |
+| Workout, finished folded row | The picture; the rest of the row still folds and unfolds |
+| Add / Replace Exercise list | The picture; the row still picks the exercise |
+| Plan editor, Edit Day list | The picture (new in this list); the row still opens sets and rest |
+| History, a finished workout | The picture (new here) or the name |
 
-An exercise that was deleted from the library has no sheet. Each ⓘ has a VoiceOver label such as "How to do Lat Pulldown" and a touch area of at least 44 points.
+**Play mark (changed 2026-12-25, after the user tried the app).** Nothing showed that a name could be tapped, so every picture that opens the sheet carries a small lime play mark in its corner. It replaces the ⓘ buttons of the first version. The user chose it from mockups over a labelled button, a small ⓘ and the words "How to". It also shows on exercises without a video, whose sheet still has "Find on YouTube".
+
+An exercise that was deleted from the library has no sheet. Each picture button has a VoiceOver label such as "How to do Lat Pulldown" and a touch area of at least 44 points.
 
 ## Playing the video
 

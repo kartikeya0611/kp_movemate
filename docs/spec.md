@@ -66,7 +66,7 @@ Seed data from Muse (22 Dec 2026), bundled in the app and loaded on first launch
 1. **Today / Plan** — the five days, next session highlighted, tap to start.
 2. **Plan editor** — add/edit/reorder plan days and exercises, sets, rep range, rest. I can build any workout by hand.
 3. **Active workout** — per set: weight, reps, big tick button. Last session prefilled ("Last: 70 kg × 10"). Ticking starts the rest timer with the planned rest. Add an ad-hoc exercise mid-workout.
-4. **Exercise demo sheet** — one tap on any exercise (its row, name or ⓘ, depending on the screen): a YouTube video, target muscles, 2 "do this" and 2 "avoid this" tips, and a "Find on YouTube" button. Headline feature.
+4. **Exercise demo sheet** — one tap on any exercise (its picture, marked with a lime play mark; on some screens also its name or row): a YouTube video, target muscles, 2 "do this" and 2 "avoid this" tips, and a "Find on YouTube" button. Headline feature.
 5. **Rest timer** — countdown on phone and watch, −15 / Skip / +15, haptic + sound at zero, "next: Set 2 · Lat Pulldown". Also on the Lock Screen (Live Activity) — later polish.
 6. **Import** — paste or open Muse JSON, preview what will be added/changed, confirm.
 7. **History** — completed workouts, set by set, editable/deletable; loads gradually as you scroll.

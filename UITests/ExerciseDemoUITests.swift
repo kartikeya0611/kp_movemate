@@ -40,7 +40,7 @@ final class ExerciseDemoUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Next"].exists, "the keyboard has closed")
     }
 
-    func testFoldedRowInfoButton() throws {
+    func testFoldedRowPicture() throws {
         let app = launchApp()
         startPull(app)
         // A fresh store has no history, so every box is blank: fill in Lat Pulldown's 3 sets, then tick them.
@@ -61,7 +61,7 @@ final class ExerciseDemoUITests: XCTestCase {
         let info = app.buttons["How to do Lat Pulldown"]
         // Folding scrolls on to the next exercise, which can leave the folded row under the stats header.
         scrollBelowHeader(info, in: app)
-        tap(info, "the folded row has an info button")
+        tap(info, "the folded row has a demo picture")
         expectDemo(app)
         closeDemo(app)
         XCTAssertFalse(options.exists, "the row is still folded")
@@ -74,7 +74,7 @@ final class ExerciseDemoUITests: XCTestCase {
         XCTAssertTrue(options.waitForExistence(timeout: 5), "tapping the row still unfolds it")
     }
 
-    func testPickerInfoButtonDoesNotPick() throws {
+    func testPickerPictureDoesNotPick() throws {
         let app = launchApp()
         // A new, empty day, so the only Lat Pulldown it can show is the one picked here.
         XCTAssertTrue(dayOneCard(app).waitForExistence(timeout: 10), "Plan home shows the seeded days")
@@ -92,7 +92,7 @@ final class ExerciseDemoUITests: XCTestCase {
         tap(search, "the exercise picker has a search box")
         search.typeText("Lat Pulldown")
 
-        tap(app.buttons["How to do Lat Pulldown"], "the picker's row has an info button")
+        tap(app.buttons["How to do Lat Pulldown"], "the picker's row has a demo picture")
         expectDemo(app)
         closeDemo(app)
         // Not the "Add Exercise" title: it is hidden while the search box is in use.
@@ -103,15 +103,15 @@ final class ExerciseDemoUITests: XCTestCase {
         XCTAssertTrue(editorRow(app).waitForExistence(timeout: 5), "tapping the row adds the exercise")
     }
 
-    func testEditDayInfoButton() throws {
+    func testEditDayPicture() throws {
         let app = launchApp()
         openDayOne(app)
         tap(app.buttons["Edit Day"], "the day screen has an Edit Day button")
 
-        tap(app.collectionViews.buttons["How to do Lat Pulldown"], "Edit Day's row has an info button")
+        tap(app.collectionViews.buttons["How to do Lat Pulldown"], "Edit Day's row has a demo picture")
         expectDemo(app)
         closeDemo(app)
-        XCTAssertTrue(app.navigationBars["Edit Day"].exists, "the info button didn't open the row")
+        XCTAssertTrue(app.navigationBars["Edit Day"].exists, "the picture didn't open the row")
 
         tap(editorRow(app), "Edit Day lists Lat Pulldown")
         XCTAssertTrue(app.navigationBars["Lat Pulldown"].waitForExistence(timeout: 5),

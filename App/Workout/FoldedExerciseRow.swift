@@ -1,7 +1,8 @@
 import SwiftUI
 import WorkoutCore
 
-/// A finished exercise folded to one line: "Lat Pulldown ⓘ 3/3 ✓". Tap to open or fold it again; ⓘ shows how to do it.
+/// A finished exercise folded to one line: "Lat Pulldown 3/3 ✓". Tap to open or fold it again;
+/// the picture shows how to do it.
 struct FoldedExerciseRow: View {
     let item: WorkoutExercise
     let isExpanded: Bool
@@ -19,23 +20,21 @@ struct FoldedExerciseRow: View {
         // A left/right pair counts as one set.
         let count = item.sets.filter { $0.side != .left }.count
         let name = item.exercise?.name ?? String(localized: "Exercise")
-        // The fold button is the whole row's background. What is drawn on top lets taps through to it, except ⓘ.
-        return HStack(spacing: 8) {
-            HStack(spacing: 8) {
-                ExerciseImage(exercise: item.exercise, size: 28)
-                Text(name)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                Spacer(minLength: 0)
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        // The fold button is the whole row's background. What is drawn on top lets taps through to it, except the picture.
+        return HStack(spacing: 11) {
             if let exercise = item.exercise {
-                ExerciseInfoButton(name: exercise.name) { showDemo(exercise) }
-                    // Its touch area reaches into the space around it, so the row stays as low as without it.
-                    .padding(-8)
+                ExerciseDemoPicture(exercise: exercise, size: 28) { showDemo(exercise) }
+            } else {
+                ExerciseImage(exercise: nil, size: 28)
+                    .allowsHitTesting(false)
             }
+            Text(name)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             HStack(spacing: 8) {
                 Text("\(count)/\(count)")
                     .font(.subheadline.monospacedDigit())

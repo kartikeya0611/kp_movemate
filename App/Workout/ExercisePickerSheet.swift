@@ -3,7 +3,7 @@ import SwiftUI
 import WorkoutCore
 
 /// Searchable list of the exercise library, used by "+ Add Exercise" and "Replace Exercise".
-/// Tapping a row picks the exercise; its ⓘ shows how to do it.
+/// Tapping a row picks the exercise; its picture shows how to do it.
 struct ExercisePickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
@@ -17,20 +17,18 @@ struct ExercisePickerSheet: View {
         NavigationStack {
             List(filteredExercises) { exercise in
                 HStack(spacing: 12) {
-                    // The list gives this button every tap in the row that isn't on ⓘ.
+                    ExerciseDemoPicture(exercise: exercise, size: 40) {
+                        demo = ExerciseGuides.demo(for: exercise)
+                    }
+                    // The list gives this button every tap in the row that isn't on the picture.
                     Button {
                         dismiss()
                         pick(exercise)
                     } label: {
-                        HStack(spacing: 12) {
-                            ExerciseImage(exercise: exercise, size: 40)
-                            Text(exercise.name)
-                                .foregroundStyle(.primary)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    ExerciseInfoButton(name: exercise.name) {
-                        demo = ExerciseGuides.demo(for: exercise)
+                        Text(exercise.name)
+                            .foregroundStyle(.primary)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }

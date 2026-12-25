@@ -93,7 +93,6 @@ struct ExerciseBlockView: View {
             VStack(alignment: .leading, spacing: 1) {
                 name
                     .font(.headline)
-                    .foregroundStyle(Theme.lime)
                 // The plan's own note often says this already ("Per side; rest after both sides").
                 if isPerSide && !(noteText?.localizedCaseInsensitiveContains("per side") ?? false) {
                     Text("per side · rest after both")
@@ -116,18 +115,9 @@ struct ExerciseBlockView: View {
     @ViewBuilder
     private var picture: some View {
         if let exercise = item.exercise {
-            Button {
-                showDemo(exercise)
-            } label: {
-                ExerciseImage(exercise: exercise, size: 32)
-                    // Makes the touch area 44 points without moving anything; the name's does the same.
-                    .padding(6)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .padding(-6)
-            // VoiceOver needs only the name's button.
-            .accessibilityHidden(true)
+            ExerciseDemoPicture(exercise: exercise, size: 32) { showDemo(exercise) }
+                // VoiceOver needs only the name's button.
+                .accessibilityHidden(true)
         } else {
             ExerciseImage(exercise: nil, size: 32)
         }
@@ -141,6 +131,7 @@ struct ExerciseBlockView: View {
             } label: {
                 Text(exercise.name)
                     .multilineTextAlignment(.leading)
+                    // Makes the touch area at least 44 points high without moving anything.
                     .padding(.vertical, 12)
                     .contentShape(.rect)
             }

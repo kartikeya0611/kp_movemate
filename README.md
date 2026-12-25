@@ -90,7 +90,7 @@ Do these on the iPhone 13 (tick each box). Edit Plan is the pencil button on the
 
 ## Exercise demos
 
-Tap an exercise (or its ⓘ) to see how to do it: 2 "Do this" tips, 2 "Avoid this" tips, a YouTube video and "Find on YouTube".
+Tap an exercise's picture (the one with the lime play mark) to see how to do it: 2 "Do this" tips, 2 "Avoid this" tips, a YouTube video and "Find on YouTube".
 The tips are in the app and work offline. The video needs internet, and is streamed: nothing is saved on the phone.
 An exercise with no guide shows Muse's form cues instead, with no video.
 
@@ -110,7 +110,7 @@ An exercise with no guide shows Muse's form cues instead, with no video.
 Do these on the iPhone 13.
 
 - [ ] Every video plays, shows the right exercise and agrees with its tips (all 36).
-- [ ] The sheet opens from the day screen, an open workout card, a finished (folded) exercise, Add Exercise, Replace Exercise, Edit Day and History. Each ⓘ opens only the sheet; the rest of its row still does what it did before.
+- [ ] The sheet opens from the day screen, an open workout card, a finished (folded) exercise, Add Exercise, Replace Exercise, Edit Day and History. The picture with the play mark opens only the sheet; the rest of its row still does what it did before.
 - [ ] In airplane mode the tips show and the video says it needs internet. "Try again" works once back online.
 - [ ] With music playing, open the sheet and play a video: the music keeps going.
 - [ ] The phone locks by itself after the video ends, after a pause, and after the sheet closes.
@@ -124,7 +124,7 @@ Do these on the iPhone 13.
   Watch **Workout** and the **com.apple.WebKit.WebContent** processes while you open, play and close a video 20 times.
   After closing, the number of WebContent processes and the memory of both level off instead of growing each time.
   (Xcode's own memory gauge isn't enough: it shows only Workout, and the video plays in the WebContent processes.)
-- [ ] VoiceOver and the largest text size work on the sheet and the ⓘ buttons.
+- [ ] VoiceOver and the largest text size work on the sheet and the exercise pictures.
 
 ## Apple Watch
 
