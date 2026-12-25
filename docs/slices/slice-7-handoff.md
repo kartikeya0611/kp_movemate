@@ -5,7 +5,7 @@ Written 2026-12-25 for the coordinator session. **Part A (Lock Screen rest timer
 ## Part A: Lock Screen rest timer
 
 Design: `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`. Plan: `docs/superpowers/plans/2026-12-25-slice-7a-lock-screen-timer.md`.
-Branch: `slice-7a-lock-screen-timer`.
+Merged to `main`: `19f0bad`.
 
 ### What shipped
 
