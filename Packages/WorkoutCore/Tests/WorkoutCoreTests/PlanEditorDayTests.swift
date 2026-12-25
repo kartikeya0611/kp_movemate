@@ -188,6 +188,8 @@ struct PlanEditorDayTests {
         let pull = try day("Pull", ctx)
         try logDay(pull, at: start, in: ctx)
         try logDay(pull, at: start.addingTimeInterval(86_400), in: ctx)
+        // Still in progress, so it isn't in History yet and isn't counted.
+        _ = try WorkoutSession.start(day: pull, at: start.addingTimeInterval(172_800), in: ctx)
 
         #expect(try PlanEditor.linkedWorkoutCount(pull, in: ctx) == 2)
         #expect(try PlanEditor.linkedWorkoutCount(try day("Legs", ctx), in: ctx) == 0)

@@ -206,6 +206,7 @@ struct PlanEditorExerciseTests {
 
         try PlanEditor.setLowestReps(9, for: item, in: ctx)
 
+        #expect(item.repRangeLow == 9)
         #expect(item.supersetGroup == 2)
         #expect(item.notes == "slow")
         #expect(item.targetSets == 12)

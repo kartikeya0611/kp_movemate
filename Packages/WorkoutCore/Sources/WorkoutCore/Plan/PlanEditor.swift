@@ -59,9 +59,9 @@ public enum PlanEditor {
         }
     }
 
-    /// How many workouts were logged from `day`, including one in progress.
+    /// How many finished workouts were logged from `day`: the ones History shows. One in progress isn't counted.
     public static func linkedWorkoutCount(_ day: PlanDay, in context: ModelContext) throws -> Int {
-        try context.fetch(FetchDescriptor<Workout>()).count { $0.planDay?.id == day.id }
+        try context.fetch(FetchDescriptor<Workout>()).count { $0.planDay?.id == day.id && $0.finishedAt != nil }
     }
 
     /// Clears the workouts' link to `day`, then deletes it. Doesn't save or renumber. Shared with the importer.

@@ -14,14 +14,22 @@ struct DayDetailView: View {
         }
     }
 
+    /// False when `DayOverviewText` would have nothing to show: no muscle groups and no notes.
+    /// Only read while the day is alive.
+    private var hasOverview: Bool {
+        !PlanSummary.topMuscleGroups(for: day, limit: 5).isEmpty || PlanSummary.displayNotes(day.notes) != nil
+    }
+
     private var content: some View {
         let exercises = day.livingExercises
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 DayDetailHeader(day: day)
-                Text("Overview")
-                    .font(.title3.bold())
-                DayOverviewText(day: day)
+                if hasOverview {
+                    Text("Overview")
+                        .font(.title3.bold())
+                    DayOverviewText(day: day)
+                }
                 Text("Exercises")
                     .font(.title3.bold())
                     .padding(.top, 4)

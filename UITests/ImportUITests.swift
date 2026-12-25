@@ -19,7 +19,8 @@ final class ImportUITests: XCTestCase {
         app.launchArguments = ["-uiTestInMemory"]
         app.launch()
 
-        let importButton = app.buttons["Import from Muse"]
+        // The empty Plan screen has a second button with this name, so take the first.
+        let importButton = app.buttons["Import from Muse"].firstMatch
         XCTAssertTrue(importButton.waitForExistence(timeout: 10))
         UIPasteboard.general.string = oneDayPlan
         importButton.tap()

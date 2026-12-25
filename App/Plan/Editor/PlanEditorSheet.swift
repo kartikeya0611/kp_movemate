@@ -4,7 +4,6 @@ import WorkoutCore
 
 /// Changes the plan by hand. Every change saves straight away, so there is only Done, no Cancel.
 struct PlanEditorSheet: View {
-    @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
 
     let target: PlanEditorTarget
@@ -12,22 +11,20 @@ struct PlanEditorSheet: View {
     var body: some View {
         NavigationStack {
             content
+                .modifier(WaitingFileBanner())
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done", action: dismiss.callAsFunction)
                     }
                 }
-                .safeAreaBar(edge: .top) {
-                    if appState.pendingImportData != nil {
-                        PendingImportBanner(message: "Muse file ready to import — close the editor to review it")
-                    }
-                }
                 .navigationDestination(for: PlanDay.self) { day in
                     DayEditorView(day: day)
+                        .modifier(WaitingFileBanner())
                 }
                 .navigationDestination(for: PlanExercise.self) { item in
                     PlanExerciseEditorView(item: item)
+                        .modifier(WaitingFileBanner())
                 }
         }
         .tint(Theme.lime)
@@ -41,6 +38,20 @@ struct PlanEditorSheet: View {
             PlanDaysEditorView()
         case .day(let day):
             DayEditorView(day: day)
+        }
+    }
+}
+
+/// Says at the top of an editor screen that a Muse file is waiting. Each screen in the sheet needs its own:
+/// a bar on the first screen doesn't carry over to the screens pushed on top of it.
+private struct WaitingFileBanner: ViewModifier {
+    @Environment(AppState.self) private var appState
+
+    func body(content: Content) -> some View {
+        content.safeAreaBar(edge: .top) {
+            if appState.pendingImportData != nil {
+                PendingImportBanner(message: "Muse file ready to import — close the editor to review it")
+            }
         }
     }
 }
