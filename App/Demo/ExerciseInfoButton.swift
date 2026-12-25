@@ -8,15 +8,12 @@ struct ExerciseInfoButton: View {
 
     var body: some View {
         Button(action: action) {
-            Label("How to do \(name)", systemImage: "info.circle")
-                .labelStyle(.iconOnly)
-                .font(.title3)
-                .foregroundStyle(Theme.lime)
-                .frame(minWidth: 44, minHeight: 44)
+            ExerciseInfoIcon()
                 .contentShape(.rect)
         }
         // In a list row, this keeps its tap and the row's tap apart.
         .buttonStyle(.borderless)
+        .accessibilityLabel("How to do \(name)")
     }
 }
 

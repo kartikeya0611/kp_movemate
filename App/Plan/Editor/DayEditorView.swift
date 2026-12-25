@@ -12,8 +12,10 @@ struct DayEditorView: View {
     let day: PlanDay
     @State private var addingExercise = false
     @State private var demo: ExerciseDemo?
-    /// Room for the list's own arrow at the end of a row, so ⓘ sits just before it.
-    @ScaledMetric private var arrowWidth = 20.0
+    /// About the width of the list's own arrow at the end of a row, so ⓘ sits just before it.
+    @ScaledMetric private var arrowWidth = Self.smallestArrowWidth
+    /// The arrow's width at the standard text size. It is assumed never to be smaller at larger sizes.
+    private static let smallestArrowWidth = 20.0
 
     var body: some View {
         // The day may have been deleted a moment ago; SwiftUI can render this once more, so read nothing from it.
@@ -54,18 +56,24 @@ struct DayEditorView: View {
 
     private func row(_ item: PlanExercise) -> some View {
         NavigationLink(value: item) {
-            VStack(alignment: .leading, spacing: 3) {
-                // SwiftUI can re-run a row on its own, without `body`'s check, after Remove has deleted it.
-                if item.isAlive {
-                    Text(item.exercise?.name ?? "Unknown exercise")
-                        .font(.headline)
-                    Text(PlanSummary.setsLine(for: item))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 3) {
+                    // SwiftUI can re-run a row on its own, without `body`'s check, after Remove has deleted it.
+                    if item.isAlive {
+                        Text(item.exercise?.name ?? "Unknown exercise")
+                            .font(.headline)
+                        Text(PlanSummary.setsLine(for: item))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
+                Spacer(minLength: 0)
+                // Keeps the text clear of ⓘ at every text size. If the real arrow grows less than `arrowWidth`,
+                // ⓘ sits further left by the difference, so that is kept free too.
+                ExerciseInfoIcon()
+                    .hidden()
+                    .padding(.leading, max(0, arrowWidth - Self.smallestArrowWidth))
             }
-            // Room for ⓘ.
-            .padding(.trailing, 44)
         }
         // On top of the link, not in its label, so ⓘ is a button of its own for taps and for VoiceOver.
         .overlay(alignment: .trailing) {

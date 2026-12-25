@@ -26,6 +26,7 @@ struct FoldedExerciseRow: View {
                 Text(name)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Spacer(minLength: 0)
             }
             .allowsHitTesting(false)
