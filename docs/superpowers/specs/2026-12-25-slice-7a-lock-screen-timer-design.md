@@ -23,7 +23,9 @@ A Live Activity (a live card on the Lock Screen) is there for the whole workout.
 - Tapping the card anywhere else opens the workout. If another screen is in use (Import, plan editor, History edit), the app opens there and nothing is interrupted.
 - It appears when a workout starts, and when the app is opened with a workout unfinished.
 - It goes when the workout is finished, discarded or deleted.
-- If the user swipes it away, it stays away for the rest of that workout (my call).
+- **It should stay for the whole workout** (user's decision). iOS always lets people swipe a Live Activity away and gives apps no way to
+  prevent it, so the app puts it back: at once if the app is on screen, otherwise the next time it is opened. Ticking a set happens
+  in the app, so a swiped-away card is back by the next set at the latest. iOS doesn't allow putting it back while the phone stays locked.
 - **The end of every rest is announced with a sound or a buzz** (the user asked for this explicitly), by today's "Rest over" notification:
   on the phone while it is in use, or on the wrist when the phone is locked and the Watch is worn and connected.
   The card adds no alert of its own, so there is one alert and not two.
@@ -63,8 +65,8 @@ Three buttons (−15 / Skip / +15) were mocked up and turned down.
   without removing the "Rest over" notification that is due. It must not open the app.
 - **Opening from a tap** uses a link. `onOpenURL` treats every link as a Muse file today, so it must tell the two apart.
 - **At launch,** a card left over from a crash or force-quit is taken over if its workout is still unfinished, otherwise removed. Never two.
-- **If the card can't start** (turned off in Settings, or an error), it is logged and the workout carries on. It is tried again the next
-  time the app is opened, not on every change.
+- **If the card can't start** (turned off in Settings, or an error), it is logged and the workout carries on. While turned off in Settings,
+  nothing is tried. After an error it is tried again the next time the app is opened, not on every change.
 - UI tests (`-uiTestInMemory`) never create a card. No data-model change.
 
 ## Limits
@@ -78,13 +80,14 @@ Three buttons (−15 / Skip / +15) were mocked up and turned down.
 ## Checks
 
 Unit tests: every state above; left/right, warm-up, bodyweight and cardio next sets; start, update, end and leave-alone decisions;
-a swiped-away card; leftovers at launch; both rest listeners called; Skip before and after zero.
+a swiped-away card coming back; leftovers at launch; both rest listeners called; Skip before and after zero.
 
 On the iPhone 13 (manual list in the README):
 - Tick a set and lock: countdown and next set. At zero: 0:00, and one "Rest over" alert that is heard or felt. Try it with the Watch on
   (also with Apple's Workout app running) and with the Watch off.
 - Skip on the Lock Screen: goes to "Next" at once, the app doesn't open, and no "Rest over" arrives later.
 - −15 and +15 in the app move the card's countdown.
+- Swipe the card away mid-workout, then open the app: it is back, with the right time.
 - Finish, discard, and finish-and-start-another: the old card goes.
 - Force-quit mid-rest and reopen: one card, right time.
 - Live Activities off in Settings: the workout works as before.
