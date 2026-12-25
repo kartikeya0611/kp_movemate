@@ -13,7 +13,8 @@ struct TipsBox: View {
                 .font(.headline)
                 .foregroundStyle(color)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(tips, id: \.self) { tip in
+            // By position: an exercise's form cues may repeat.
+            ForEach(tips.enumerated(), id: \.offset) { _, tip in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     // Decoration: the title already says whether to do or avoid it.
                     Image(systemName: systemImage)

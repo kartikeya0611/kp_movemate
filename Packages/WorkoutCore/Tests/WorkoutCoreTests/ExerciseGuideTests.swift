@@ -11,6 +11,9 @@ struct ExerciseGuideTests {
         for name in names {
             let guide = try #require(library.guide(for: name), "\(name) has no guide")
             #expect(guide.doTips.count == 2 && guide.avoidTips.count == 2, "\(name) needs 2 do and 2 avoid tips")
+            for tip in guide.doTips + guide.avoidTips {
+                #expect(!tip.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "\(name) has a blank tip")
+            }
             #expect(guide.youtubeVideoID?.wholeMatch(of: /[A-Za-z0-9_-]{11}/) != nil, "\(name) needs a video ID")
         }
     }

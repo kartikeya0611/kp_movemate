@@ -32,8 +32,7 @@ struct ExerciseDemoSheet: View {
                         }
                         findButton
                     }
-                    // At most 16 at the sides: on a 390-point-wide iPhone the video is then just over 200 points high,
-                    // the least YouTube allows.
+                    // At most 16 at the sides: the video is then a true 16:9 on a 390-point-wide iPhone.
                     .padding(16)
                 }
             }

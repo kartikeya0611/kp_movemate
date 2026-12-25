@@ -3,7 +3,6 @@ import WorkoutCore
 
 /// The video area of an exercise demo. YouTube's player exists only after a tap on "Play video", and is freed when
 /// the video fails, the app goes to the background, this view goes away or it is scrolled out of sight while loading.
-/// YouTube wants its player at least 200 points high, so give this view 356 points of width or more.
 struct DemoVideoView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var phase = Phase.idle
@@ -25,9 +24,8 @@ struct DemoVideoView: View {
 
     var body: some View {
         ZStack {
-            // Holds the 16:9 shape. The text states can grow taller than this at the largest text sizes.
-            Color.clear
-                .aspectRatio(16 / 9, contentMode: .fit)
+            // Holds the video's shape. The text states can grow taller than this at the largest text sizes.
+            videoArea
             switch phase {
             case .idle: idle
             case .loading, .ready: player
@@ -60,6 +58,13 @@ struct DemoVideoView: View {
         .onChange(of: videoID) { phase = .idle }
     }
 
+    /// 16:9, but never under 200 points high, the least YouTube allows: on a narrow screen it is a little taller than 16:9.
+    private var videoArea: some View {
+        Color.clear
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .frame(minHeight: 200)
+    }
+
     private var idle: some View {
         VStack(spacing: 8) {
             Button("Play video", systemImage: "play.fill", action: play)
@@ -77,8 +82,7 @@ struct DemoVideoView: View {
     /// The same view while loading and when ready, so the player isn't made again in between.
     private var player: some View {
         let current = attempt
-        return Color.clear
-            .aspectRatio(16 / 9, contentMode: .fit)
+        return videoArea
             .overlay {
                 ZStack {
                     // Behind the player: YouTube allows nothing on top of it.
