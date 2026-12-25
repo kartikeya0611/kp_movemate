@@ -18,7 +18,8 @@ Spec: `docs/spec.md`.
    `Local.xcconfig` is git-ignored; never commit the Team ID.
 5. Connect the iPhone, choose the **Workout** scheme and the iPhone, and press Run.
 6. First install only: on the iPhone, Settings → General → VPN & Device Management → your Apple ID → Trust
-   (and turn on Developer Mode if asked). Free signing expires after 7 days: press Run again to re-install.
+   (and turn on Developer Mode if asked). Free signing expires after 7 days. To renew it at any time, tell Claude Code "renew the app"
+   (or run `python3 .claude/skills/renewing-the-iphone-app/scripts/renew.py renew`). Never delete the app: that deletes your workouts.
 
 ## Importing from Muse
 

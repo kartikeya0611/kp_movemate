@@ -1,4 +1,9 @@
-# Vendored agent skills
+# Agent skills
+
+`renewing-the-iphone-app` was written for this project (26 Dec 2026): it renews the 7-day signing and reinstalls the app.
+The rest are vendored.
+
+## Vendored skills
 
 Copied after review on 2026-12-22: `SKILL.md` + reference guides + `LICENSE` only (no scripts, icons or other-tool configs).
 To update one: re-clone its repo, review the diff, copy again, and update the commit below.
