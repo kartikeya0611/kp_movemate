@@ -1,7 +1,7 @@
 import Foundation
 
-/// A plan file written by Muse (spec §5). Unknown fields are ignored.
-public struct PlanFile: Decodable, Sendable {
+/// A plan file written by Muse (spec §5), or by the app for Muse to read. Unknown fields are ignored.
+public struct PlanFile: Codable, Sendable {
     public var version: Int
     public var exercises: [ExerciseDTO]
     public var planDays: [PlanDayDTO]
@@ -19,7 +19,7 @@ public struct PlanFile: Decodable, Sendable {
     }
 }
 
-public struct ExerciseDTO: Decodable, Sendable {
+public struct ExerciseDTO: Codable, Sendable {
     public var name: String
     public var primaryMuscles: [String]
     public var equipment: String
@@ -28,14 +28,14 @@ public struct ExerciseDTO: Decodable, Sendable {
     public var formCues: [String]
 }
 
-public struct PlanDayDTO: Decodable, Sendable {
+public struct PlanDayDTO: Codable, Sendable {
     public var name: String
     public var sortOrder: Int
     public var notes: String?
     public var exercises: [PlanExerciseDTO]
 }
 
-public struct PlanExerciseDTO: Decodable, Sendable {
+public struct PlanExerciseDTO: Codable, Sendable {
     public var exercise: String
     public var targetSets: Int
     public var repRangeLow: Int?
