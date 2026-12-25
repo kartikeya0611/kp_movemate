@@ -36,6 +36,7 @@
     {"exercise": "Preacher Curl (EZ Bar)", "youtubeVideoID": "sxA__DoLsgo", "do": ["Keep upper arms on the pad", "Lower slowly to a full stretch"], "avoid": ["Elbows lifting off the pad", "Dropping fast into the bottom"]},
     {"exercise": "Dumbbell Concentration Curls", "youtubeVideoID": "llD6MImgqe8", "do": ["Rest elbow against your inner thigh", "Turn palm up and squeeze"], "avoid": ["Swinging your torso", "Elbow sliding up or levering off the thigh"]},
     {"exercise": "Cable Wood Chop", "youtubeVideoID": "gcGNypjIQDo", "do": ["Turn your trunk, arms long", "Let your back foot pivot"], "avoid": ["Pulling with your arms", "Letting the cable snap you back"]},
-    {"exercise": "Treadmill Incline Walk", "youtubeVideoID": "9ccVxEvWtpA", "do": ["Stand tall with a natural stride", "Swing your arms"], "avoid": ["Holding the handrails", "Leaning back against the incline"]}
+    {"exercise": "Treadmill Incline Walk", "youtubeVideoID": "9ccVxEvWtpA", "do": ["Stand tall with a natural stride", "Swing your arms"], "avoid": ["Holding the handrails", "Leaning back against the incline"]},
+    {"exercise": "Incline Press Machine", "youtubeVideoID": "LiDArz1R2NU", "do": ["Handles level with mid-chest", "Shoulder blades back on the pad"], "avoid": ["Shoulders rolling forward as you press", "Bouncing off the stops at the bottom"]}
   ]
 }

@@ -109,7 +109,7 @@ An exercise with no guide shows Muse's form cues instead, with no video.
 
 Do these on the iPhone 13.
 
-- [ ] Every video plays, shows the right exercise and agrees with its tips (all 36).
+- [ ] Every video plays, shows the right exercise and agrees with its tips (all 37).
 - [ ] The sheet opens from the day screen, an open workout card, a closed exercise, Add Exercise, Replace Exercise, Edit Day and History. The picture with the play mark opens only the sheet; the rest of its row still does what it did before.
 - [ ] In airplane mode the tips show and the video says it needs internet. "Try again" works once back online.
 - [ ] With music playing, open the sheet and play a video: the music keeps going.
