@@ -10,10 +10,10 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 |---|-------|--------|---------------|-------|
 | 1 | Skeleton + seed data | Done, on iPhone | `docs/superpowers/specs/2026-12-22-slice-1-skeleton-design.md` | 2026-12-22 |
 | 2 | Logging (+ polish) | Done, on iPhone | `docs/superpowers/specs/2026-12-22-slice-2-logging-design.md` | `433308e` |
-| 2b | Plan editor (by hand) | Deferred; user picks when | n/a | n/a |
+| 2b | Plan editor (by hand) | **Next.** Brief: `docs/slices/slice-2b-brief.md` | n/a | n/a |
 | 3 | Muse import (paste, file, Open in) | Done, on iPhone | `docs/superpowers/specs/2026-12-23-slice-3-import-design.md` | `75a8e55` |
 | 4 | Rest timer + Watch | Merged. iPhone part on iPhone; Watch app run in simulators only. **Real-Watch check pending registration** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-4-rest-watch-design.md` | `597913f` |
-| 5 | Demos (HD loops, cues) | Waiting | n/a | n/a |
+| 5 | Demos (HD loops, cues) | After 2b | n/a | n/a |
 | 6 | HealthKit write | Waiting | n/a | n/a |
 | 7 | Progress screens, body metrics, Lock Screen rest timer (Live Activity) | Waiting | n/a | n/a |
 | 8 | Direct Muse connector (free-tier cloud inbox) | Waiting | n/a | n/a |
@@ -30,7 +30,8 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 - $0, local-first, Apple frameworks only, public repo (never commit `data/seed/history.json`, `data/exercise-images/*.jpg`, `Local.xcconfig`, the Team ID).
 - The native Watch app is a must-have; Live Activity and notification mirroring are only stopgaps.
 - Free Apple account: weekly re-install accepted. Time-sensitive notifications are impossible; README has the Focus workaround.
-- Plan editor is "2b"; its timing is the user's call. The Live Activity (live Lock Screen timer) stays in slice 7 (confirmed again 2026-12-25, after testing slice 4).
+- Order: the plan editor (2b) comes first, then demos (5) (decided 2026-12-25).
+- The Live Activity (live Lock Screen timer) stays in slice 7 (confirmed again 2026-12-25, after testing slice 4).
 - Plan imports: days missing from a file are kept unless "Also remove these days" is on (off by default). Undo exists only for the last history import; plan imports have no undo.
 - **No "Copy for Muse" export.** Muse reads progress only through the direct connection in slice 8 (decided 2026-12-24).
 - **The phone auto-locks during a workout.** The keep-awake was removed in slice 4; don't bring it back (2026-12-25).
