@@ -26,6 +26,9 @@ const INSTRUCTIONS =
 
 // What a plan from Muse may contain. The app checks the same limits.
 const MAX_PLAN_BYTES = 200_000;
+// What was sent may be bigger than the tidy copy (extra spaces, unknown keys), but not
+// endlessly: beyond this it is refused unread, to stay within the 10 ms of computing.
+const MAX_SENT_PLAN_LENGTH = 2 * MAX_PLAN_BYTES;
 const MAX_DAYS = 14;
 const MAX_EXERCISES_PER_DAY = 30;
 const MAX_NAME_LENGTH = 100;
@@ -442,11 +445,10 @@ async function getBodyMeasurements(_args, env) {
 }
 
 async function sendPlan(args, env) {
+  if (JSON.stringify(args).length > MAX_SENT_PLAN_LENGTH) refuseTooLarge();
   const plan = cleanPlan(args);
   const text = JSON.stringify(plan);
-  if (new TextEncoder().encode(text).length > MAX_PLAN_BYTES) {
-    refuse("plan", `is larger than ${MAX_PLAN_BYTES / 1000} KB.`);
-  }
+  if (new TextEncoder().encode(text).length > MAX_PLAN_BYTES) refuseTooLarge();
   const now = env.now?.() ?? Date.now();
   const contentHash = hex(await sha256(text));
   const note =
@@ -524,21 +526,22 @@ async function storedDocument(env, name) {
 function cleanPlan(plan) {
   if (plan.version !== 1) refuse("version", "must be 1.");
   const exercises = list(plan.exercises, "exercises").map(cleanExercise);
-  const planDays = list(plan.planDays, "planDays").map(cleanDay);
+  const days = list(plan.planDays, "planDays");
+  if (days.length > MAX_DAYS) refuse("planDays", `at most ${MAX_DAYS} days.`);
+  const planDays = days.map(cleanDay);
   const removeDays = list(plan.removeDays ?? [], "removeDays")
     .map((name, i) => cleanName(name, `removeDays[${i}]`));
 
   if (planDays.length === 0 && removeDays.length === 0) {
     refuse("planDays", "send at least one day, or name one in removeDays.");
   }
-  if (planDays.length > MAX_DAYS) refuse("planDays", `at most ${MAX_DAYS} days.`);
-  const days = new Set();
+  const dayNames = new Set();
   planDays.forEach((day, i) => {
-    if (days.has(nameKey(day.name))) refuse(`planDays[${i}].name`, "this day is in the plan twice.");
-    days.add(nameKey(day.name));
+    if (dayNames.has(nameKey(day.name))) refuse(`planDays[${i}].name`, "this day is in the plan twice.");
+    dayNames.add(nameKey(day.name));
   });
   removeDays.forEach((name, i) => {
-    if (days.has(nameKey(name))) refuse(`removeDays[${i}]`, "this day is also in planDays.");
+    if (dayNames.has(nameKey(name))) refuse(`removeDays[${i}]`, "this day is also in planDays.");
   });
   return { version: 1, exercises, planDays, removeDays };
 }
@@ -597,6 +600,10 @@ function refuse(field, reason) {
   throw new BadInput(`${field}: ${reason}`);
 }
 
+function refuseTooLarge() {
+  refuse("plan", `is larger than ${MAX_PLAN_BYTES / 1000} KB.`);
+}
+
 function object(value, field) {
   if (!isObject(value)) refuse(field, "must be an object.");
 }
@@ -643,7 +650,13 @@ function date(value, field) {
 
 // Counts characters as the app does: an emoji made of several parts is one.
 function isLongerThan(text, max) {
-  return text.length > max && [...new Intl.Segmenter().segment(text)].length > max;
+  if (text.length <= max) return false; // every character takes at least one unit of length
+  let count = 0;
+  // Stops as soon as the answer is known, however long the text is.
+  for (const _ of new Intl.Segmenter().segment(text)) {
+    if (++count > max) return true;
+  }
+  return false;
 }
 
 // How names are compared, the same as in the app.

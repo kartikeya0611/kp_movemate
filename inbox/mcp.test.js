@@ -468,6 +468,60 @@ test("send_plan: every limit is refused with its field, and nothing is stored", 
   assert.deepEqual(await storedPlans(env), []);
 });
 
+// The next tests are about the work done before a refusal: Cloudflare allows 10 ms a request.
+
+test("oversized input is refused as a whole, before any of it is checked", async () => {
+  const env = makeEnv();
+  // Each also has a wrong value near the start, which must not be what gets reported.
+  const bad = day("");
+  const oversized = {
+    "a very long note": plan({ planDays: [bad, day("Legs", { notes: "n".repeat(900_000) })] }),
+    "one character made of very many": plan({ planDays: [bad, day("Legs", { notes: "a" + "\u0301".repeat(450_000) })] }),
+    "a huge list of days": plan({ planDays: Array(5000).fill(bad) }),
+    "a huge library": plan({ exercises: Array(200_000).fill(0) }),
+    "a huge removeDays": plan({ removeDays: Array(150_000).fill("") }),
+    "huge form cues": plan({ exercises: [exercise("", { formCues: Array(150_000).fill("") })] }),
+    "huge muscles": plan({ exercises: [exercise("", { primaryMuscles: Array(150_000).fill("") })] }),
+  };
+  for (const [label, args] of Object.entries(oversized)) {
+    assert.match(await refused(env, args), /^plan: .*200 KB/, label);
+  }
+  assert.deepEqual(await storedPlans(env), []);
+});
+
+test("too many days are refused before any day is checked", async () => {
+  const error = await refused(makeEnv(), plan({ planDays: Array(15).fill(day("")) }));
+  assert.ok(error.startsWith("planDays: "), error);
+});
+
+test("a long text is counted only until it is known to be too long", async (t) => {
+  const segment = Intl.Segmenter.prototype.segment;
+  let counted = 0;
+  t.mock.method(Intl.Segmenter.prototype, "segment", function (text) {
+    const segments = segment.call(this, text);
+    return {
+      *[Symbol.iterator]() {
+        for (const part of segments) {
+          counted++;
+          yield part;
+        }
+      },
+    };
+  });
+  const error = await refused(makeEnv(), plan({ planDays: [day("Pull", { notes: "n".repeat(300_000) })] }));
+  assert.ok(error.startsWith("planDays[0].notes: "), error);
+  assert.equal(counted, 1001);
+});
+
+test("a full plan near 200 KB is accepted, also with unknown keys on top", async () => {
+  const cues = (i) => exercise(`Extra ${i}`, { formCues: ["t".repeat(1000)] });
+  const full = plan({ exercises: [exercise(), ...Array.from({ length: 170 }, (_, i) => cues(i))] });
+  const env = makeEnv();
+  await sent(env, { ...full, comment: "c".repeat(150_000) });
+  const [waiting] = await waitingPlans(env);
+  assert.ok(waiting.json.length > 190_000 && waiting.json.length <= 200_000, String(waiting.json.length));
+});
+
 test("an exercise nobody has heard of is refused", async () => {
   const env = makeEnv();
   const unknown = { version: 1, exercises: [], planDays: [day("Pull", { exercises: [row("Made-up Press")] })] };
