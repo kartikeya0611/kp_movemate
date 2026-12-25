@@ -342,6 +342,31 @@ struct WorkoutSessionTests {
         #expect(try WorkoutSession.unfinished(in: ctx) === workout)
     }
 
+    @Test func finishOrDiscardDeletesAWorkoutWithNothingTicked() throws {
+        let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
+
+        let finished = try WorkoutSession.finishOrDiscard(workout, at: t0.addingTimeInterval(600), in: ctx)
+
+        #expect(!finished)
+        #expect(try ctx.fetchCount(FetchDescriptor<Workout>()) == 0)
+        #expect(try ctx.fetchCount(FetchDescriptor<WorkoutSet>()) == 0)
+    }
+
+    /// The user chose Discard because nothing was logged, and then a set ticked on the Watch arrived.
+    @Test func finishOrDiscardKeepsASetTickedMeanwhile() throws {
+        let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
+        let row = try item("Lat Pulldown", in: workout).sortedSets[0]
+        try tickFilled(row, at: t0.addingTimeInterval(300), in: ctx)
+
+        let end = t0.addingTimeInterval(600)
+        let finished = try WorkoutSession.finishOrDiscard(workout, at: end, in: ctx)
+
+        #expect(finished)
+        let kept = try #require(try ctx.fetch(FetchDescriptor<Workout>()).first)
+        #expect(kept.finishedAt == end)
+        #expect(kept.sets.map(\.completedAt) == [t0.addingTimeInterval(300)])
+    }
+
     @Test func discardDeletesEverything() throws {
         let workout = try WorkoutSession.start(day: pull, at: t0, in: ctx)
         try tickFilled(try item("Lat Pulldown", in: workout).sortedSets[0], at: t0, in: ctx)

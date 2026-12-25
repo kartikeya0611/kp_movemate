@@ -1,6 +1,5 @@
 import SwiftData
 import SwiftUI
-import UIKit
 import WorkoutCore
 
 /// The gym screen: one scrolling list of exercises with their set tables. Finished exercises fold to
@@ -293,7 +292,8 @@ struct ActiveWorkoutView: View {
         end(.finish(workout, at: .now))
     }
 
-    /// Closes the screen and lets RootView delete the workout once it has closed.
+    /// Closes the screen and lets RootView delete the workout once it has closed,
+    /// or finish it if a set ticked on the Watch has arrived by then.
     private func discard() {
         end(.discard(workout))
     }

@@ -203,6 +203,21 @@ public enum WorkoutSession {
         try context.save()
     }
 
+    /// Finishes the workout, or deletes it if no set is ticked. Returns true if it was finished.
+    ///
+    /// For a discard that rests on there being nothing to lose. It looks for ticked sets now, because some may have
+    /// arrived from the Watch since the user was told there were none.
+    @discardableResult
+    public static func finishOrDiscard(_ workout: Workout, at date: Date, in context: ModelContext) throws -> Bool {
+        do {
+            try finish(workout, at: date, in: context)
+            return true
+        } catch WorkoutSessionError.nothingLogged {
+            try discard(workout, in: context)
+            return false
+        }
+    }
+
     // MARK: - Helpers
 
     /// True when the exercise logs left and right rows (unilateral strength).

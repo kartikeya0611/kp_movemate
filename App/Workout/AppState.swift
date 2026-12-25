@@ -48,6 +48,8 @@ final class AppState {
     }
 
     /// Finishes or discards the workout in `pendingEnd`, if any. A finished workout opens in History.
+    /// Discard is only offered when nothing is ticked, so if a set has arrived from the Watch since,
+    /// the workout is finished instead.
     func completePendingEnd(in context: ModelContext) {
         guard let end = pendingEnd else { return }
         pendingEnd = nil
@@ -55,18 +57,24 @@ final class AppState {
         case .finish(let workout, _):
             do {
                 try WorkoutSession.finish(workout, at: end.date, in: context)
-                historyFocus = workout
-                selectedTab = .history
+                openInHistory(workout)
             } catch {
                 report(error, while: "finish the workout")
             }
         case .discard(let workout):
             do {
-                try WorkoutSession.discard(workout, in: context)
+                if try WorkoutSession.finishOrDiscard(workout, at: end.date, in: context) {
+                    openInHistory(workout)
+                }
             } catch {
                 report(error, while: "discard the workout")
             }
         }
+    }
+
+    private func openInHistory(_ workout: Workout) {
+        historyFocus = workout
+        selectedTab = .history
     }
 
     /// Shows the Import sheet for a file opened from outside the app. A live workout or a History edit

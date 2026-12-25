@@ -232,6 +232,15 @@ final class WatchStoreTests {
         #expect(try shownValues(at: at(5)).weightKg == 1.5)
     }
 
+    @Test(arguments: [(63.6, 1, 64.1), (17.1, -3, 15.6)])
+    func weightStaysExactThereAndBack(start: Double, steps: Int, turned: Double) throws {
+        store.receive(snapshot(values: SetValues(weightKg: start, reps: 10)), now: t0)
+        store.turnCurrentSet(.weight, steps: steps, now: at(1))
+        #expect(try shownValues(at: at(1)).weightKg == turned)
+        store.turnCurrentSet(.weight, steps: -steps, now: at(2))
+        #expect(try shownValues(at: at(2)).weightKg == start)
+    }
+
     @Test(arguments: [
         (ValueField.weight, 2, 500.0), (.reps, 5, 100.0), (.reps, -200, 0.0),
     ])

@@ -173,10 +173,11 @@ final class WatchLink: NSObject {
         }
     }
 
-    /// Applies commands that came without wanting an answer.
+    /// Applies commands that came without wanting an answer. The Watch usually sends the same ones as a message too,
+    /// which `reply` answers at once, so this snapshot can wait to be combined with others.
     private func receive(_ commands: [WatchCommand]) {
         guard let snapshot = apply(commands) else { return }
-        send(snapshot)
+        sendSoon(snapshot)
     }
 
     /// Applies commands from a message and returns the answer: the new snapshot, or an empty one, which
