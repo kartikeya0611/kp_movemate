@@ -28,7 +28,8 @@ public enum WorkoutSummary {
     }
 
     /// The exercise's best ticked working set: the heaviest, ties broken by reps ("72.5 × 8").
-    /// Bodyweight sets read "BW × 12". Cardio reads "15 min · 5.5 km/h". Nil when no working set is ticked.
+    /// Rows without reps don't count. Bodyweight sets read "BW × 12". Cardio reads "15 min · 5.5 km/h".
+    /// Nil when no working set counts.
     public static func bestSetText(_ item: WorkoutExercise) -> String? {
         let done = item.sortedSets.filter { $0.isCompleted && $0.setType != .warmup }
         if item.exercise?.kind == .cardio {
@@ -38,13 +39,9 @@ public enum WorkoutSummary {
             if let speed = set.speedKmh { parts.append("\(formatWeight(speed)) km/h") }
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
         }
-        let best = done.max { lhs, rhs in
-            let (lw, rw) = (lhs.weightKg ?? 0, rhs.weightKg ?? 0)
-            return lw != rw ? lw < rw : (lhs.reps ?? 0) < (rhs.reps ?? 0)
-        }
-        guard let best else { return nil }
-        let weight = best.weightKg.map(formatWeight) ?? "BW"
-        return "\(weight) × \(best.reps ?? 0)"
+        let counted = done.compactMap { BestSet(weightKg: $0.weightKg, reps: $0.reps) }
+        guard let best = counted.max(by: { $1.isBetter(than: $0) }) else { return nil }
+        return "\(weightLabel(best.weightKg)) × \(best.reps)"
     }
 
     /// The set to do now, by the same rule the Watch uses (`SetQueue`): "Set 3 · Lat Pulldown",
@@ -61,6 +58,12 @@ public enum WorkoutSummary {
                 .grouping(.never)
                 .locale(Locale(identifier: "en_US_POSIX"))
         )
+    }
+
+    /// A set's weight as History prints it: "72.5", or "BW" for none or 0 kg.
+    public nonisolated static func weightLabel(_ kg: Double?) -> String {
+        guard let kg, kg != 0 else { return "BW" }
+        return formatWeight(kg)
     }
 
     /// True when the exercise has set rows and every one is ticked.

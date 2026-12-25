@@ -33,7 +33,7 @@ enum HistoryFormat {
     static func values(of set: WorkoutSet, kind: ExerciseKind) -> String {
         switch kind {
         case .strength:
-            let weight = set.weightKg.map(WorkoutSummary.formatWeight) ?? "BW"
+            let weight = WorkoutSummary.weightLabel(set.weightKg)
             let reps = set.reps.map(String.init) ?? "—"
             return "\(weight) × \(reps)"
         case .cardio:
