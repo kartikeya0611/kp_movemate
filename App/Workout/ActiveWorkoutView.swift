@@ -1,6 +1,5 @@
 import SwiftData
 import SwiftUI
-import UIKit
 import WorkoutCore
 
 /// The gym screen: one scrolling list of exercises with their set tables. Finished exercises fold to
@@ -100,9 +99,6 @@ struct ActiveWorkoutView: View {
             }
         }
         .workoutErrorAlert()
-        // Keep the phone awake during a live workout, so it doesn't auto-lock between sets.
-        .onAppear { if mode == .live { UIApplication.shared.isIdleTimerDisabled = true } }
-        .onDisappear { if mode == .live { UIApplication.shared.isIdleTimerDisabled = false } }
         .onChange(of: scenePhase) { _, phase in
             // Typed values are already in the model; make sure they reach the disk before a possible kill.
             if phase != .active {
@@ -296,7 +292,8 @@ struct ActiveWorkoutView: View {
         end(.finish(workout, at: .now))
     }
 
-    /// Closes the screen and lets RootView delete the workout once it has closed.
+    /// Closes the screen and lets RootView delete the workout once it has closed,
+    /// or finish it if a set ticked on the Watch has arrived by then.
     private func discard() {
         end(.discard(workout))
     }

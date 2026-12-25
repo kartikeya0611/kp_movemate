@@ -33,7 +33,7 @@ Not needed now: Supabase, Cloudflare, any paid account.
 ## 2. Architecture
 
 1. **iPhone app — SwiftUI.** Plan days, create/edit workouts, active workout, set logging, one-tap demos, rest timer, history, progress, import from Muse.
-2. **Watch app — watchOS SwiftUI.** Current exercise/set, tick a set, rest countdown with haptics, pause/skip/+30s. Syncs with the phone via WatchConnectivity. **The Watch owns its rest timer** (stores the end time, schedules a local notification) so it keeps counting and buzzes with the phone locked in a pocket.
+2. **Watch app — watchOS SwiftUI.** Current set (weight and reps editable with the Crown), next set, tick button, rest countdown with −15 / Skip / +15. Syncs with the phone via WatchConnectivity; the phone holds the master copy, and the Watch keeps working out of reach and catches up later. **The device you tick on owns the rest's alert:** a set ticked on the Watch always buzzes the wrist (its own local notification); a set ticked on the phone alerts on the phone while it is in use, and iOS passes that alert to the Watch when the phone is locked.
 3. **Storage — SwiftData on device.** Single source of truth. No backend in v1.
 4. **Muse → app: import.** Muse produces workouts/plans in the JSON format in section 5; the app imports via "Import from clipboard" or by opening a `.json` file (share sheet / Files). Also accept CSV plan import later.
 5. **HealthKit (later slice).** Write completed workouts (strength training; walking for the incline walk). Ask permission in context. The rest timer must not depend on HealthKit.
@@ -67,12 +67,12 @@ Seed data from Muse (22 Dec 2026), bundled in the app and loaded on first launch
 2. **Plan editor** — add/edit/reorder plan days and exercises, sets, rep range, rest. I can build any workout by hand.
 3. **Active workout** — per set: weight, reps, big tick button. Last session prefilled ("Last: 70 kg × 10"). Ticking starts the rest timer with the planned rest. Add an ad-hoc exercise mid-workout.
 4. **Exercise demo sheet** — one tap on any exercise name or ▶: high-quality looping video, target muscles, 2–3 form cues. Headline feature.
-5. **Rest timer** — full-width countdown on phone and watch, +30s / pause / skip, haptic + sound at zero, "next: Set 2 · Lat Pulldown". Also on the Lock Screen (Live Activity) — later polish.
+5. **Rest timer** — countdown on phone and watch, −15 / Skip / +15, haptic + sound at zero, "next: Set 2 · Lat Pulldown". Also on the Lock Screen (Live Activity) — later polish.
 6. **Import** — paste or open Muse JSON, preview what will be added/changed, confirm.
 7. **History** — completed workouts, set by set, editable/deletable; loads gradually as you scroll.
 8. **Progress** — styled like MoveMate's progress screens (top set per exercise over time, sessions per week, personal records). Swift Charts.
 
-Watch screens (v1): current exercise + set, tick button, rest countdown. Nothing else.
+Watch screens (v1): current set (editable) + tick button + next set, and the rest countdown + next set. Nothing else.
 
 ## 5. Muse import format (confirmed with Muse; real example: `data/seed/plan.json`)
 
@@ -115,7 +115,8 @@ High-quality HEVC (`.mov`/`.mp4`) loops bundled in the app for every plan exerci
    - *Slice 2 as built (22 Dec 2026):* logging shipped first. The hand-made plan editor is deferred to its own slice, "2b", and its timing is up to the user (before slice 3 or later). A phone-only rest countdown (with a notification) arrived early; slice 4 adds the Watch side.
 3. **Muse import.** Clipboard + file import with preview.
    - *Slice 3 as built (24 Dec 2026):* one Import screen on the Plan tab (Paste, Choose File, or a `.json` opened from Files / the share sheet) detects plan or history and previews it before saving. Plan days in the file replace that day; other days are kept unless "Also remove these days" is on. History skips duplicates, and the last history import can be undone. Design: `docs/superpowers/specs/2026-12-23-slice-3-import-design.md`.
-4. **Rest timer + Watch.** Auto-start on tick, watch countdown + haptics, +30s/pause/skip. Test with phone locked in a pocket. (Moved ahead of demos — it's the most-missed feature, and licensed clips aren't sourced yet.)
+4. **Rest timer + Watch.** Auto-start on tick, watch countdown + haptics, −15/Skip/+15. Test with phone locked in a pocket. (Moved ahead of demos — it's the most-missed feature, and licensed clips aren't sourced yet.)
+   - *Slice 4 as built (25 Dec 2026):* the Watch app has a set screen and a rest screen, and syncs both ways with the phone. The phone no longer keeps its screen on during a workout. The Watch app is not yet embedded in the iPhone app, so the first check in section 8 is **pending registration** of the Watch (steps in `docs/slices/slice-4-handoff.md`). Design: `docs/superpowers/specs/2026-12-25-slice-4-rest-watch-design.md`.
 5. **Demos.** Demo sheet with HD loops and cues on every plan exercise (placeholder + cues until licensed clips exist).
 6. **HealthKit write.** Save completed workouts to Apple Health.
 7. **Progress screens** in MoveMate's style, body metrics, Lock Screen rest timer.

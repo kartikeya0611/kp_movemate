@@ -65,3 +65,61 @@ func tickFilled(_ set: WorkoutSet, at date: Date, in ctx: ModelContext) throws -
     }
     return try WorkoutSession.tick(set, at: date, in: ctx)
 }
+
+/// Stands in for the phone's rest countdown and remembers what it was told.
+@MainActor
+final class FakeRest: RestHolding {
+    var timer: RestTimer?
+    private(set) var replaceCount = 0
+    /// Runs inside `replace`, like the real one telling `PhoneSync` that the rest changed.
+    var onReplace: @MainActor () -> Void = {}
+
+    func replace(with timer: RestTimer?) {
+        self.timer = timer
+        replaceCount += 1
+        onReplace()
+    }
+}
+
+/// Settings kept in memory. A real throwaway suite leaves a file in ~/Library/Preferences for every test.
+final class InMemoryDefaults: UserDefaults, @unchecked Sendable {
+    private var values: [String: Any] = [:]
+
+    override func data(forKey defaultName: String) -> Data? { values[defaultName] as? Data }
+    override func bool(forKey defaultName: String) -> Bool { values[defaultName] as? Bool ?? false }
+    override func set(_ value: Any?, forKey defaultName: String) { values[defaultName] = value }
+    override func set(_ value: Bool, forKey defaultName: String) { values[defaultName] = value }
+    override func removeObject(forKey defaultName: String) { values[defaultName] = nil }
+}
+
+/// Remembers which "Rest over" alerts the Watch asked for.
+@MainActor
+final class FakeAlerts: RestAlerting {
+    enum Call: Equatable {
+        case schedule(Date, String)
+        case cancel
+    }
+
+    private(set) var calls: [Call] = []
+
+    func schedule(at date: Date, body: String) { calls.append(.schedule(date, body)) }
+    func cancel() { calls.append(.cancel) }
+}
+
+extension WatchStore {
+    /// Ticks the set the user would tap: the one to do now, even if a rest screen covers it.
+    func tickCurrentSet(now: Date) {
+        switch screen(at: now) {
+        case let .set(current, _), let .rest(_, current?): tick(current.row.id, now: now)
+        case .rest, .allDone, .noWorkout: tick(UUID(), now: now)
+        }
+    }
+
+    /// Turns the Crown for the set to do now, even if a rest screen covers it.
+    func turnCurrentSet(_ field: ValueField, steps: Int, now: Date) {
+        switch screen(at: now) {
+        case let .set(current, _), let .rest(_, current?): turn(field, steps: steps, for: current.row.id, now: now)
+        case .rest, .allDone, .noWorkout: turn(field, steps: steps, for: UUID(), now: now)
+        }
+    }
+}

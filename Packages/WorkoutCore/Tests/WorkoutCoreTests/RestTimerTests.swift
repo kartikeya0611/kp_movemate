@@ -42,6 +42,51 @@ struct RestTimerTests {
         #expect(timer.isFinished(at: t0.addingTimeInterval(500)))
     }
 
+    @Test func newRestBelongsToThePhoneAndChangedWhenItStarted() {
+        let timer = timer()
+        #expect(timer.startedAt == t0)
+        #expect(timer.changedAt == t0)
+        #expect(timer.owner == .phone)
+    }
+
+    @Test func addingKeepsTheStartAndRecordsTheChange() {
+        let watch = RestTimer(setID: setID, startedAt: t0, seconds: 90, nextLabel: "", owner: .watch)
+        let longer = watch.adding(seconds: 15, now: t0.addingTimeInterval(30))
+        #expect(longer.startedAt == t0)
+        #expect(longer.changedAt == t0.addingTimeInterval(30))
+        #expect(longer.owner == .watch)
+    }
+
+    @Test func fractionLeft() {
+        let timer = timer()
+        #expect(timer.fractionLeft(at: t0) == 1)
+        #expect(timer.fractionLeft(at: t0.addingTimeInterval(45)) == 0.5)
+        #expect(timer.fractionLeft(at: t0.addingTimeInterval(90)) == 0)
+        #expect(timer.fractionLeft(at: t0.addingTimeInterval(-10)) == 1)
+
+        let halfway = t0.addingTimeInterval(45)
+        let longer = timer.adding(seconds: 15, now: halfway)
+        #expect(longer.fractionLeft(at: halfway) == 60.0 / 105.0)
+    }
+
+    @Test func fractionLeftOfAnEmptyRestIsZero() {
+        #expect(timer(seconds: 0).fractionLeft(at: t0) == 0)
+    }
+
+    @Test func endingAtANewTime() {
+        let changed = t0.addingTimeInterval(10)
+        let moved = timer().ending(at: t0.addingTimeInterval(120), changedAt: changed)
+        #expect(moved.endsAt == t0.addingTimeInterval(120))
+        #expect(moved.changedAt == changed)
+        #expect(moved.startedAt == t0)
+        #expect(moved.setID == setID)
+    }
+
+    @Test func endingNeverBeforeNow() {
+        let now = t0.addingTimeInterval(30)
+        #expect(timer().ending(at: t0, changedAt: now).endsAt == now)
+    }
+
     @Test func codableRoundTrip() throws {
         let original = timer()
         let data = try JSONEncoder().encode(original)

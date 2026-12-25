@@ -133,6 +133,9 @@ struct SetRowView: View {
         Binding(
             get: { texts[field] ?? "" },
             set: { newText in
+                // The box can hand back the text it already shows. The Watch may have changed the number since,
+                // so only real typing is written.
+                guard newText != texts[field] else { return }
                 texts[field] = newText
                 write(field)
             }
@@ -213,6 +216,7 @@ struct SetRowView: View {
     }
 
     /// Saves what was typed (it is already in the model) and puts back any box that isn't a number.
+    /// The box just left then shows the stored value: the Watch may have changed it while the box was in use.
     private func commitEdits() {
         guard !isGone else { return }
         revertInvalidTexts()
@@ -221,6 +225,7 @@ struct SetRowView: View {
         } catch {
             appState.report(error, while: "save the set")
         }
+        refreshTexts()
     }
 
     /// Copies one box into the model when it holds a number (or is empty); no save.

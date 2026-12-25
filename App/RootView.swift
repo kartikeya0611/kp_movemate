@@ -6,7 +6,8 @@ import WorkoutCore
 /// The app's three tabs. Loads Muse's bundled plan and history on first launch.
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
-    @State private var appState = AppState()
+    /// Made by `WorkoutApp`, which has already restored the rest.
+    @Bindable var appState: AppState
     /// Shown only once the Import sheet has closed, so the alert isn't lost behind it.
     @State private var showingImportMessage = false
 
@@ -44,10 +45,7 @@ struct RootView: View {
         .environment(appState)
         // A .json file sent to the app from Files or the share sheet.
         .onOpenURL(perform: openFile)
-        .task {
-            appState.rest.restore()
-            runLaunchSetup()
-        }
+        .task { runLaunchSetup() }
     }
 
     /// Finishes or discards first, so a waiting file is previewed against the up-to-date store.

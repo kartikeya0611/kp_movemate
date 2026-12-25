@@ -38,21 +38,10 @@ public enum WorkoutSummary {
         return "\(weight) × \(best.reps ?? 0)"
     }
 
-    /// The first unticked working row, by exercise order then row order: "Set 3 · Lat Pulldown",
-    /// or "Set 2 R · …" for a left/right row. Nil when nothing is left.
+    /// The set to do now, by the same rule the Watch uses (`SetQueue`): "Set 3 · Lat Pulldown",
+    /// "Set 2 R · …" for a left/right row, or "Warm-up · …". Nil when nothing is left.
     public static func nextUpLabel(_ workout: Workout) -> String? {
-        for item in workout.sortedExercises {
-            guard let set = item.sortedSets.first(where: { !$0.isCompleted && $0.setType != .warmup }) else { continue }
-            let side = switch set.side {
-            case .left: " L"
-            case .right: " R"
-            case nil: ""
-            }
-            let name = item.exercise?.name ?? "Exercise"
-            if set.setType == .drop { return "Drop set · \(name)" }
-            return "Set \(WorkoutSession.setNumber(set))\(side) · \(name)"
-        }
-        return nil
+        SetQueue.current(in: SnapshotBuilder.info(for: workout).exercises)?.nextLabel
     }
 
     /// Kilograms without a trailing ".0": "70", "72.5". Fixed locale so it never prints "72,5".

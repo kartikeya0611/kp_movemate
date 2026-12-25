@@ -55,11 +55,7 @@ struct WorkoutStarter {
     func finishAndStart(_ blocked: BlockedWorkoutStart) {
         appState.rest.skip()
         do {
-            do {
-                try WorkoutSession.finish(blocked.current, at: .now, in: context)
-            } catch WorkoutSessionError.nothingLogged {
-                try WorkoutSession.discard(blocked.current, in: context)
-            }
+            try WorkoutSession.finishOrDiscard(blocked.current, at: .now, in: context)
         } catch {
             appState.report(error, while: "finish the workout")
             return
