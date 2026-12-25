@@ -82,6 +82,24 @@ struct WorkoutSummaryTests {
         #expect(WorkoutSummary.bestSetText(cardio.exercises[0]) == "20 min · 6 km/h")
     }
 
+    @Test func bestSetSkipsRowsWithoutReps() throws {
+        let workout = logWorkout(ctx, exercise: lat, startedAt: t0, sets: [
+            (0, nil, .normal, 100, 0),
+            (1, nil, .normal, 80, nil),
+            (2, nil, .normal, 50, 10),
+        ])
+        let item = workout.exercises[0]
+        #expect(WorkoutSummary.bestSetText(item) == "50 × 10")
+
+        item.sortedSets[2].completedAt = nil
+        #expect(WorkoutSummary.bestSetText(item) == nil)
+    }
+
+    @Test func bestSetZeroKilogramsReadsBodyweight() throws {
+        let workout = logWorkout(ctx, exercise: lat, startedAt: t0, sets: [(0, nil, .normal, 0, 12)])
+        #expect(WorkoutSummary.bestSetText(workout.exercises[0]) == "BW × 12")
+    }
+
     @Test func nextUpLabelSkipsTicked() throws {
         let workout = try WorkoutSession.start(day: pullDay(), at: t0, in: ctx)
         let first = workout.sortedExercises[0]

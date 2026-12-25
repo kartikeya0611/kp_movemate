@@ -161,6 +161,34 @@ iOS lets you swipe it away; the app puts it back the next time you open it. The 
       the card doesn't keep taking the screen from Apple's Workout app.
 - [ ] VoiceOver reads the card and the Skip button.
 
+## Progress
+
+The Progress tab shows what got better in the last workout and since last month, how often you train, and your best for every exercise.
+Tap an exercise to see it over time. A record is a heavier set, or more reps at the same weight; exercises done without weight count total reps in one workout.
+Warm-ups and sets without reps don't count.
+
+**Body weight** is at the bottom of the tab: + adds an entry (the waist is optional), tapping one corrects it, and swiping it left deletes it.
+
+All of it is worked out on the phone from what you logged, and works offline.
+
+### Manual test — slice 7, Progress
+
+- [ ] Installing over the existing app keeps the plan and history.
+- [ ] The last workout, its records and the best sets match History.
+- [ ] Edit a workout in History, then delete one: Progress follows both times.
+- [ ] Pull-ups done without weight show total reps in one workout.
+- [ ] Finish a workout: Progress shows it when you go there.
+- [ ] On an exercise done at least twice, tap a point on the chart: the nearest one is picked, and its date and set show below.
+- [ ] Scroll the exercise and body weight screens with the drag starting on the chart: they scroll.
+- [ ] In Progress and History, dates from another year show their year; this year's don't.
+- [ ] Add a body weight, correct it, then delete it: the row on the tab follows, and says "Add" once there are none.
+- [ ] Type a wrong weight (like 5): the accepted range shows under it and Save is off.
+- [ ] Open a Muse file from Files while the body weight form is open: the import opens after the form closes.
+- [ ] In airplane mode all of it works.
+- [ ] VoiceOver reads every card and chart, and never an estimated strength number.
+- [ ] With the largest text size everything can be read and used.
+- [ ] The tab opens without a pause.
+
 ## Apple Watch
 
 The Watch app (`WorkoutWatch` scheme) shows the current set, the next set and the rest countdown. Start the workout on the iPhone,

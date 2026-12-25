@@ -20,9 +20,7 @@ struct RootView: View {
                 HistoryView()
             }
             Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
-                PlaceholderTab(title: "Progress", systemImage: "chart.line.uptrend.xyaxis",
-                               message: "Charts and personal records are coming in a later update.")
-                    .resumeBarInset()
+                ProgressHomeView()
             }
         }
         // On launch an unfinished workout only shows the Resume bar; it never opens by itself.
@@ -44,10 +42,11 @@ struct RootView: View {
         } message: {
             Text(appState.importMessage ?? "")
         }
-        // A covering screen (live workout, History edit, Import, the plan editor or an exercise demo) shows the
-        // alert itself.
+        // A covering screen (live workout, History edit, Import, the plan editor, the body weight form or an
+        // exercise demo) shows the alert itself.
         .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil
-            && appState.importRequest == nil && appState.planEditor == nil && appState.demo == nil)
+            && appState.importRequest == nil && appState.planEditor == nil
+            && appState.bodyWeightForm == nil && appState.demo == nil)
         .environment(appState)
         // A tap on the Lock Screen card, or a .json file sent to the app from Files or the share sheet.
         .onOpenURL { url in
