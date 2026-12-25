@@ -270,6 +270,16 @@ struct MuseExportTests {
         #expect(notes == [["exercise": "Row", "text": "A"], ["exercise": "Curl", "text": "B"]])
     }
 
+    @Test func aWorkoutFingerprintCoversItsStartTime() async throws {
+        let container = try WorkoutStore.makeContainer(inMemory: true)
+        let ctx = ModelContext(container)
+        let session = try workout(1, on: Date(timeIntervalSince1970: 1_772_712_000), in: ctx)
+        try ctx.save()
+        let item = try #require(try await MuseExporter(modelContainer: container)
+            .workouts(ids: [session.id.uuidString]).first)
+        #expect(item.fingerprint == ShareFormat.fingerprint(of: "1772712000\n" + item.json))
+    }
+
     @Test(arguments: [false, true])
     func onlyTickedSetsOfFinishedWorkoutsAreShared(onDisk: Bool) async throws {
         try await withStore(onDisk: onDisk) { container in
@@ -372,7 +382,7 @@ struct MuseExportTests {
     }
 
     enum Edit: String, CaseIterable {
-        case rep, note, exerciseNote, title, date, exerciseName, bodyWeight
+        case rep, note, exerciseNote, title, date, startTime, exerciseName, bodyWeight
     }
 
     @Test(arguments: Edit.allCases)
@@ -392,6 +402,7 @@ struct MuseExportTests {
         case .exerciseNote: part.notes = "Slower"
         case .title: session.title = "Back"
         case .date: session.startedAt = try date(9)
+        case .startTime: session.startedAt = try date(1, hour: 18)   // the same day, so the JSON is the same
         case .exerciseName: try #require(part.exercise).name = "Seated Row"
         case .bodyWeight: ctx.insert(BodyMetric(measuredAt: try date(3), weightKg: 79))
         }
@@ -417,64 +428,137 @@ struct MuseExportTests {
         }
     }
 
-    // MARK: Memory and threads
+    // MARK: Slices and threads
 
-    private struct Read: Equatable {
-        let workouts: Int
-        let onMainThread: Bool
-        let freshContext: Bool
+    private struct Seen: Sendable {
+        var readWorkouts: [Int] = []
+        var readsOnMain: [Bool] = []
+        var freshContexts: [Bool] = []
+        var encodesOnMain: [Bool] = []
+        var sliceTimes: [Duration] = []
     }
 
-    /// Runs `body` and lists every context the exporter read through.
-    private func reads(during body: nonisolated(nonsending) () async throws -> Void) async throws -> [Read] {
-        let log = Mutex<[Read]>([])
+    /// Runs `body` and records what the exporter read, where it encoded and how long each slice took.
+    private func watch(during body: nonisolated(nonsending) () async throws -> Void) async throws -> Seen {
+        let log = Mutex(Seen())
         try await MuseExporter.$onRead.withValue({ context, workouts in
-            let read = Read(workouts: workouts, onMainThread: pthread_main_np() != 0, freshContext: context.author == nil)
+            let fresh = context.author == nil
             context.author = "seen"
-            log.withLock { $0.append(read) }
-        }, operation: body)
+            log.withLock {
+                $0.readWorkouts.append(workouts)
+                $0.readsOnMain.append(pthread_main_np() != 0)
+                $0.freshContexts.append(fresh)
+            }
+        }, operation: {
+            try await MuseExporter.$onEncode.withValue({
+                log.withLock { $0.encodesOnMain.append(pthread_main_np() != 0) }
+            }, operation: {
+                try await MuseExporter.$onSliceEnd.withValue({ time in
+                    log.withLock { $0.sliceTimes.append(time) }
+                }, operation: body)
+            })
+        })
         return log.withLock { $0 }
     }
 
-    @Test func manyWorkouts() async throws {
-        try await withStore(onDisk: true) { container in
-            let ctx = ModelContext(container)
-            ctx.autosaveEnabled = false
-            let rowing = exercise("Cable Row", in: ctx)
-            for number in 1...500 {
-                let session = try workout(number, on: try date(1).addingTimeInterval(Double(number) * 86_400), in: ctx)
-                let part = slot(rowing, order: 0, in: session, ctx)
-                for index in 0..<25 { row(index, in: part, ctx, kg: 40, reps: number % 20 + 1) }
+    /// 500 workouts of 25 sets, the plan from the repo and 500 body entries.
+    private func fillLargeStore(_ ctx: ModelContext) throws {
+        ctx.autosaveEnabled = false
+        try PlanImporter.seedIfEmpty(context: ctx, planData: seedPlanData())
+        let library = try ctx.fetch(FetchDescriptor<Exercise>(sortBy: [SortDescriptor(\.name)]))
+        let days = try ctx.fetch(FetchDescriptor<PlanDay>())
+        for number in 1...500 {
+            let start = try date(1).addingTimeInterval(Double(number) * 86_400)
+            let session = try workout(number, on: start, day: days[number % days.count], in: ctx)
+            for order in 0..<5 {
+                let part = slot(library[(number + order) % library.count], order: order, in: session, ctx)
+                for index in 0..<5 { row(index, in: part, ctx, kg: 40, reps: number % 20 + 1) }
             }
-            try ctx.save()
+            ctx.insert(BodyMetric(measuredAt: start, weightKg: 80, waistCm: 90))
+        }
+        try ctx.save()
+    }
 
+    @Test func largeHistoryIsReadInSlicesOnTheMainThreadAndEncodedOffIt() async throws {
+        try await withStore(onDisk: true) { container in
+            try fillLargeStore(ModelContext(container))
             let exporter = MuseExporter(modelContainer: container)
+            let ids = try (1...500).map { try uuid($0).uuidString }
+
             let clock = ContinuousClock()
             var checklist: ShareChecklist?
-            var batches: [Read] = []
+            var seen = Seen()
             let taken = try await clock.measure {
-                batches = try await reads { checklist = try await exporter.checklist() }
+                seen = try await watch { checklist = try await exporter.checklist() }
             }
-            print("Checklist of 500 workouts took \(taken)")
-
-            let ids = try (1...500).map { try uuid($0).uuidString }
             #expect(checklist?.workouts.map(\.id) == ids)
-            #expect(batches.map(\.workouts).filter { $0 > 0 } == Array(repeating: 50, count: 10))
-            #expect(batches.allSatisfy { $0.freshContext && !$0.onMainThread })
+            let workoutSlices = seen.readWorkouts.filter { $0 > 0 }
+            #expect(workoutSlices == Array(repeating: MuseExporter.sliceSize, count: 500 / MuseExporter.sliceSize))
+            #expect(seen.readsOnMain.allSatisfy { $0 })
+            #expect(seen.freshContexts.allSatisfy { $0 })
+            #expect(seen.encodesOnMain.count == 502)
+            #expect(seen.encodesOnMain.allSatisfy { !$0 })
+            // The ids come first, then the workouts, then the plan and the body.
+            #expect(seen.sliceTimes.count == workoutSlices.count + 3)
+            let onMain = seen.sliceTimes.reduce(.zero, +)
+            let workoutTimes = seen.sliceTimes.dropFirst().dropLast(2)
+            print("""
+                500 workouts, slices of \(MuseExporter.sliceSize): total \(taken), main \(onMain), \
+                id slice \(seen.sliceTimes[0]), longest workout slice \(workoutTimes.max() ?? .zero), \
+                plan \(seen.sliceTimes[seen.sliceTimes.count - 2]), body \(seen.sliceTimes[seen.sliceTimes.count - 1])
+                """)
 
-            let wanted = Array(ids.prefix(120))
+            let wanted = Array(ids.prefix(12).reversed())
             var items: [SharedItem] = []
-            let fetched = try await reads { items = try await exporter.workouts(ids: wanted) }
+            let fetched = try await watch { items = try await exporter.workouts(ids: wanted) }
             #expect(items.map(\.id) == wanted)
-            #expect(fetched.map(\.workouts) == [50, 50, 20])
-            #expect(fetched.allSatisfy { $0.freshContext && !$0.onMainThread })
+            #expect(fetched.readWorkouts == [0] + Array(repeating: MuseExporter.sliceSize, count: 12 / MuseExporter.sliceSize))
+            #expect(fetched.readsOnMain.allSatisfy { $0 })
+            #expect(fetched.encodesOnMain.allSatisfy { !$0 })
         }
     }
 
     @Test(arguments: SharedDocument.allCases)
-    func documentsAreBuiltOffTheMainThread(name: SharedDocument) async throws {
+    func documentsAreReadOnTheMainThreadAndEncodedOffIt(name: SharedDocument) async throws {
         let exporter = MuseExporter(modelContainer: try WorkoutStore.makeContainer(inMemory: true))
-        let seen = try await reads { _ = try await exporter.document(name) }
-        #expect(seen == [Read(workouts: 0, onMainThread: false, freshContext: true)])
+        let seen = try await watch { _ = try await exporter.document(name) }
+        #expect(seen.readsOnMain == [true])
+        #expect(seen.encodesOnMain == [false])
+    }
+
+    enum Change: CaseIterable {
+        case delete, moveLater, moveEarlier
+    }
+
+    /// Changes a workout that has been read, and one that hasn't, after the first slice of workouts.
+    @Test(arguments: Change.allCases)
+    func aChangeBetweenSlicesSkipsAndRepeatsNothing(change: Change) async throws {
+        let container = try WorkoutStore.makeContainer(inMemory: true)
+        let ctx = ModelContext(container)
+        let rowing = exercise("Cable Row", in: ctx)
+        var sessions: [Workout] = []
+        for number in 1...12 {
+            let session = try workout(number, on: try date(number), in: ctx)
+            row(0, in: slot(rowing, order: 0, in: session, ctx), ctx)
+            sessions.append(session)
+        }
+        try ctx.save()
+
+        let targets = [sessions[0], sessions[8]]
+        let newStart = try date(change == .moveLater ? 25 : 1, hour: 6)
+        var slices = 0
+        let exporter = MuseExporter(modelContainer: container)
+        let checklist = try await MuseExporter.$onSliceEnd.withValue({ _ in
+            slices += 1
+            guard slices == 2 else { return }   // the ids, then the first workouts
+            for target in targets {
+                if change == .delete { ctx.delete(target) } else { target.startedAt = newStart }
+            }
+            #expect(throws: Never.self) { try ctx.save() }
+        }, operation: { try await exporter.checklist() })
+
+        // The deleted one that was already read stays until the next sync.
+        let expected = (1...12).filter { change != .delete || $0 != 9 }
+        #expect(checklist.workouts.map(\.id) == (try expected.map { try uuid($0).uuidString }))
     }
 }

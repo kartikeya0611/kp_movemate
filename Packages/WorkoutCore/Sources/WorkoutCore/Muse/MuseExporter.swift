@@ -3,208 +3,285 @@ import SwiftData
 
 /// Turns the store into what is shared with Muse. It only reads: nothing is changed or saved.
 ///
-/// The work runs off the main thread (`@concurrent`): an actor's own executor may run on the thread that
-/// calls it, which would make the screen stutter. Every read uses a fresh `ModelContext`, so it sees the
-/// last save and lets go of what it loaded.
-@ModelActor
-public actor MuseExporter {
-    /// Workouts are read this many at a time, so a long history is never all in memory.
-    private static let batchSize = 50
+/// **Reading happens on the main actor, and this relies on every save and delete in the app being there
+/// too.** Following a relationship of a model that another context has deleted stops the app with a
+/// fatal error that can't be caught. So the store is read in small synchronous slices on the main actor:
+/// each makes a fresh `ModelContext`, fetches, and copies what it needs into plain values, with no
+/// `await` inside, so no delete can happen in the middle of it. No model leaves its slice. A save or
+/// delete made off the main actor would bring the crash back.
+///
+/// Sorting, JSON encoding and hashing work on the copies, off the main thread (`@concurrent`), and
+/// the main actor is free between slices.
+public struct MuseExporter: Sendable {
+    /// Workouts copied in one slice. With 25 sets each, a slice of 2 takes about 4 ms on the main actor in a
+    /// release build on a Mac (5 take 9 ms); bigger ones leave a slower iPhone too little of its frame.
+    static let sliceSize = 2
 
-    /// For tests: told about each context that is read through, and how many workouts it loaded.
+    /// For tests: called inside each slice with its context and the number of workouts it fetched.
     @TaskLocal static var onRead: (@Sendable (ModelContext, Int) -> Void)?
+    /// For tests: called on the main actor after each slice, with the time the slice took.
+    @TaskLocal static var onSliceEnd: (@MainActor @Sendable (Duration) -> Void)?
+    /// For tests: called wherever copied values are turned into JSON.
+    @TaskLocal static var onEncode: (@Sendable () -> Void)?
 
+    private let modelContainer: ModelContainer
+
+    public init(modelContainer: ModelContainer) {
+        self.modelContainer = modelContainer
+    }
+
+    @concurrent
     public func checklist() async throws -> ShareChecklist {
-        try await Self.checklist(in: modelContainer)
+        // The ids are read first: unlike an offset, they still point at the same workouts after a delete.
+        let ids = try await Self.finishedWorkouts(in: modelContainer)
+        var entries: [ShareChecklist.Entry] = []
+        try await forEachWorkout(ids) { item in
+            entries.append(.init(id: item.id, fingerprint: item.fingerprint))
+        }
+        return ShareChecklist(
+            workouts: entries.sorted { $0.id < $1.id },
+            planFingerprint: try await document(.plan).fingerprint,
+            bodyFingerprint: try await document(.body).fingerprint)
     }
 
     /// The finished workouts with these ids, in the order asked for. Ids that are gone are left out.
+    @concurrent
     public func workouts(ids: [String]) async throws -> [SharedItem] {
-        try await Self.workouts(ids: ids, in: modelContainer)
-    }
-
-    public func document(_ name: SharedDocument) async throws -> SharedItem {
-        try await Self.document(name, in: modelContainer)
-    }
-
-    // MARK: Reading
-
-    @concurrent
-    private static func checklist(in container: ModelContainer) async throws -> ShareChecklist {
-        var entries: [ShareChecklist.Entry] = []
-        var offset = 0
-        var count = 0
-        repeat {
-            try Task.checkCancellation()
-            // Oldest first, so a workout finished meanwhile lands at the end and shifts nothing.
-            var descriptor = FetchDescriptor<Workout>(
-                predicate: #Predicate { $0.finishedAt != nil },
-                sortBy: [SortDescriptor(\.startedAt), SortDescriptor(\.id)])
-            descriptor.fetchLimit = batchSize
-            descriptor.fetchOffset = offset
-            descriptor.relationshipKeyPathsForPrefetching = [\.sets, \.exercises]
-            count = try autoreleasepool {
-                let context = ModelContext(container)
-                let batch = try context.fetch(descriptor)
-                for workout in batch {
-                    let item = try item(for: workout)
-                    entries.append(.init(id: item.id, fingerprint: item.fingerprint))
-                }
-                onRead?(context, batch.count)
-                return batch.count
-            }
-            offset += count
-        } while count == batchSize
-
-        return ShareChecklist(
-            workouts: entries.sorted { $0.id < $1.id },
-            planFingerprint: try await document(.plan, in: container).fingerprint,
-            bodyFingerprint: try await document(.body, in: container).fingerprint)
-    }
-
-    @concurrent
-    private static func workouts(ids: [String], in container: ModelContainer) async throws -> [SharedItem] {
         let wanted = ids.compactMap { UUID(uuidString: $0) }
         var found: [String: SharedItem] = [:]
-        for start in stride(from: 0, to: wanted.count, by: batchSize) {
-            try Task.checkCancellation()
-            let chunk = Array(wanted[start..<min(start + batchSize, wanted.count)])
-            try autoreleasepool {
-                let context = ModelContext(container)
-                let batch = try context.fetch(FetchDescriptor<Workout>(
-                    predicate: #Predicate { chunk.contains($0.id) && $0.finishedAt != nil }))
-                for workout in batch {
-                    let item = try item(for: workout)
-                    found[item.id] = item
-                }
-                onRead?(context, batch.count)
-            }
-        }
+        try await forEachWorkout(try await Self.finishedWorkouts(wanted, in: modelContainer)) { found[$0.id] = $0 }
         return ids.compactMap { found[$0] }
     }
 
     @concurrent
-    private static func document(_ name: SharedDocument, in container: ModelContainer) async throws -> SharedItem {
-        let context = ModelContext(container)
-        let json = switch name {
-        case .plan: try ShareFormat.json(try plan(in: context))
-        case .body: try ShareFormat.json(try body(in: context))
+    public func document(_ name: SharedDocument) async throws -> SharedItem {
+        let json: String
+        switch name {
+        case .plan: json = try Self.json(plan: try await Self.copyPlan(in: modelContainer))
+        case .body: json = try Self.json(body: try await Self.copyBody(in: modelContainer))
         }
-        onRead?(context, 0)
         return SharedItem(id: name.rawValue, startedAt: 0, fingerprint: ShareFormat.fingerprint(of: json), json: json)
     }
 
-    // MARK: Workouts
+    /// Copies these workouts a slice at a time, and encodes each slice before the next.
+    @concurrent
+    private func forEachWorkout(_ ids: [PersistentIdentifier], _ body: (SharedItem) -> Void) async throws {
+        for start in stride(from: 0, to: ids.count, by: Self.sliceSize) {
+            try Task.checkCancellation()
+            let slice = Array(ids[start..<min(start + Self.sliceSize, ids.count)])
+            for copy in try await Self.copyWorkouts(slice, in: modelContainer) {
+                body(try Self.item(for: copy))
+            }
+        }
+    }
 
-    private static func item(for workout: Workout) throws -> SharedItem {
-        let json = try ShareFormat.json(sharedWorkout(workout))
+    // MARK: Reading (main actor)
+
+    /// Runs `read` on a fresh context. It is synchronous, so nothing else runs on the main actor meanwhile,
+    /// and it must return plain values only.
+    @MainActor
+    private static func slice<Value: Sendable>(
+        of container: ModelContainer, _ read: (ModelContext) throws -> Value
+    ) throws -> Value {
+        let clock = ContinuousClock()
+        let start = clock.now
+        // The pool lets go of the context and its models before the slice ends.
+        let value = try autoreleasepool { try read(ModelContext(container)) }
+        onSliceEnd?(start.duration(to: clock.now))
+        return value
+    }
+
+    /// The finished workouts, oldest first: all of them, or those among `wanted`. Listing identifiers
+    /// loads no models, so it stays short however long the history is.
+    @MainActor
+    private static func finishedWorkouts(
+        _ wanted: [UUID]? = nil, in container: ModelContainer
+    ) throws -> [PersistentIdentifier] {
+        try slice(of: container) { context in
+            var descriptor = FetchDescriptor<Workout>(sortBy: [SortDescriptor(\.startedAt)])
+            if let wanted {
+                descriptor.predicate = #Predicate { wanted.contains($0.id) && $0.finishedAt != nil }
+            } else {
+                descriptor.predicate = #Predicate { $0.finishedAt != nil }
+            }
+            descriptor.includePendingChanges = false   // needed to sort identifiers; nothing is pending
+            let ids = try context.fetchIdentifiers(descriptor)
+            onRead?(context, 0)
+            return ids
+        }
+    }
+
+    @MainActor
+    private static func copyWorkouts(
+        _ ids: [PersistentIdentifier], in container: ModelContainer
+    ) throws -> [WorkoutCopy] {
+        try slice(of: container) { context in
+            var descriptor = FetchDescriptor<Workout>(
+                predicate: #Predicate { ids.contains($0.persistentModelID) && $0.finishedAt != nil })
+            descriptor.relationshipKeyPathsForPrefetching = [\.sets, \.exercises]
+            let workouts = try context.fetch(descriptor)
+            let copies = workouts.map(copy)
+            onRead?(context, workouts.count)
+            return copies
+        }
+    }
+
+    @MainActor
+    private static func copy(_ workout: Workout) -> WorkoutCopy {
+        WorkoutCopy(
+            id: workout.id,
+            startedAt: workout.startedAt,
+            title: workout.title,
+            planDay: workout.planDay?.name,
+            durationMin: workout.durationMinutes,
+            source: workout.source,
+            notes: workout.notes,
+            exerciseNotes: workout.exercises.map {
+                .init(order: $0.sortOrder, exercise: $0.exercise?.name ?? unknownExercise, text: $0.notes)
+            },
+            sets: workout.sets.filter(\.isCompleted).map(copy))
+    }
+
+    @MainActor
+    private static func copy(_ set: WorkoutSet) -> WorkoutCopy.Set {
+        let exercise = set.exercise ?? set.workoutExercise?.exercise
+        return WorkoutCopy.Set(
+            slotOrder: set.workoutExercise?.sortOrder ?? .max,
+            rowOrder: set.rowOrder,
+            row: SharedWorkout.Row(
+                exercise: exercise?.name ?? unknownExercise,
+                setIndex: set.setIndex,
+                setType: set.setType == .normal ? nil : set.setType,
+                isCardio: exercise?.kind == .cardio,
+                weightKg: set.weightKg.map(rounded),
+                reps: set.reps,
+                side: set.side,
+                restSeconds: set.actualRestSeconds,
+                durationMin: set.durationMinutes,
+                speedKmh: set.speedKmh,
+                inclineLevel: set.inclinePercent))
+    }
+
+    /// The plan in the format Muse writes it in, with the whole exercise library, not yet in order.
+    @MainActor
+    private static func copyPlan(in container: ModelContainer) throws -> PlanCopy {
+        try slice(of: container) { context in
+            let library = try context.fetch(FetchDescriptor<Exercise>()).map { exercise in
+                ExerciseDTO(
+                    name: exercise.name,
+                    primaryMuscles: exercise.primaryMuscles,
+                    equipment: exercise.equipment,
+                    isUnilateral: exercise.isUnilateral,
+                    defaultRestSeconds: exercise.defaultRestSeconds,
+                    formCues: exercise.formCues)
+            }
+            var descriptor = FetchDescriptor<PlanDay>()
+            descriptor.relationshipKeyPathsForPrefetching = [\.exercises]
+            let days = try context.fetch(descriptor).map { day in
+                PlanCopy.Day(
+                    name: day.name,
+                    sortOrder: day.sortOrder,
+                    notes: day.notes,
+                    rows: day.exercises.compactMap { planned in
+                        guard let name = planned.exercise?.name else { return nil }
+                        return PlanCopy.Row(order: planned.sortOrder, exercise: PlanExerciseDTO(
+                            exercise: name,
+                            targetSets: planned.targetSets,
+                            repRangeLow: planned.repRangeLow,
+                            repRangeHigh: planned.repRangeHigh,
+                            restSeconds: planned.restSeconds,
+                            notes: planned.notes.isEmpty ? nil : planned.notes,
+                            supersetGroup: planned.supersetGroup))
+                    })
+            }
+            onRead?(context, 0)
+            return PlanCopy(library: library, days: days)
+        }
+    }
+
+    @MainActor
+    private static func copyBody(in container: ModelContainer) throws -> [BodyCopy] {
+        try slice(of: container) { context in
+            let entries = try context.fetch(FetchDescriptor<BodyMetric>()).map {
+                BodyCopy(measuredAt: $0.measuredAt, weightKg: $0.weightKg, waistCm: $0.waistCm)
+            }
+            onRead?(context, 0)
+            return entries
+        }
+    }
+
+    // MARK: Encoding (off the main thread)
+
+    private static func item(for workout: WorkoutCopy) throws -> SharedItem {
+        onEncode?()
+        let json = try ShareFormat.json(shared(workout))
+        let startedAt = Int(workout.startedAt.timeIntervalSince1970)
         return SharedItem(
             id: workout.id.uuidString,
-            startedAt: Int(workout.startedAt.timeIntervalSince1970),
-            fingerprint: ShareFormat.fingerprint(of: json),
+            startedAt: startedAt,
+            // The start time is sent beside the JSON, which only has the day, so it is fingerprinted too.
+            fingerprint: ShareFormat.fingerprint(of: "\(startedAt)\n\(json)"),
             json: json)
     }
 
-    private static func sharedWorkout(_ workout: Workout) -> SharedWorkout {
-        let notes = ordered(workout.exercises.compactMap { slot -> (Int, String, String)? in
-            guard let text = unlessBlank(slot.notes) else { return nil }
-            return (slot.sortOrder, slot.exercise?.name ?? unknownExercise, text)
-        }) { ($0.0, $0.1) < ($1.0, $1.1) }
-            .map { SharedWorkout.ExerciseNote(exercise: $0.1, text: $0.2) }
+    private static func shared(_ workout: WorkoutCopy) -> SharedWorkout {
+        let notes = ordered(workout.exerciseNotes.filter { unlessBlank($0.text) != nil }) {
+            ($0.order, $0.exercise) < ($1.order, $1.exercise)
+        }.map { SharedWorkout.ExerciseNote(exercise: $0.exercise, text: $0.text) }
 
         // Exercise order, then row order; the rest only settles ties, so fetch order never shows.
-        let rows = ordered(workout.sets.filter(\.isCompleted).map { set in
-            (slot: set.workoutExercise?.sortOrder ?? .max, row: set.rowOrder, shared: sharedRow(set))
-        }) {
-            ($0.slot, $0.shared.exercise, $0.row, $0.shared.setIndex, $0.shared.side?.rawValue ?? "")
-                < ($1.slot, $1.shared.exercise, $1.row, $1.shared.setIndex, $1.shared.side?.rawValue ?? "")
-        }
-            .map(\.shared)
+        let rows = ordered(workout.sets) {
+            ($0.slotOrder, $0.row.exercise, $0.rowOrder, $0.row.setIndex, $0.row.side?.rawValue ?? "")
+                < ($1.slotOrder, $1.row.exercise, $1.rowOrder, $1.row.setIndex, $1.row.side?.rawValue ?? "")
+        }.map(\.row)
 
         return SharedWorkout(
             date: day(workout.startedAt),
             title: workout.title,
-            planDay: workout.planDay?.name,
-            durationMin: workout.durationMinutes,
+            planDay: workout.planDay,
+            durationMin: workout.durationMin,
             source: workout.source,
             notes: workout.notes.flatMap(unlessBlank),
             exerciseNotes: notes.isEmpty ? nil : notes,
             sets: rows)
     }
 
-    private static func sharedRow(_ set: WorkoutSet) -> SharedWorkout.Row {
-        let exercise = set.exercise ?? set.workoutExercise?.exercise
-        return SharedWorkout.Row(
-            exercise: exercise?.name ?? unknownExercise,
-            setIndex: set.setIndex,
-            setType: set.setType == .normal ? nil : set.setType,
-            isCardio: exercise?.kind == .cardio,
-            weightKg: set.weightKg.map(rounded),
-            reps: set.reps,
-            side: set.side,
-            restSeconds: set.actualRestSeconds,
-            durationMin: set.durationMinutes,
-            speedKmh: set.speedKmh,
-            inclineLevel: set.inclinePercent)
-    }
-
-    // MARK: Documents
-
-    /// The plan in the format Muse writes it in, with the whole exercise library.
-    private static func plan(in context: ModelContext) throws -> PlanFile {
-        let library = try context.fetch(FetchDescriptor<Exercise>()).map { exercise in
-            ExerciseDTO(
-                name: exercise.name,
-                primaryMuscles: exercise.primaryMuscles,
-                equipment: exercise.equipment,
-                isUnilateral: exercise.isUnilateral,
-                defaultRestSeconds: exercise.defaultRestSeconds,
-                formCues: exercise.formCues)
-        }
-        let days = try context.fetch(FetchDescriptor<PlanDay>()).map { day in
-            let rows = day.exercises.compactMap { planned -> (order: Int, row: PlanExerciseDTO)? in
-                guard let name = planned.exercise?.name else { return nil }
-                return (planned.sortOrder, PlanExerciseDTO(
-                    exercise: name,
-                    targetSets: planned.targetSets,
-                    repRangeLow: planned.repRangeLow,
-                    repRangeHigh: planned.repRangeHigh,
-                    restSeconds: planned.restSeconds,
-                    notes: planned.notes.isEmpty ? nil : planned.notes,
-                    supersetGroup: planned.supersetGroup))
-            }
-            return PlanDayDTO(
+    private static func json(plan: PlanCopy) throws -> String {
+        onEncode?()
+        let days = plan.days.map { day in
+            PlanDayDTO(
                 name: day.name,
                 sortOrder: day.sortOrder,
                 notes: day.notes.flatMap { $0.isEmpty ? nil : $0 },
-                exercises: ordered(rows) { ($0.order, $0.row.exercise) < ($1.order, $1.row.exercise) }.map(\.row))
+                exercises: ordered(day.rows) { ($0.order, $0.exercise.exercise) < ($1.order, $1.exercise.exercise) }
+                    .map(\.exercise))
         }
-        return PlanFile(
+        return try ShareFormat.json(PlanFile(
             version: ImportFile.supportedVersion,
-            exercises: ordered(library) { (NameKey.key($0.name), $0.name) < (NameKey.key($1.name), $1.name) },
-            planDays: ordered(days) { ($0.sortOrder, NameKey.key($0.name)) < ($1.sortOrder, NameKey.key($1.name)) })
+            exercises: ordered(plan.library) { (NameKey.key($0.name), $0.name) < (NameKey.key($1.name), $1.name) },
+            planDays: ordered(days) { ($0.sortOrder, NameKey.key($0.name)) < ($1.sortOrder, NameKey.key($1.name)) }))
     }
 
     /// Newest first.
-    private static func body(in context: ModelContext) throws -> [SharedBodyEntry] {
-        let entries = try context.fetch(FetchDescriptor<BodyMetric>()).map { metric in
-            (at: metric.measuredAt, shared: SharedBodyEntry(
-                date: day(metric.measuredAt), weightKg: rounded(metric.weightKg), waistCm: metric.waistCm))
-        }
-        return ordered(entries) { $0.at > $1.at }.map(\.shared)
+    private static func json(body: [BodyCopy]) throws -> String {
+        onEncode?()
+        return try ShareFormat.json(ordered(body) { $0.measuredAt > $1.measuredAt }.map {
+            SharedBodyEntry(date: day($0.measuredAt), weightKg: rounded($0.weightKg), waistCm: $0.waistCm)
+        })
     }
 
     // MARK: Values
 
     private static let unknownExercise = "Unknown exercise"
 
-    /// Sorted by `precedes`; items it can't tell apart are ordered by their whole content (they must be
-    /// plain values), so the result never depends on the order they were fetched in.
+    /// Sorted by `precedes`; items it can't tell apart are ordered by their whole content (they are plain
+    /// values), so the result never depends on the order they were fetched in.
     private static func ordered<Item>(_ items: [Item], by precedes: (Item, Item) -> Bool) -> [Item] {
-        items
-            .map { (item: $0, content: String(describing: $0)) }
-            .sorted { precedes($0.item, $1.item) || (!precedes($1.item, $0.item) && $0.content < $1.content) }
-            .map(\.item)
+        items.sorted {
+            if precedes($0, $1) { return true }
+            if precedes($1, $0) { return false }
+            return String(describing: $0) < String(describing: $1)
+        }
     }
 
     /// The local calendar day, as `yyyy-MM-dd` in the Gregorian calendar whatever the phone's settings.
@@ -220,4 +297,55 @@ public actor MuseExporter {
     private static func unlessBlank(_ text: String) -> String? {
         NameKey.trimmed(text).isEmpty ? nil : text
     }
+}
+
+// MARK: - Copies
+
+// What a slice takes out of the store: plain values, safe to use after the models are gone.
+
+private struct WorkoutCopy: Sendable {
+    struct Note: Sendable {
+        let order: Int
+        let exercise: String
+        let text: String
+    }
+
+    struct Set: Sendable {
+        let slotOrder: Int
+        let rowOrder: Int
+        let row: SharedWorkout.Row
+    }
+
+    let id: UUID
+    let startedAt: Date
+    let title: String
+    let planDay: String?
+    let durationMin: Int?
+    let source: WorkoutSource
+    let notes: String?
+    let exerciseNotes: [Note]
+    let sets: [Set]
+}
+
+private struct PlanCopy: Sendable {
+    struct Row: Sendable {
+        let order: Int
+        let exercise: PlanExerciseDTO
+    }
+
+    struct Day: Sendable {
+        let name: String
+        let sortOrder: Int
+        let notes: String?
+        let rows: [Row]
+    }
+
+    let library: [ExerciseDTO]
+    let days: [Day]
+}
+
+private struct BodyCopy: Sendable {
+    let measuredAt: Date
+    let weightKg: Double
+    let waistCm: Double?
 }
