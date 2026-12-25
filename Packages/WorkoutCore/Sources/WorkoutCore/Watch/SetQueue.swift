@@ -41,16 +41,9 @@ public struct QueuedSet: Equatable, Sendable {
 
     /// The row's numbers: "70 kg × 10", "BW × 12" or "15 min · 5.5 km/h". A missing number reads "–".
     public var valuesText: String {
-        let values = row.values
         switch slot.kind {
-        case .strength:
-            let weight = values.weightKg.map { "\(WorkoutSummary.formatWeight($0)) kg" } ?? "BW"
-            let reps = values.reps.map(String.init) ?? "–"
-            return "\(weight) × \(reps)"
-        case .cardio:
-            let minutes = values.durationMinutes.map(WorkoutSummary.formatWeight) ?? "–"
-            let speed = values.speedKmh.map(WorkoutSummary.formatWeight) ?? "–"
-            return "\(minutes) min · \(speed) km/h"
+        case .strength: "\(textWithUnit(for: .weight)) × \(text(for: .reps))"
+        case .cardio: "\(textWithUnit(for: .minutes)) · \(textWithUnit(for: .speed))"
         }
     }
 }

@@ -30,7 +30,7 @@ struct SetScreen: View {
         }
         .onChange(of: crownClicks) { oldClicks, newClicks in
             guard let selectedField else { return }
-            store.turn(selectedField, steps: newClicks - oldClicks, now: .now)
+            store.turn(selectedField, steps: newClicks - oldClicks, for: current.row.id, now: .now)
         }
     }
 
@@ -78,7 +78,7 @@ struct SetScreen: View {
                 let box = ValueBox(
                     current: current, field: field, hasCrown: boxesHaveCrown && selectedField == field,
                     select: { select(field) },
-                    turn: { store.turn(field, steps: $0, now: .now) }
+                    turn: { store.turn(field, steps: $0, for: current.row.id, now: .now) }
                 )
                 if field == .reps, !hasWideTick {
                     // Narrower, so a weight like 102.5 gets the room it needs.
@@ -131,7 +131,7 @@ struct SetScreen: View {
     private var nextSet: some View {
         if let next {
             if current.slot.kind == .cardio {
-                Text("Next: \(next.valuesText) · \(next.detail(after: current.slot.id))")
+                Text(next.line(after: current.slot.id))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(textSize.isAccessibilitySize ? nil : 1)

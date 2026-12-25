@@ -114,4 +114,12 @@ extension WatchStore {
         case .rest, .allDone, .noWorkout: tick(UUID(), now: now)
         }
     }
+
+    /// Turns the Crown for the set to do now, even if a rest screen covers it.
+    func turnCurrentSet(_ field: ValueField, steps: Int, now: Date) {
+        switch screen(at: now) {
+        case let .set(current, _), let .rest(_, current?): turn(field, steps: steps, for: current.row.id, now: now)
+        case .rest, .allDone, .noWorkout: turn(field, steps: steps, for: UUID(), now: now)
+        }
+    }
 }

@@ -119,9 +119,10 @@ public final class WatchStore {
         queue(action, now: now)
     }
 
-    /// Changes a number of the set on the set screen. Shown at once, sent by `flushEdits` or with the tick.
-    public func turn(_ field: ValueField, steps: Int, now: Date) {
-        guard case let .set(current, _) = screen(at: now) else { return }
+    /// Changes a number of `setID`. Does nothing if that isn't the set on the set screen.
+    /// Shown at once, sent by `flushEdits` or with the tick.
+    public func turn(_ field: ValueField, steps: Int, for setID: UUID, now: Date) {
+        guard case let .set(current, _) = screen(at: now), current.row.id == setID else { return }
         let values = current.row.values.turning(field, steps: steps, repRangeLow: current.slot.repRangeLow)
         guard values != current.row.values else { return }
         draft(.edit(setID: current.row.id, values: values), now: now)

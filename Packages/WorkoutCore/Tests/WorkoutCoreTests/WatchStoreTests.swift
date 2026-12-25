@@ -167,6 +167,14 @@ final class WatchStoreTests {
         #expect(sender.batches.isEmpty)
     }
 
+    @Test func turnForASetNoLongerShownDoesNothing() throws {
+        store.receive(snapshot(), now: t0)
+        store.turn(.weight, steps: 1, for: setIDs[0], now: at(1))
+        store.turn(.weight, steps: 1, for: setIDs[2], now: at(2))
+        #expect(try shownValues(at: at(2)).weightKg == 70)
+        #expect(store.lastUnsentEditAt == nil)
+    }
+
     @Test func lastRestHasNoNextSet() throws {
         store.receive(snapshot(ticked: 2), now: t0)
         store.tickCurrentSet(now: at(5))
@@ -201,7 +209,7 @@ final class WatchStoreTests {
         store.tickCurrentSet(now: at(1))
         #expect(sender.batches.isEmpty)
 
-        store.turn(.reps, steps: 1, now: at(2))
+        store.turnCurrentSet(.reps, steps: 1, now: at(2))
         #expect(try shownValues(at: at(2)).reps == firstReps)
         #expect(store.canTick)
         store.tickCurrentSet(now: at(3))
@@ -212,15 +220,15 @@ final class WatchStoreTests {
 
     @Test func weightStepsToBodyweightAndBack() throws {
         store.receive(snapshot(values: SetValues(weightKg: 0.5, reps: 10)), now: t0)
-        store.turn(.weight, steps: -1, now: at(1))
+        store.turnCurrentSet(.weight, steps: -1, now: at(1))
         #expect(try shownValues(at: at(1)).weightKg == 0)
-        store.turn(.weight, steps: -1, now: at(2))
+        store.turnCurrentSet(.weight, steps: -1, now: at(2))
         #expect(try shownValues(at: at(2)).weightKg == nil)
-        store.turn(.weight, steps: -1, now: at(3))
+        store.turnCurrentSet(.weight, steps: -1, now: at(3))
         #expect(try shownValues(at: at(3)).weightKg == nil)
-        store.turn(.weight, steps: 1, now: at(4))
+        store.turnCurrentSet(.weight, steps: 1, now: at(4))
         #expect(try shownValues(at: at(4)).weightKg == 0)
-        store.turn(.weight, steps: 3, now: at(5))
+        store.turnCurrentSet(.weight, steps: 3, now: at(5))
         #expect(try shownValues(at: at(5)).weightKg == 1.5)
     }
 
@@ -229,7 +237,7 @@ final class WatchStoreTests {
     ])
     func strengthStaysInsideTheLimits(field: ValueField, steps: Int, expected: Double) throws {
         store.receive(snapshot(values: SetValues(weightKg: 499.5, reps: 98)), now: t0)
-        store.turn(field, steps: steps, now: at(1))
+        store.turnCurrentSet(field, steps: steps, now: at(1))
         let values = try shownValues(at: at(1))
         #expect((field == .weight ? values.weightKg : values.reps.map(Double.init)) == expected)
     }
@@ -245,16 +253,16 @@ final class WatchStoreTests {
         store.receive(snapshot(values: start, kind: .cardio), now: t0)
         // One step at a time, as the Crown does, so rounding errors would add up.
         for step in 1...abs(steps) {
-            store.turn(field, steps: steps.signum(), now: at(Double(step)))
+            store.turnCurrentSet(field, steps: steps.signum(), now: at(Double(step)))
         }
         #expect(try shownValues(at: at(10)) == expected)
     }
 
     @Test func blankCardioStartsFromZero() throws {
         store.receive(snapshot(values: .empty, kind: .cardio), now: t0)
-        store.turn(.minutes, steps: -1, now: at(1))
+        store.turnCurrentSet(.minutes, steps: -1, now: at(1))
         #expect(store.canTick == false)
-        store.turn(.minutes, steps: 1, now: at(2))
+        store.turnCurrentSet(.minutes, steps: 1, now: at(2))
         #expect(try shownValues(at: at(2)).durationMinutes == 1)
         #expect(store.canTick)
     }
@@ -271,26 +279,26 @@ final class WatchStoreTests {
             default: values.inclinePercent
             }
         }
-        store.turn(field, steps: 1, now: at(1))
+        store.turnCurrentSet(field, steps: 1, now: at(1))
         #expect(try shown(at: at(1)) == up)
-        store.turn(field, steps: -1, now: at(2))
+        store.turnCurrentSet(field, steps: -1, now: at(2))
         #expect(try shown(at: at(2)) == start)
     }
 
     @Test func numbersAboveTheLimitOnlyTurnDown() throws {
         store.receive(snapshot(values: SetValues(weightKg: 510, reps: 120)), now: t0)
-        store.turn(.weight, steps: 1, now: at(1))
-        store.turn(.reps, steps: 1, now: at(2))
+        store.turnCurrentSet(.weight, steps: 1, now: at(1))
+        store.turnCurrentSet(.reps, steps: 1, now: at(2))
         #expect(try shownValues(at: at(2)) == SetValues(weightKg: 510, reps: 120))
-        store.turn(.weight, steps: -1, now: at(3))
-        store.turn(.reps, steps: -1, now: at(4))
+        store.turnCurrentSet(.weight, steps: -1, now: at(3))
+        store.turnCurrentSet(.reps, steps: -1, now: at(4))
         #expect(try shownValues(at: at(4)) == SetValues(weightKg: 509.5, reps: 119))
     }
 
     @Test func turningIsSentOnceAfterFlush() {
         store.receive(snapshot(), now: t0)
         for step in 1...5 {
-            store.turn(.weight, steps: 1, now: at(Double(step)))
+            store.turnCurrentSet(.weight, steps: 1, now: at(Double(step)))
         }
         #expect(sender.batches.isEmpty)
         store.flushEdits(now: at(6))
@@ -304,9 +312,9 @@ final class WatchStoreTests {
 
     @Test func newEditReplacesTheQueuedOne() {
         store.receive(snapshot(), now: t0)
-        store.turn(.weight, steps: 1, now: at(1))
+        store.turnCurrentSet(.weight, steps: 1, now: at(1))
         store.flushEdits(now: at(2))
-        store.turn(.reps, steps: 1, now: at(3))
+        store.turnCurrentSet(.reps, steps: 1, now: at(3))
         store.flushEdits(now: at(4))
         #expect(store.unsent.map(\.action) == [
             .edit(setID: setIDs[1], values: SetValues(weightKg: 70.5, reps: 11)),
@@ -315,7 +323,7 @@ final class WatchStoreTests {
 
     @Test func turnAtTheLimitIsNotAnEdit() {
         store.receive(snapshot(values: SetValues(weightKg: 500, reps: 10)), now: t0)
-        store.turn(.weight, steps: 1, now: at(1))
+        store.turnCurrentSet(.weight, steps: 1, now: at(1))
         store.flushEdits(now: at(2))
         #expect(sender.batches.isEmpty)
     }
@@ -323,8 +331,8 @@ final class WatchStoreTests {
     @Test(arguments: [true, false])
     func tickCarriesUnflushedEdits(isFlushed: Bool) throws {
         store.receive(snapshot(), now: t0)
-        store.turn(.weight, steps: 1, now: at(1))
-        store.turn(.weight, steps: 1, now: at(2))
+        store.turnCurrentSet(.weight, steps: 1, now: at(1))
+        store.turnCurrentSet(.weight, steps: 1, now: at(2))
         if isFlushed { store.flushEdits(now: at(3)) }
         store.tickCurrentSet(now: at(4))
         #expect(sender.lastSent.last?.action == .tick(
@@ -337,7 +345,7 @@ final class WatchStoreTests {
     @Test(arguments: [(1.0, 70.5), (9.0, 65.0)])
     func newerNumbersWinOverAnUnflushedEdit(phoneChangedAt: Double, shownKg: Double) throws {
         store.receive(snapshot(), now: t0)
-        store.turn(.weight, steps: 1, now: at(5))
+        store.turnCurrentSet(.weight, steps: 1, now: at(5))
         let phoneValues = SetValues(weightKg: 65, reps: 10)
         store.receive(snapshot(revision: 2, values: phoneValues, valuesChangedAt: at(phoneChangedAt)), now: at(10))
         #expect(try shownValues(at: at(10)).weightKg == shownKg)
@@ -351,11 +359,11 @@ final class WatchStoreTests {
 
     @Test func editStaysWithTheSetItWasMadeOn() throws {
         store.receive(snapshot(), now: t0)
-        store.turn(.weight, steps: 1, now: at(1))
+        store.turnCurrentSet(.weight, steps: 1, now: at(1))
         // The phone ticks that set before the edit is sent.
         store.receive(snapshot(revision: 2, ticked: 2), now: at(2))
         #expect(try shownValues(at: at(2)).weightKg == 70)
-        store.turn(.reps, steps: 1, now: at(3))
+        store.turnCurrentSet(.reps, steps: 1, now: at(3))
         store.flushEdits(now: at(4))
         #expect(sender.lastSent.map(\.action) == [
             .edit(setID: setIDs[1], values: SetValues(weightKg: 70.5, reps: 10)),
@@ -573,7 +581,7 @@ final class WatchStoreTests {
 
     @Test func lostTickOrEditChangesNoAlert() {
         store.receive(snapshot(), now: t0)
-        store.turn(.weight, steps: 1, now: at(1))
+        store.turnCurrentSet(.weight, steps: 1, now: at(1))
         store.flushEdits(now: at(2))
         store.liveSendFailed(sender.lastSent, now: at(3))
         #expect(alerts.calls.isEmpty)
@@ -618,8 +626,8 @@ final class WatchStoreTests {
     @Test func lastEditTimeFollowsTheLatestEditUntilItIsSent() {
         store.receive(snapshot(), now: t0)
         #expect(store.lastUnsentEditAt == nil)
-        store.turn(.weight, steps: 1, now: at(1))
-        store.turn(.reps, steps: 1, now: at(2))
+        store.turnCurrentSet(.weight, steps: 1, now: at(1))
+        store.turnCurrentSet(.reps, steps: 1, now: at(2))
         #expect(store.lastUnsentEditAt == at(2))
         store.flushEdits(now: at(3))
         #expect(store.lastUnsentEditAt == nil)
@@ -658,7 +666,7 @@ final class WatchStoreTests {
 
     @Test func unflushedEditSurvivesARelaunch() {
         store.receive(snapshot(), now: t0)
-        store.turn(.weight, steps: 1, now: at(1))
+        store.turnCurrentSet(.weight, steps: 1, now: at(1))
         reopenedStore().resend()
         #expect(sender.lastSent.map(\.action) == [
             .edit(setID: setIDs[1], values: SetValues(weightKg: 70.5, reps: 10)),

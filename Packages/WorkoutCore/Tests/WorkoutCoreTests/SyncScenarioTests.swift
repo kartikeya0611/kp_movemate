@@ -183,7 +183,7 @@ final class SyncScenarioTests {
     @Test func duplicatedMessagesCountOnce() throws {
         link.toPhone.fault = .duplicate
         link.toWatch.fault = .duplicate
-        watch.turn(.weight, steps: 1, now: advance(to: 5))
+        watch.turnCurrentSet(.weight, steps: 1, now: advance(to: 5))
         watch.tickCurrentSet(now: advance(to: 10))
         #expect(sets.count { $0.completedAt != nil } == 1)
         #expect(sets[0].weightKg == 70.5)

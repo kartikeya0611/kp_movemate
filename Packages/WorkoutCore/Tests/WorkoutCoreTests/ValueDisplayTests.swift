@@ -59,4 +59,14 @@ struct ValueDisplayTests {
         #expect(set.detail(after: UUID()) == "Set 1 R · Seated Cable Row")
         #expect(set.detail(after: nil) == "Set 1 R · Seated Cable Row")
     }
+
+    @Test func theCardioLineNamesAnotherExerciseFirst() {
+        let slotID = UUID()
+        let walk = queued(
+            SetValues(durationMinutes: 5, speedKmh: 4, inclinePercent: 0), kind: .cardio, slotID: slotID
+        )
+        #expect(walk.line(after: UUID()) == "Next: Seated Cable Row · 5 min")
+        #expect(walk.line(after: slotID) == "Next: 5 min · 4 km/h")
+        #expect(queued(SetValues(weightKg: 55, reps: 12)).line(after: UUID()) == "Next: Seated Cable Row · 55 kg × 12")
+    }
 }
