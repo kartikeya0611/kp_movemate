@@ -23,12 +23,21 @@ public final class MuseSync {
     private let memory: MuseMemory
     private let now: () -> Date
 
-    /// Nil while the connector isn't set up. Setting it abandons the sync that is running.
+    /// Nil while the connector isn't set up. Setting it abandons the sync that is running, and empties
+    /// `waitingPlans`: they belong to the inbox they came from.
     public var transport: (any InboxTransport)? {
-        didSet { transportNumber += 1 }
+        didSet {
+            transportNumber += 1
+            received = []
+        }
     }
     /// Goes up whenever `transport` is set, to tell whether a sync's transport is still the current one.
     private var transportNumber = 0
+
+    /// True while `connect` tries an inbox.
+    public private(set) var isConnecting = false
+    /// Whether the user switched off since `connect` began.
+    private var wasSwitchedOff = false
 
     /// The plans in the inbox's last answer.
     private var received: [WaitingPlan] = []
@@ -74,6 +83,79 @@ public final class MuseSync {
         return run
     }
 
+    // MARK: Connecting
+
+    /// Switches sharing on or off. Off also stops a connection being tried. Doesn't sync by itself.
+    public func setOn(_ on: Bool) {
+        memory.isOn = on
+        wasSwitchedOff = !on
+    }
+
+    /// Tries an inbox or a new key with a complete sync, and uses it from then on if that worked.
+    /// `save` keeps its address and is only called then. Sharing is then on, unless it was switched off meanwhile.
+    ///
+    /// Returns why it failed, or nil. After a failure everything is as it was, except that the earlier inbox's
+    /// running sync was abandoned and its waiting plans must be fetched again: sync once more.
+    public func connect(to candidate: any InboxTransport, save: () throws -> Void) async -> SendingProblem? {
+        guard !isConnecting else { return .notSent(since: now()) }
+        isConnecting = true
+        wasSwitchedOff = false
+        defer { isConnecting = false }
+
+        let earlier = Earlier(transport: transport, memory: memory)
+        transport = candidate
+        memory.keyIsRefused = false
+        memory.lastSentFingerprint = nil
+        await sync(.opened)
+
+        // `sync` also returns true when it was stopped. Only a completed one stores a fingerprint.
+        guard memory.lastSentFingerprint != nil else {
+            let problem: SendingProblem = memory.keyIsRefused ? .keyRefused : .notSent(since: now())
+            goBack(to: earlier)
+            return problem
+        }
+        do {
+            try save()
+        } catch {
+            goBack(to: earlier)
+            return .addressNotSaved
+        }
+        memory.wasConnected = true
+        if !wasSwitchedOff { memory.isOn = true }
+        return nil
+    }
+
+    /// What `connect` replaces, to put back when it fails.
+    private struct Earlier {
+        let transport: (any InboxTransport)?
+        let keyIsRefused: Bool
+        let lastSentFingerprint: String?
+        let lastSentAt: Date?
+        let unsentSince: Date?
+        let unreported: [PlanResult]
+
+        @MainActor
+        init(transport: (any InboxTransport)?, memory: MuseMemory) {
+            self.transport = transport
+            keyIsRefused = memory.keyIsRefused
+            lastSentFingerprint = memory.lastSentFingerprint
+            lastSentAt = memory.lastSentAt
+            unsentSince = memory.unsentSince
+            unreported = memory.unreported
+        }
+    }
+
+    private func goBack(to earlier: Earlier) {
+        transport = earlier.transport
+        memory.keyIsRefused = earlier.keyIsRefused
+        memory.lastSentFingerprint = earlier.lastSentFingerprint
+        memory.lastSentAt = earlier.lastSentAt
+        memory.unsentSince = earlier.unsentSince
+        // The other inbox may have taken results meant for this one, and new ones may have been added.
+        let added = memory.unreported.filter { !earlier.unreported.contains($0) }
+        memory.unreported = earlier.unreported + added
+    }
+
     // MARK: One sync
 
     /// Thrown to end a sync early: the connector is off, or its transport is no longer the current one.
@@ -99,7 +181,8 @@ public final class MuseSync {
 
     /// The transport of the sync that started with `number`, if it may still make a request.
     private func transport(for number: Int) throws -> any InboxTransport {
-        guard memory.isOn, number == transportNumber, let transport else { throw Stopped() }
+        let mayShare = memory.isOn || (isConnecting && !wasSwitchedOff)
+        guard mayShare, number == transportNumber, let transport else { throw Stopped() }
         return transport
     }
 

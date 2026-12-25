@@ -122,6 +122,7 @@ public final class MuseMemory {
         case lineIsSeen = "musePlanLineIsSeen"
         case handledReceipts = "museHandledReceipts"
         case unreported = "museUnreportedResults"
+        case wasConnected = "museWasConnected"
         case isOn = "museIsOn"
         case lastSentAt = "museLastSentAt"
         case unsentSince = "museUnsentSince"
@@ -182,6 +183,12 @@ public final class MuseMemory {
     // MARK: Syncing
 
     // These are `MuseSync`'s and aren't part of the record. Switching off keeps them all.
+
+    /// Whether an inbox was ever connected since the app was installed. See `connectionState`.
+    public var wasConnected: Bool {
+        get { defaults.bool(forKey: Key.wasConnected.rawValue) }
+        set { defaults.set(newValue, forKey: Key.wasConnected.rawValue) }
+    }
 
     /// Whether the user shares with Muse. While off, no request is made.
     public var isOn: Bool {

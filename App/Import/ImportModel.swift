@@ -90,9 +90,12 @@ final class ImportModel {
         let message: String
         switch phase {
         case .plan(let file, _):
+            let memory = MuseMemory(defaults: defaults)
+            // Usually done at launch already. Afterwards this plan would be taken for Muse's.
+            try MusePlanUpdater.settleCutOff(in: context, memory: memory)
             message = try PlanImporter.apply(file, source: source, removingMissingDays: removeMissing, context: context)
             // The user has chosen this plan, so undoing an earlier update from Muse must not wipe it.
-            MuseMemory(defaults: defaults).forgetUpdate()
+            memory.forgetUpdate()
         case .history(let file, _):
             let receipt = try HistoryImporter.apply(file, source: source, context: context)
             // An import that turned out to add nothing must not replace the Undo record of an earlier one.

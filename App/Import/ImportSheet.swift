@@ -7,6 +7,7 @@ import WorkoutCore
 /// Nothing is saved until Import is tapped.
 struct ImportSheet: View {
     @Environment(AppState.self) private var appState
+    @Environment(MuseConnector.self) private var museConnector: MuseConnector?
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
@@ -103,6 +104,8 @@ struct ImportSheet: View {
     private func confirm() {
         do {
             appState.importMessage = try model.confirm(context: modelContext, defaults: appState.importDefaults)
+            // A pasted plan ends the chance to undo Muse's last update.
+            museConnector?.refresh()
             dismiss()
         } catch let error as ImportError {
             model.fail(error)

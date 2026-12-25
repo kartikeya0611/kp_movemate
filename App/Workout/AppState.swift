@@ -18,6 +18,8 @@ final class AppState {
     var editingWorkout: Workout?
     /// Set to show the plan editor sheet; nil when it is closed.
     var planEditor: PlanEditorTarget?
+    /// Whether the empty Plan screen is asking for a day's name.
+    var isAddingFirstDay = false
     /// Set to show the body weight form; nil when it is closed.
     var bodyWeightForm: BodyWeightFormTarget?
     /// The exercise demo open over the day screen or History, or nil. Screens that cover those show their own.
@@ -79,6 +81,19 @@ final class AppState {
         }
     }
 
+    /// True while no other screen or alert is over the tabs, or still sliding away after Finish or Discard.
+    private var nothingIsOpen: Bool {
+        presentedWorkout == nil && editingWorkout == nil && importRequest == nil && planEditor == nil
+            && !isAddingFirstDay && bodyWeightForm == nil && demo == nil && pendingEnd == nil
+            && importMessage == nil && errorMessage == nil
+    }
+
+    /// Whether the plan may change by itself without disturbing the user: nothing is open or about to open,
+    /// and the Plan tab is at its top level.
+    var isQuiet: Bool {
+        nothingIsOpen && pendingImportData == nil && planPath.isEmpty
+    }
+
     private func openInHistory(_ workout: Workout) {
         historyFocus = workout
         selectedTab = .history
@@ -87,10 +102,7 @@ final class AppState {
     /// Shows the unfinished workout after a tap on the Lock Screen card. If another screen or an alert is up,
     /// nothing is interrupted: the app just opens there.
     func openActiveWorkout(in context: ModelContext) {
-        // `pendingEnd` is set while the workout screen is still sliding away after Finish or Discard.
-        guard presentedWorkout == nil, editingWorkout == nil, importRequest == nil,
-              planEditor == nil, bodyWeightForm == nil, demo == nil, pendingEnd == nil,
-              importMessage == nil, errorMessage == nil else { return }
+        guard nothingIsOpen else { return }
         do {
             presentedWorkout = try WorkoutSession.unfinished(in: context)
         } catch {

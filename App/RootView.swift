@@ -6,10 +6,15 @@ import WorkoutCore
 /// The app's three tabs. Loads Muse's bundled plan and history on first launch.
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(MuseConnector.self) private var museConnector: MuseConnector?
     /// Made by `WorkoutApp`, which has already restored the rest.
     @Bindable var appState: AppState
     /// Shown only once the Import sheet has closed, so the alert isn't lost behind it.
     @State private var showingImportMessage = false
+    /// Set once the first-launch work is done. The connector starts after it, so that it never sees a plan
+    /// that hasn't been loaded yet.
+    @State private var isSetUp = false
 
     var body: some View {
         TabView(selection: $appState.selectedTab) {
@@ -56,7 +61,27 @@ struct RootView: View {
                 openFile(at: url)
             }
         }
-        .task { runLaunchSetup() }
+        .task {
+            runLaunchSetup()
+            isSetUp = true
+        }
+        .onChange(of: isSetUp && scenePhase == .active) { _, isActive in
+            if isActive {
+                museConnector?.appBecameActive()
+            } else {
+                museConnector?.appLeft()
+            }
+        }
+        // For a plan that came while a screen was open or a workout was unfinished.
+        .onChange(of: mayApplyMusePlan) { _, mayApply in
+            if mayApply { museConnector?.applyIfPossible() }
+        }
+    }
+
+    /// Applying a plan changes neither part of this, so it can't set itself off again.
+    private var mayApplyMusePlan: Bool {
+        guard let museConnector else { return false }
+        return appState.isQuiet && !museConnector.isWorkoutUnfinished
     }
 
     /// Finishes or discards first, so a waiting file is previewed against the up-to-date store.
