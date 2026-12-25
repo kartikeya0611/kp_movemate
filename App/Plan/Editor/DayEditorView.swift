@@ -4,12 +4,16 @@ import WorkoutCore
 
 /// Edits one plan day: its name, and its exercises (add, remove, reorder, or tap one to change its targets).
 /// Tapping a row pushes a `PlanExercise`; the navigation stack it sits in decides what that opens.
+/// A row's ⓘ shows how to do the exercise.
 struct DayEditorView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
 
     let day: PlanDay
     @State private var addingExercise = false
+    @State private var demo: ExerciseDemo?
+    /// Room for the list's own arrow at the end of a row, so ⓘ sits just before it.
+    @ScaledMetric private var arrowWidth = 20.0
 
     var body: some View {
         // The day may have been deleted a moment ago; SwiftUI can render this once more, so read nothing from it.
@@ -45,6 +49,7 @@ struct DayEditorView: View {
         .sheet(isPresented: $addingExercise) {
             ExercisePickerSheet(title: "Add Exercise", pick: add)
         }
+        .exerciseDemoSheet($demo)
     }
 
     private func row(_ item: PlanExercise) -> some View {
@@ -58,6 +63,17 @@ struct DayEditorView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
+            }
+            // Room for ⓘ.
+            .padding(.trailing, 44)
+        }
+        // On top of the link, not in its label, so ⓘ is a button of its own for taps and for VoiceOver.
+        .overlay(alignment: .trailing) {
+            if item.isAlive, let exercise = item.exercise {
+                ExerciseInfoButton(name: exercise.name) {
+                    demo = ExerciseGuides.demo(for: exercise)
+                }
+                .padding(.trailing, arrowWidth)
             }
         }
         .swipeActions {

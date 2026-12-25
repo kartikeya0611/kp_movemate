@@ -40,6 +40,8 @@ struct ExerciseDemoSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Close", systemImage: "xmark") { dismiss() }
+                        // For UI tests: the workout screen under this sheet has a Close button too.
+                        .accessibilityIdentifier("demo-close")
                 }
             }
         }
