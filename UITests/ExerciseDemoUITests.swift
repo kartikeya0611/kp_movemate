@@ -59,10 +59,8 @@ final class ExerciseDemoUITests: XCTestCase {
         let options = app.buttons["Options for Lat Pulldown"]
         XCTAssertTrue(options.waitForNonExistence(timeout: 5), "the finished exercise folds")
         let info = app.buttons["How to do Lat Pulldown"]
-        // Folding scrolls on to the next exercise, which can leave the folded row above the screen.
-        for _ in 0..<5 where !(info.exists && info.isHittable) {
-            app.swipeDown()
-        }
+        // Folding scrolls on to the next exercise, which can leave the folded row under the stats header.
+        scrollBelowHeader(info, in: app)
         tap(info, "the folded row has an info button")
         expectDemo(app)
         closeDemo(app)
@@ -70,6 +68,8 @@ final class ExerciseDemoUITests: XCTestCase {
 
         let row = app.buttons.matching(
             NSPredicate(format: "label BEGINSWITH 'Lat Pulldown' AND label CONTAINS '3/3'")).firstMatch
+        // Known issue: opening the sheet right after a fold can scroll the list back by one row.
+        scrollBelowHeader(row, in: app)
         tap(row, "the folded row is a button")
         XCTAssertTrue(options.waitForExistence(timeout: 5), "tapping the row still unfolds it")
     }
@@ -95,7 +95,8 @@ final class ExerciseDemoUITests: XCTestCase {
         tap(app.buttons["How to do Lat Pulldown"], "the picker's row has an info button")
         expectDemo(app)
         closeDemo(app)
-        XCTAssertTrue(app.navigationBars["Add Exercise"].exists, "the picker is still open")
+        // Not the "Add Exercise" title: it is hidden while the search box is in use.
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "the picker is still open")
         XCTAssertFalse(editorRow(app).exists, "nothing was added")
 
         tap(app.buttons["Lat Pulldown"], "the picker's row is still a button")
@@ -144,6 +145,16 @@ final class ExerciseDemoUITests: XCTestCase {
         // By identifier: the workout screen under the sheet has a Close button too.
         tap(app.buttons["demo-close"], "the demo sheet has a Close button")
         XCTAssertTrue(app.staticTexts["Do this"].waitForNonExistence(timeout: 5), "Close closes the sheet")
+    }
+
+    /// Scrolls the workout up until `element` is clear of the stats header.
+    /// `isHittable` is true even for a row hidden under the header, so this compares positions.
+    private func scrollBelowHeader(_ element: XCUIElement, in app: XCUIApplication) {
+        let header = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Duration,'")).firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "the workout screen has a stats header")
+        for _ in 0..<5 where !(element.exists && element.frame.minY >= header.frame.maxY) {
+            app.swipeDown()
+        }
     }
 
     private func tap(_ element: XCUIElement, _ expectation: String, timeout: TimeInterval = 5) {
