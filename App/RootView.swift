@@ -20,9 +20,7 @@ struct RootView: View {
                 HistoryView()
             }
             Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
-                PlaceholderTab(title: "Progress", systemImage: "chart.line.uptrend.xyaxis",
-                               message: "Charts and personal records are coming in a later update.")
-                    .resumeBarInset()
+                ProgressHomeView()
             }
         }
         // On launch an unfinished workout only shows the Resume bar; it never opens by itself.
