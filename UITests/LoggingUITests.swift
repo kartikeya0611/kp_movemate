@@ -43,7 +43,10 @@ final class LoggingUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["History"].isSelected)
         app.navigationBars.buttons["History"].tap()
-        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Pull'")).firstMatch
+        // The card's label starts with the workout's title and lists its exercises. The detail screen sliding away
+        // has a "Lat Pulldown" button of its own, which doesn't start with "Pull".
+        let card = app.buttons
+            .matching(NSPredicate(format: "label BEGINSWITH 'Pull' AND label CONTAINS 'Lat Pulldown'")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5), "History shows a Pull card")
     }
 }

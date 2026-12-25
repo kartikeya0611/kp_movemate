@@ -14,7 +14,9 @@ final class PlanScreensUITests: XCTestCase {
         let pull = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Day 1'")).firstMatch
         XCTAssertTrue(pull.waitForExistence(timeout: 5))
         pull.tap()
-        XCTAssertTrue(app.staticTexts["Lat Pulldown"].waitForExistence(timeout: 5))
+        // The whole row is one button; its label starts with the exercise's name.
+        let row = app.scrollViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lat Pulldown'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
         attach("2-pull-top", app)
 
         app.swipeUp()

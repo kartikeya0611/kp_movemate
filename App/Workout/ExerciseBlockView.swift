@@ -14,6 +14,8 @@ struct ExerciseBlockView: View {
     let focus: FocusState<SetFieldFocus?>.Binding
     /// Opens the exercise picker to replace this exercise (after any confirmation).
     let replace: () -> Void
+    /// Shows how to do the exercise.
+    let showDemo: (Exercise) -> Void
 
     /// Last time's completed sets of this exercise, loaded once per exercise for the PREVIOUS column.
     @State private var previous: [WorkoutSet] = []
@@ -87,11 +89,10 @@ struct ExerciseBlockView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            ExerciseImage(exercise: item.exercise, size: 32)
+            picture
             VStack(alignment: .leading, spacing: 1) {
-                Text(item.exercise?.name ?? "Exercise")
+                name
                     .font(.headline)
-                    .foregroundStyle(Theme.lime)
                 // The plan's own note often says this already ("Per side; rest after both sides").
                 if isPerSide && !(noteText?.localizedCaseInsensitiveContains("per side") ?? false) {
                     Text("per side · rest after both")
@@ -107,6 +108,38 @@ struct ExerciseBlockView: View {
             }
             Spacer(minLength: 0)
             menu
+        }
+    }
+
+    /// Tapping the picture or the name shows how to do the exercise. One deleted from the library isn't tappable.
+    @ViewBuilder
+    private var picture: some View {
+        if let exercise = item.exercise {
+            ExerciseDemoPicture(exercise: exercise, size: 32) { showDemo(exercise) }
+                // VoiceOver needs only the name's button.
+                .accessibilityHidden(true)
+        } else {
+            ExerciseImage(exercise: nil, size: 32)
+        }
+    }
+
+    @ViewBuilder
+    private var name: some View {
+        if let exercise = item.exercise {
+            Button {
+                showDemo(exercise)
+            } label: {
+                Text(exercise.name)
+                    .multilineTextAlignment(.leading)
+                    // Makes the touch area at least 44 points high without moving anything.
+                    .padding(.vertical, 12)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(.vertical, -12)
+            .accessibilityHint("Shows how to do it")
+        } else {
+            Text("Exercise")
         }
     }
 

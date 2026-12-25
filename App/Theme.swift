@@ -3,6 +3,8 @@ import SwiftUI
 /// MoveMate-style look: dark background, lime accent, tinted gradient cards.
 enum Theme {
     static let lime = Color(red: 0xC8 / 255, green: 0xF0 / 255, blue: 0x31 / 255)
+    /// For things to avoid.
+    static let softRed = Color(red: 0xFF / 255, green: 0x8A / 255, blue: 0x7A / 255)
     static let background = Color(red: 0.07, green: 0.07, blue: 0.07)
     static let surface = Color(white: 0.12)
 

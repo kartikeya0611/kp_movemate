@@ -236,14 +236,17 @@ final class PlanEditorUITests: XCTestCase {
         app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "· \(name)")).firstMatch
     }
 
-    /// An exercise's row in Edit Day. The rows of the day screen behind the sheet aren't buttons.
+    /// An exercise's row in Edit Day. Only lists are searched, because the day screen's rows behind the sheet
+    /// have similar labels.
     private func editorRow(_ exercise: String, in app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS 'rest'", exercise)).firstMatch
+        app.collectionViews.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS 'rest'", exercise)).firstMatch
     }
 
-    /// An exercise's row on the day screen.
+    /// An exercise's row on the day screen. Only scroll views are searched, because Edit Day's rows in front of it
+    /// have similar labels.
     private func dayScreenRow(_ exercise: String, containing text: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(
+        app.scrollViews.buttons.matching(
             NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", exercise, text)).firstMatch
     }
 }

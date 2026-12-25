@@ -66,7 +66,7 @@ Seed data from Muse (22 Dec 2026), bundled in the app and loaded on first launch
 1. **Today / Plan** — the five days, next session highlighted, tap to start.
 2. **Plan editor** — add/edit/reorder plan days and exercises, sets, rep range, rest. I can build any workout by hand.
 3. **Active workout** — per set: weight, reps, big tick button. Last session prefilled ("Last: 70 kg × 10"). Ticking starts the rest timer with the planned rest. Add an ad-hoc exercise mid-workout.
-4. **Exercise demo sheet** — one tap on any exercise name or ▶: a YouTube video, target muscles, 2 "do this" and 2 "avoid this" tips, and a "Find on YouTube" button. Headline feature.
+4. **Exercise demo sheet** — one tap on any exercise (its picture, marked with a lime play mark; on some screens also its name or row): a YouTube video, target muscles, 2 "do this" and 2 "avoid this" tips, and a "Find on YouTube" button. Headline feature.
 5. **Rest timer** — countdown on phone and watch, −15 / Skip / +15, haptic + sound at zero, "next: Set 2 · Lat Pulldown". Also on the Lock Screen (Live Activity) — later polish.
 6. **Import** — paste or open Muse JSON, preview what will be added/changed, confirm.
 7. **History** — completed workouts, set by set, editable/deletable; loads gradually as you scroll.
@@ -127,6 +127,7 @@ An exercise that isn't in the guide file (for example one Muse has just added) s
 4. **Rest timer + Watch.** Auto-start on tick, watch countdown + haptics, −15/Skip/+15. Test with phone locked in a pocket. (Moved ahead of demos — it's the most-missed feature, and licensed clips aren't sourced yet.)
    - *Slice 4 as built (25 Dec 2026):* the Watch app has a set screen and a rest screen, and syncs both ways with the phone. The phone no longer keeps its screen on during a workout. The Watch app is not yet embedded in the iPhone app, so the first check in section 8 is **pending registration** of the Watch (steps in `docs/slices/slice-4-handoff.md`). Design: `docs/superpowers/specs/2026-12-25-slice-4-rest-watch-design.md`.
 5. **Demos.** Demo sheet on every exercise: a YouTube video, 2 + 2 tips that work offline, and "Find on YouTube" (section 6).
+   - *Slice 5 as built (25 Dec 2026):* the sheet shows the tips first; YouTube's player loads only when "Play video" is tapped, starts muted and plays once. It opens from the day screen, the workout, the exercise picker, the plan editor and History. An exercise with no guide shows its form cues and no video. The iPhone checks (README, "Manual test — slice 5") and the simulator UI tests are **pending**. Design: `docs/superpowers/specs/2026-12-25-slice-5-demos-design.md`.
 6. **HealthKit write.** Save completed workouts to Apple Health.
 7. **Progress screens** in MoveMate's style, body metrics, Lock Screen rest timer.
 8. **Optional: direct Muse connector** (free-tier cloud inbox).
@@ -140,7 +141,7 @@ Rules: one slice per branch/PR; unit tests for timer, import and prefill logic; 
 - Log a full workout in airplane mode: everything works, nothing lost.
 - Paste a Muse plan: preview shows the changes; confirming adds them; bad JSON gives a clear error and changes nothing.
 - Every plan exercise opens its demo sheet in one tap: the video plays with internet, and the tips show without it.
-- Memory: active workout with a demo open stays comfortably low in Xcode's memory gauge on the iPhone 13; no growth after opening/closing 20 demos.
+- Memory: on the iPhone 13, with an active workout, open, play and close a demo 20 times while watching Workout and the `com.apple.WebKit.WebContent` processes in Instruments' Activity Monitor. Memory stays comfortably low, and the process count and memory level off after closing. (Xcode's memory gauge shows only the app's own process, not the web processes that play the video.)
 
 ## 9. Answers from Muse (22 Dec 2026)
 

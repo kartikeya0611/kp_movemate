@@ -3,10 +3,12 @@ import SwiftUI
 import WorkoutCore
 
 /// Searchable list of the exercise library, used by "+ Add Exercise" and "Replace Exercise".
+/// Tapping a row picks the exercise; its picture shows how to do it.
 struct ExercisePickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
     @State private var searchText = ""
+    @State private var demo: ExerciseDemo?
 
     let title: LocalizedStringKey
     let pick: (Exercise) -> Void
@@ -14,14 +16,19 @@ struct ExercisePickerSheet: View {
     var body: some View {
         NavigationStack {
             List(filteredExercises) { exercise in
-                Button {
-                    dismiss()
-                    pick(exercise)
-                } label: {
-                    HStack(spacing: 12) {
-                        ExerciseImage(exercise: exercise, size: 40)
+                HStack(spacing: 12) {
+                    ExerciseDemoPicture(exercise: exercise, size: 40) {
+                        demo = ExerciseGuides.demo(for: exercise)
+                    }
+                    // The list gives this button every tap in the row that isn't on the picture.
+                    Button {
+                        dismiss()
+                        pick(exercise)
+                    } label: {
                         Text(exercise.name)
                             .foregroundStyle(.primary)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
@@ -39,6 +46,7 @@ struct ExercisePickerSheet: View {
                 }
             }
         }
+        .exerciseDemoSheet($demo)
     }
 
     private var filteredExercises: [Exercise] {
@@ -51,4 +59,5 @@ struct ExercisePickerSheet: View {
 #Preview {
     ExercisePickerSheet(title: "Add Exercise") { _ in }
         .modelContainer(PreviewPlan.container)
+        .environment(AppState())
 }

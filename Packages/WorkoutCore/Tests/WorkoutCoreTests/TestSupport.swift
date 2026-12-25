@@ -9,6 +9,13 @@ func seedPlanData() throws -> Data {
     return try Data(contentsOf: url.appending(path: "data/seed/plan.json"))
 }
 
+/// The real exercise guides from the repo (`data/exercise-guides.json`), read in place.
+func exerciseGuidesData() throws -> Data {
+    var url = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { url.deleteLastPathComponent() }
+    return try Data(contentsOf: url.appending(path: "data/exercise-guides.json"))
+}
+
 /// A fresh in-memory store with the full app schema.
 @MainActor
 func makeContext() throws -> ModelContext {

@@ -18,12 +18,15 @@ final class AppState {
     var editingWorkout: Workout?
     /// Set to show the plan editor sheet; nil when it is closed.
     var planEditor: PlanEditorTarget?
+    /// The exercise demo open over the day screen or History, or nil. Screens that cover those show their own.
+    var demo: ExerciseDemo?
     let rest = AppState.makeRestController()
     /// Set to show the Import sheet; nil when it is closed.
     var importRequest: ImportRequest?
     /// The sentence shown after an import, like "Plan updated: 1 day changed", or nil.
     var importMessage: String?
-    /// A file opened while a workout screen or the plan editor was up, waiting for it to close; nil when none is waiting.
+    /// A file opened while a workout screen, the plan editor or an exercise demo was up,
+    /// waiting for it to close; nil when none is waiting.
     private(set) var pendingImportData: Data?
     /// Where the last history import is remembered for Undo.
     let importDefaults = AppState.makeImportDefaults()
@@ -81,18 +84,27 @@ final class AppState {
 
     /// Shows the Import sheet for a file opened from outside the app. A live workout, a History edit
     /// or a plan edit is never interrupted: the file is held (a newer one replaces it) until that screen has closed.
+    /// An exercise demo has nothing to lose, so it is closed for the user; the file is held only while it slides away.
     func openImport(_ data: Data) {
         // `pendingEnd` is set while the workout screen is still sliding away after Finish or Discard.
         guard presentedWorkout == nil, editingWorkout == nil, planEditor == nil, pendingEnd == nil else {
             pendingImportData = data
             return
         }
+        guard demo == nil else {
+            pendingImportData = data
+            demo = nil
+            return
+        }
+        // This file is newer than one still held while a demo slides away, which would otherwise replace it.
+        pendingImportData = nil
         selectedTab = .plan
         planPath = []
         importRequest = ImportRequest(data: data)
     }
 
-    /// Opens the held file, if there is one. Called when the workout screen, the History edit or the plan editor closes.
+    /// Opens the held file, if there is one. Called when the workout screen, the History edit, the plan editor
+    /// or an exercise demo closes.
     func openPendingImportIfAny() {
         guard let data = pendingImportData else { return }
         pendingImportData = nil

@@ -4,12 +4,16 @@ import WorkoutCore
 
 /// Edits one plan day: its name, and its exercises (add, remove, reorder, or tap one to change its targets).
 /// Tapping a row pushes a `PlanExercise`; the navigation stack it sits in decides what that opens.
+/// A row's picture shows how to do the exercise.
 struct DayEditorView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
 
     let day: PlanDay
     @State private var addingExercise = false
+    @State private var demo: ExerciseDemo?
+
+    private static let pictureSize = 40.0
 
     var body: some View {
         // The day may have been deleted a moment ago; SwiftUI can render this once more, so read nothing from it.
@@ -45,18 +49,37 @@ struct DayEditorView: View {
         .sheet(isPresented: $addingExercise) {
             ExercisePickerSheet(title: "Add Exercise", pick: add)
         }
+        .exerciseDemoSheet($demo)
     }
 
     private func row(_ item: PlanExercise) -> some View {
         NavigationLink(value: item) {
-            VStack(alignment: .leading, spacing: 3) {
-                // SwiftUI can re-run a row on its own, without `body`'s check, after Remove has deleted it.
-                if item.isAlive {
-                    Text(item.exercise?.name ?? "Unknown exercise")
-                        .font(.headline)
-                    Text(PlanSummary.setsLine(for: item))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+            HStack(spacing: 14) {
+                // Keeps the picture's place; the real one is on top of the link.
+                Color.clear
+                    .frame(width: Self.pictureSize, height: Self.pictureSize)
+                VStack(alignment: .leading, spacing: 3) {
+                    // SwiftUI can re-run a row on its own, without `body`'s check, after Remove has deleted it.
+                    if item.isAlive {
+                        Text(item.exercise?.name ?? "Unknown exercise")
+                            .font(.headline)
+                        Text(PlanSummary.setsLine(for: item))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        // On top of the link, not in its label, so the picture is a button of its own for taps and for VoiceOver.
+        .overlay(alignment: .leading) {
+            if item.isAlive {
+                if let exercise = item.exercise {
+                    ExerciseDemoPicture(exercise: exercise, size: Self.pictureSize) {
+                        demo = ExerciseGuides.demo(for: exercise)
+                    }
+                } else {
+                    ExerciseImage(exercise: nil, size: Self.pictureSize)
+                        .allowsHitTesting(false)
                 }
             }
         }

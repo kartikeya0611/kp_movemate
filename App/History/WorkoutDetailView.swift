@@ -95,9 +95,9 @@ struct WorkoutDetailView: View {
     private func exerciseSection(_ item: WorkoutExercise) -> some View {
         let kind = item.exercise?.kind ?? .strength
         return VStack(alignment: .leading, spacing: 6) {
-            Text(item.exercise?.name ?? "Exercise")
+            exerciseHeader(item.exercise)
                 .font(.headline)
-                .foregroundStyle(Theme.lime)
+                .padding(.bottom, 4)
             ForEach(item.sortedSets) { set in
                 if set.isAlive {
                     setRow(set, kind: kind)
@@ -106,6 +106,34 @@ struct WorkoutDetailView: View {
         }
         .padding(12)
         .background(Theme.surface.opacity(0.45), in: .rect(cornerRadius: 16))
+    }
+
+    /// Tapping the picture or the name shows how to do the exercise. One deleted from the library isn't tappable.
+    @ViewBuilder
+    private func exerciseHeader(_ exercise: Exercise?) -> some View {
+        if let exercise {
+            Button {
+                appState.demo = ExerciseGuides.demo(for: exercise)
+            } label: {
+                HStack(spacing: 12) {
+                    ExerciseImage(exercise: exercise, size: 32)
+                        .playMark(pictureSize: 32)
+                    Text(exercise.name)
+                        .multilineTextAlignment(.leading)
+                }
+                // Makes the touch area at least 44 points high without moving anything.
+                .padding(.vertical, 6)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(.vertical, -6)
+            .accessibilityHint("Shows how to do it")
+        } else {
+            HStack(spacing: 12) {
+                ExerciseImage(exercise: nil, size: 32)
+                Text("Exercise")
+            }
+        }
     }
 
     private func setRow(_ set: WorkoutSet, kind: ExerciseKind) -> some View {

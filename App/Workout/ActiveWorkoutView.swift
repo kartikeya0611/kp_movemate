@@ -37,6 +37,8 @@ struct ActiveWorkoutView: View {
     /// Finished exercises the user tapped open again.
     @State private var expanded: Set<UUID> = []
     @State private var pickerTarget: PickerTarget?
+    /// The exercise demo open over this screen, or nil. Kept here, not in a row: a row can fold while it is open.
+    @State private var demo: ExerciseDemo?
     @State private var confirmingFinish = false
     @State private var showingNothingLogged = false
     @FocusState private var focus: SetFieldFocus?
@@ -85,6 +87,7 @@ struct ActiveWorkoutView: View {
             .sheet(item: $pickerTarget) { target in
                 pickerSheet(for: target)
             }
+            .exerciseDemoSheet($demo)
             .confirmationDialog("Finish workout?", isPresented: $confirmingFinish, titleVisibility: .visible) {
                 Button("Finish", action: finish)
                 Button("Keep Going", role: .cancel) {}
@@ -98,7 +101,8 @@ struct ActiveWorkoutView: View {
                 Text("Tick at least one set to finish. Discarding deletes this workout.")
             }
         }
-        .workoutErrorAlert()
+        // While the demo sheet is open, it shows the alert itself.
+        .workoutErrorAlert(isActive: demo == nil)
         .onChange(of: scenePhase) { _, phase in
             // Typed values are already in the model; make sure they reach the disk before a possible kill.
             if phase != .active {
@@ -114,9 +118,12 @@ struct ActiveWorkoutView: View {
         if isFolded(item) {
             let isOpen = expanded.contains(item.id)
             VStack(spacing: 8) {
-                FoldedExerciseRow(item: item, isExpanded: isOpen) {
-                    withAnimation { toggleExpanded(item) }
-                }
+                FoldedExerciseRow(
+                    item: item,
+                    isExpanded: isOpen,
+                    toggle: { withAnimation { toggleExpanded(item) } },
+                    showDemo: showDemo
+                )
                 if isOpen {
                     block(item)
                 }
@@ -131,10 +138,10 @@ struct ActiveWorkoutView: View {
             item: item,
             mode: mode,
             firstSetID: firstSetID,
-            focus: $focus
-        ) {
-            pickerTarget = .replace(item)
-        }
+            focus: $focus,
+            replace: { pickerTarget = .replace(item) },
+            showDemo: showDemo
+        )
     }
 
     private var addExerciseButton: some View {
@@ -220,6 +227,12 @@ struct ActiveWorkoutView: View {
     }
 
     // MARK: - Actions
+
+    /// Closes the keyboard first, which also saves what was typed.
+    private func showDemo(_ exercise: Exercise) {
+        focus = nil
+        demo = ExerciseGuides.demo(for: exercise)
+    }
 
     private func toggleExpanded(_ item: WorkoutExercise) {
         if expanded.contains(item.id) {
