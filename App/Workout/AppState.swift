@@ -82,12 +82,13 @@ final class AppState {
         selectedTab = .history
     }
 
-    /// Shows the unfinished workout after a tap on the Lock Screen card. If another screen is in use,
+    /// Shows the unfinished workout after a tap on the Lock Screen card. If another screen or an alert is up,
     /// nothing is interrupted: the app just opens there.
     func openActiveWorkout(in context: ModelContext) {
         // `pendingEnd` is set while the workout screen is still sliding away after Finish or Discard.
         guard presentedWorkout == nil, editingWorkout == nil, importRequest == nil,
-              planEditor == nil, demo == nil, pendingEnd == nil else { return }
+              planEditor == nil, demo == nil, pendingEnd == nil,
+              importMessage == nil, errorMessage == nil else { return }
         do {
             presentedWorkout = try WorkoutSession.unfinished(in: context)
         } catch {

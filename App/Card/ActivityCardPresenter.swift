@@ -21,15 +21,20 @@ final class ActivityCardPresenter: WorkoutCardShowing {
     private var dismissalWatch: Task<Void, Never>?
     /// The newest change on its way to the system. Each one waits for the one before it.
     private var lastChange: Task<Void, Never>?
+    /// The second look for cards from the last run. Cancelled by `endAll`, which leaves nothing to look for.
+    private var launchCheck: Task<Void, Never>?
 
     /// Takes over a card that is still running from the last time the app ran.
     init() {
-        if let running = CardActivity.activities.first(where: Self.isRunning) {
-            follow(running, card: running.content.state)
+        takeOverRunningCard()
+        // In a task, because this runs in `WorkoutApp.init`, before `UIApplication.shared` exists.
+        launchCheck = Task { [weak self] in
+            // Without this, a card that `endAll` is still removing could be taken over again.
+            guard !Task.isCancelled, let self else { return }
+            // In case the system's list wasn't ready in `init`.
+            if current == nil { takeOverRunningCard() }
+            endSurplusCards()
         }
-        // There should be at most one, but a crash can leave more. In a task, because this runs in `WorkoutApp.init`,
-        // before `UIApplication.shared` exists.
-        Task { [weak self] in self?.endOthers() }
     }
 
     // MARK: - WorkoutCardShowing
@@ -66,6 +71,7 @@ final class ActivityCardPresenter: WorkoutCardShowing {
     }
 
     func endAll() {
+        launchCheck?.cancel()
         let old = current
         dismissalWatch?.cancel()
         dismissalWatch = nil
@@ -118,8 +124,15 @@ final class ActivityCardPresenter: WorkoutCardShowing {
         onDismissed?()
     }
 
-    private func endOthers() {
-        end(CardActivity.activities.filter { $0.id != current?.id })
+    private func takeOverRunningCard() {
+        guard let running = CardActivity.activities.first(where: Self.isRunning) else { return }
+        follow(running, card: running.content.state)
+    }
+
+    /// There should be at most one running card, but a crash can leave more. One the system ended after 8 hours stays:
+    /// its workout may be unfinished, and in the background nothing could replace it. `endAll` removes it.
+    private func endSurplusCards() {
+        end(CardActivity.activities.filter { $0.id != current?.id && Self.isRunning($0) })
     }
 
     private func end(_ activities: [CardActivity]) {
