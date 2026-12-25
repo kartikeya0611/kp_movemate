@@ -7,7 +7,7 @@ Tested 2026-12-26 with `worker.js` (made-up data, nothing stored) on Cloudflare'
 | Muse reads a workout (plain web API, bearer key) | Works. Every set correct, including left/right and bodyweight |
 | Muse sends a plan (`POST /plan`) | Works. Status 201 in Cloudflare's logs, in our plan format |
 | New chat, no setup repeated | Works, as reported by the user |
-| iPhone reaches the inbox | Works in Safari. Which networks: not confirmed yet |
+| iPhone reaches the inbox | Works in Safari, on home Wi-Fi and on mobile data |
 | MCP server | Not needed, not tried |
 | Scheduled tasks in Muse, WhatsApp | Not tested |
 
