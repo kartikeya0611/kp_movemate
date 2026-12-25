@@ -12,20 +12,31 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 2 | Logging (+ polish) | Done, on iPhone | `docs/superpowers/specs/2026-12-22-slice-2-logging-design.md` | `433308e` |
 | 2b | Plan editor (by hand) | Deferred; user picks when | n/a | n/a |
 | 3 | Muse import (paste, file, Open in) | Done, on iPhone | `docs/superpowers/specs/2026-12-23-slice-3-import-design.md` | `75a8e55` |
-| 4 | Rest timer + Watch | **Next**, simulator only until the Watch is registered (borrowed Mac). Brief: `docs/slices/slice-4-brief.md` | n/a | n/a |
+| 4 | Rest timer + Watch | Merged. iPhone part on iPhone; Watch app run in simulators only. **Real-Watch check pending registration** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-4-rest-watch-design.md` | `597913f` |
 | 5 | Demos (HD loops, cues) | Waiting | n/a | n/a |
 | 6 | HealthKit write | Waiting | n/a | n/a |
 | 7 | Progress screens, body metrics, Lock Screen rest timer (Live Activity) | Waiting | n/a | n/a |
 | 8 | Direct Muse connector (free-tier cloud inbox) | Waiting | n/a | n/a |
+
+## Open follow-ups
+
+- **Register the Watch on a borrowed Mac (once). Open; waiting for a Mac to borrow.** Until this is done, the Watch app can't go on the real Watch and spec §8's first check can't pass. Steps and the real-Watch checklist are in `docs/slices/slice-4-handoff.md`. Watch embedding stays off in `project.yml` until then. Two things to settle once it's registered:
+  - whether the work Mac, which can't see the Watch, can install the Watch app through the iPhone (untested assumption);
+  - phone → Watch updates, which the simulator couldn't test.
+- **Re-run the 3 UI tests.** They passed before slice 4's last change (bigger rest bar buttons) and haven't been run since. The next worker does this before changing anything, at a simulator time agreed with the user.
 
 ## Standing decisions (the user's; don't re-open without asking)
 
 - $0, local-first, Apple frameworks only, public repo (never commit `data/seed/history.json`, `data/exercise-images/*.jpg`, `Local.xcconfig`, the Team ID).
 - The native Watch app is a must-have; Live Activity and notification mirroring are only stopgaps.
 - Free Apple account: weekly re-install accepted. Time-sensitive notifications are impossible; README has the Focus workaround.
-- Plan editor is "2b"; its timing is the user's call. The Live Activity stays in slice 7.
+- Plan editor is "2b"; its timing is the user's call. The Live Activity (live Lock Screen timer) stays in slice 7 (confirmed again 2026-12-25, after testing slice 4).
 - Plan imports: days missing from a file are kept unless "Also remove these days" is on (off by default). Undo exists only for the last history import; plan imports have no undo.
 - **No "Copy for Muse" export.** Muse reads progress only through the direct connection in slice 8 (decided 2026-12-24).
+- **The phone auto-locks during a workout.** The keep-awake was removed in slice 4; don't bring it back (2026-12-25).
+- The user's Watch is the **40 mm** SE 3: check Watch layouts at that size first.
+- The device a set is ticked on owns the rest alert; Watch ticks always buzz the wrist (2026-12-25).
+- Simulators slow this Mac down: agree a time with the user before booting them, and shut them down straight after.
 
 ## Backlog (picked up only when the user says so)
 
@@ -35,6 +46,10 @@ From slice 3:
 - History duplicate detection compares exact noon start times, so it breaks after a time-zone move.
 - A lone CR or U+2028 makes the error's line and column disagree (unlikely with Muse).
 - The Undo record stays in place if it can't be decoded or encoded.
+
+From slice 4 (rarer edge cases are under "Known limits" in its hand-off):
+- If the phone goes out of range while the Watch app is in the background, a rest started on the phone doesn't buzz the wrist.
+- On the 40 mm Watch, text larger than the default makes the rest screen scroll, so the Crown no longer changes the rest.
 
 ## How a slice runs
 
