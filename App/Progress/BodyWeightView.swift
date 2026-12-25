@@ -10,6 +10,8 @@ struct BodyWeightView: View {
     /// Newest first; nil until read.
     @State private var entries: [BodyWeightEntry]?
     @State private var hasFailed = false
+    /// When the entries were last read; decides which dates show their year.
+    @State private var now = Date.now
 
     var body: some View {
         @Bindable var appState = appState
@@ -33,11 +35,15 @@ struct BodyWeightView: View {
                 ContentUnavailableView {
                     Label("No Body Weight Yet", systemImage: "scalemass")
                 } actions: {
-                    Button("Add", action: add)
+                    Button(action: add) {
+                        Text("Add")
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(.rect)
+                    }
                 }
             } else {
                 ScrollView {
-                    BodyWeightDetails(entries: entries, edit: edit, delete: delete)
+                    BodyWeightDetails(entries: entries, now: now, edit: edit, delete: delete)
                 }
                 .swipeActionsContainer()
             }
@@ -66,6 +72,7 @@ struct BodyWeightView: View {
 
     /// Earlier entries stay on screen if reading fails.
     private func read() {
+        now = .now
         do {
             entries = try BodyWeightLog.entries(in: modelContext)
             hasFailed = false

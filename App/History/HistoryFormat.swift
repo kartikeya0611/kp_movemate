@@ -4,9 +4,9 @@ import WorkoutCore
 /// Text shared by the History cards and the workout detail.
 @MainActor
 enum HistoryFormat {
-    /// "Mon 21 Dec" in the user's locale.
-    static func date(_ date: Date) -> String {
-        date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+    /// "Mon 21 Dec", or "Mon 22 Dec 2025", by the same rule as Progress.
+    static func date(_ date: Date, now: Date) -> String {
+        ProgressFormat.weekday(date, now: now)
     }
 
     /// Whole minutes from start to finish (0 for an unfinished workout).

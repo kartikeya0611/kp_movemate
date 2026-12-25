@@ -20,7 +20,7 @@ It would be a failure if a number here disagreed with History, or if the tab got
 **The rule for every screen (user's decision): clean, and nothing that needs explaining.** One idea per card, plain words, no formulas, scores
 or estimated numbers. Details are one tap away. If something is unclear, it is removed rather than explained.
 
-**Dates:** this year's read "24 Dec"; a date in any other year also shows its year, "24 Dec 2025", in the order the phone's language uses.
+**Dates, in Progress and History:** this year's read "24 Dec"; a date in any other year also shows its year, "24 Dec 2025", in the order the phone's language uses.
 VoiceOver follows the same rule. The labels under a chart stay short: they get a year only when the chart covers a year or more.
 (Added at the user's request while building.)
 
@@ -39,8 +39,8 @@ The Resume bar works here as on the other tabs.
 
 ### All exercises
 
-One chip per plan day, in plan order; the last workout's day is selected at first, else the first day. Below it, that day's exercises in plan order,
-each with its record or "Not done yet". A last chip, "Other", appears only if exercises outside the current plan have been done.
+One chip per plan day that has a strength exercise, in plan order; the last workout's day is selected at first, else the first day.
+Below it, that day's exercises in plan order, each with its record or "Not done yet". A last chip, "Other", appears only if exercises outside the current plan have been done.
 
 ### One exercise
 

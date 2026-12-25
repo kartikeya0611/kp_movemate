@@ -5,6 +5,7 @@ import WorkoutCore
 /// imported Muse sessions, then each exercise with its best set.
 struct HistoryCard: View {
     let workout: Workout
+    let now: Date
 
     var body: some View {
         // Undoing an import deletes workouts while the History tab still holds their cards; read nothing from a deleted one.
@@ -29,7 +30,7 @@ struct HistoryCard: View {
                 }
             }
             HStack(spacing: 14) {
-                Label(HistoryFormat.date(workout.startedAt), systemImage: "calendar")
+                Label(HistoryFormat.date(workout.startedAt, now: now), systemImage: "calendar")
                 Label(HistoryFormat.duration(workout), systemImage: "clock")
                 Label(HistoryFormat.volume(workout), systemImage: "scalemass")
             }

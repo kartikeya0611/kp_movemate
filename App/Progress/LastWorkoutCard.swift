@@ -6,6 +6,7 @@ struct LastWorkoutCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let workout: ProgressOverview.LastWorkout
+    let now: Date
 
     @State private var showsAll = false
 
@@ -13,7 +14,7 @@ struct LastWorkoutCard: View {
         let records = workout.records
         let shown = showsAll ? records : Array(records.prefix(3))
         VStack(alignment: .leading, spacing: 2) {
-            Text("Last workout · \(workout.title), \(ProgressFormat.weekday(workout.date))")
+            Text("Last workout · \(workout.title), \(ProgressFormat.weekday(workout.date, now: now))")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             Text(headline)

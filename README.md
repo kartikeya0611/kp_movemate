@@ -180,7 +180,7 @@ All of it is worked out on the phone from what you logged, and works offline.
 - [ ] Finish a workout: Progress shows it when you go there.
 - [ ] On an exercise done at least twice, tap a point on the chart: the nearest one is picked, and its date and set show below.
 - [ ] Scroll the exercise and body weight screens with the drag starting on the chart: they scroll.
-- [ ] Dates from another year show their year; this year's don't.
+- [ ] In Progress and History, dates from another year show their year; this year's don't.
 - [ ] Add a body weight, correct it, then delete it: the row on the tab follows, and says "Add" once there are none.
 - [ ] Type a wrong weight (like 5): the accepted range shows under it and Save is off.
 - [ ] Open a Muse file from Files while the body weight form is open: the import opens after the form closes.

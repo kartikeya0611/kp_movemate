@@ -186,6 +186,23 @@ struct ProgressListTests {
         #expect(try suggested() == .planDay(first.id))
     }
 
+    @Test func aDayWithOnlyCardioIsLeftOut() throws {
+        let press = makeExercise("Test Press", in: ctx)
+        let walk = makeExercise("Test Walk", muscles: ["cardio"], in: ctx)
+        let cardio = addDay("Test Cardio", order: 0, [walk])
+        addDay("Test Empty", order: 1, [])
+        #expect(try days().isEmpty)
+        #expect(try suggested() == nil)
+
+        let mixed = addDay("Test Mixed", order: 2, [walk, press])
+        #expect(try days().map(\.name) == ["Test Mixed"])
+        #expect(try suggested() == .planDay(mixed.id))
+
+        // Also when it is the last workout's day.
+        log(walk, on: 1, kg: nil, reps: nil).planDay = cardio
+        #expect(try suggested() == .planDay(mixed.id))
+    }
+
     @Test func withoutAPlanOtherIsSuggested() throws {
         let row = makeExercise("Test Row", in: ctx)
         log(row, on: 0)

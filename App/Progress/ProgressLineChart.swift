@@ -14,6 +14,7 @@ struct ProgressLineChart: View {
 
     /// Oldest first.
     let points: [Point]
+    let now: Date
     /// Whether the heights are real numbers, to be read off a scale.
     var hasScale = true
     /// The point drawn larger.
@@ -26,8 +27,10 @@ struct ProgressLineChart: View {
         let ticks = hasScale ? ChartTicks.values(for: heights) : []
         let bottom = ticks.first ?? (heights.min() ?? 0) - 1
         let top = ticks.last ?? (heights.max() ?? 0) + 1
-        let start = points.first?.date ?? .now
+        let start = points.first?.date ?? now
         let end = points.last?.date ?? start
+        let startText = ProgressFormat.axisDay(start, in: start...end, now: now)
+        let endText = ProgressFormat.axisDay(end, in: start...end, now: now)
         Chart {
             if ticks.isEmpty {
                 RuleMark(y: .value("Baseline", bottom))
@@ -46,11 +49,12 @@ struct ProgressLineChart: View {
         .chartXScale(domain: start...max(end, start.addingTimeInterval(1)), range: .plotDimension(padding: 8))
         .chartYScale(domain: bottom...top, range: .plotDimension(padding: 8))
         .chartXAxis {
-            AxisMarks(values: [start, end]) { value in
+            // Points on one day share one label.
+            AxisMarks(values: startText == endText ? [start] : [start, end]) { value in
                 AxisValueLabel(
                     anchor: value.index == 0 ? .topLeading : .topTrailing, collisionResolution: .disabled
                 ) {
-                    Text(ProgressFormat.axisDay(value.index == 0 ? start : end, in: start...end))
+                    Text(value.index == 0 ? startText : endText)
                         .font(.caption)
                 }
             }
@@ -77,7 +81,7 @@ struct ProgressLineChart: View {
         .accessibilityRepresentation {
             HStack(spacing: 0) {
                 ForEach(points) { point in
-                    Text("\(ProgressFormat.spokenDay(point.date)), \(point.spoken)")
+                    Text("\(ProgressFormat.spokenDay(point.date, now: now)), \(point.spoken)")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }

@@ -86,11 +86,11 @@ Design: `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md`. Plan: `
 
 - Clean screens, and nothing that needs explaining. The Strength line has no scale, and its estimate is never shown or spoken.
 - "Last workout first", with "Since last month" below it.
-- Dates from another year show their year (asked for while building).
+- Dates from another year show their year, in Progress and in History (asked for while building).
 
 ### Checked
 
-- 645 unit tests pass, and the app and its UI tests compile.
+- 646 unit tests pass, and the app and its UI tests compile.
 
 ### Not checked
 
@@ -102,6 +102,7 @@ Design: `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md`. Plan: `
 
 - "All exercises" is hidden while it would have nothing to list (no plan, and only cardio done).
 - Both charts show the latest 30 entries; the lists show all. The body weight chart can't be tapped: its values are in the list right below.
+- A plan day with only cardio gets no chip in "All exercises".
 - Labels under a chart get a year only when the chart covers a year or more.
 - A comma and a point both work as the decimal mark in the body weight form.
 - A Muse file opened, or the Lock Screen card tapped, while the body weight form is open never closes the form. The file opens afterwards.

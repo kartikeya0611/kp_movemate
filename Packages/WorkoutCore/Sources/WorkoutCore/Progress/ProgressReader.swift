@@ -26,17 +26,18 @@ public enum ProgressReader {
         )
     }
 
-    /// Plan order. "Other" is last, and only there if an exercise outside the plan has a counted set.
+    /// Plan order, without days that have no strength exercise: they would list nothing.
+    /// "Other" is last, and only there if an exercise outside the plan has a counted set.
     public static func days(in context: ModelContext) throws -> [ProgressDay] {
         let planDays = try planDays(in: context)
-        var days = planDays.map { ProgressDay(id: .planDay($0.id), name: $0.name) }
+        var days = planDays.filter(hasStrengthExercise).map { ProgressDay(id: .planDay($0.id), name: $0.name) }
         if try outsidePlan(planDays, in: context).contains(where: { try hasCountedSet($0, in: context) }) {
             days.append(ProgressDay(id: .other, name: "Other"))
         }
         return days
     }
 
-    /// The last finished workout's plan day if it still exists, else the first day.
+    /// The last finished workout's plan day if `days` has it, else the first of them.
     public static func suggestedDay(in context: ModelContext) throws -> ProgressDay.ID? {
         var descriptor = FetchDescriptor<Workout>(
             predicate: #Predicate { $0.finishedAt != nil },
@@ -44,7 +45,7 @@ public enum ProgressReader {
         )
         descriptor.fetchLimit = 1
         // Deleting a plan day clears this link (`PlanEditor.deleteDay`).
-        if let day = try context.fetch(descriptor).first?.planDay { return .planDay(day.id) }
+        if let day = try context.fetch(descriptor).first?.planDay, hasStrengthExercise(day) { return .planDay(day.id) }
         return try days(in: context).first?.id
     }
 
@@ -97,10 +98,14 @@ public enum ProgressReader {
     private static func progress(of exercise: Exercise, in context: ModelContext) throws -> ExerciseProgress {
         let id = exercise.id
         // Only this exercise's ticked rows; the rest of the counting rule is checked in memory.
-        let ticked = try context.fetch(FetchDescriptor<WorkoutSet>(
+        var descriptor = FetchDescriptor<WorkoutSet>(
             predicate: #Predicate { $0.exercise?.id == id && $0.completedAt != nil }
-        ))
-        return ExerciseProgress(exerciseID: id, name: exercise.name, workouts: countedByWorkout(ticked))
+        )
+        // Every row's workout is read; without this each one is loaded by itself.
+        descriptor.relationshipKeyPathsForPrefetching = [\.workout]
+        return ExerciseProgress(
+            exerciseID: id, name: exercise.name, workouts: countedByWorkout(try context.fetch(descriptor))
+        )
     }
 
     // MARK: - The tab
@@ -217,13 +222,15 @@ public enum ProgressReader {
 
     // MARK: - All exercises
 
+    private static func hasStrengthExercise(_ day: PlanDay) -> Bool {
+        day.exercises.contains { $0.exercise.map { $0.kind != .cardio } ?? false }
+    }
+
     /// A strength exercise in the plan, or one done outside it.
     private static func hasExercises(in context: ModelContext) throws -> Bool {
         let planDays = try planDays(in: context)
-        let isPlanned = planDays.contains { day in
-            day.exercises.contains { $0.exercise.map { $0.kind != .cardio } ?? false }
-        }
-        return try isPlanned || outsidePlan(planDays, in: context).contains { try hasCountedSet($0, in: context) }
+        if planDays.contains(where: hasStrengthExercise) { return true }
+        return try outsidePlan(planDays, in: context).contains { try hasCountedSet($0, in: context) }
     }
 
     private static func planDays(in context: ModelContext) throws -> [PlanDay] {
@@ -249,6 +256,7 @@ public enum ProgressReader {
             sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
         )
         descriptor.fetchLimit = 20
+        descriptor.relationshipKeyPathsForPrefetching = [\.workout]
         while true {
             let sets = try context.fetch(descriptor)
             if sets.contains(where: { counted($0) != nil }) { return true }

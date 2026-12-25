@@ -6,6 +6,7 @@ import WorkoutCore
 /// what was done that day in place of the sentence. Needs at least two sessions to draw.
 struct ExerciseProgressChart: View {
     let progress: ExerciseProgress
+    let now: Date
 
     /// The button tapped last; nil at first.
     @State private var tappedLine: ProgressChartLine?
@@ -26,12 +27,13 @@ struct ExerciseProgressChart: View {
                         spoken: line.result(of: $0, in: progress)
                     )
                 },
+                now: now,
                 // Strength is an estimate, so it gets no scale.
                 hasScale: line != .strength,
                 selectedID: selected?.id,
                 select: { selectedID = $0 }
             )
-            Text(selected.map { "\(ProgressFormat.day($0.date)) · \(line.result(of: $0, in: progress))" } ?? line.caption)
+            Text(selected.map { result(of: $0, line) } ?? line.caption)
                 .font(.footnote)
                 .foregroundStyle(selected == nil ? .secondary : .primary)
             ViewThatFits(in: .horizontal) {
@@ -39,6 +41,11 @@ struct ExerciseProgressChart: View {
                 VStack(alignment: .leading, spacing: 0) { buttons(choices, selected: line) }
             }
         }
+    }
+
+    /// "24 Dec · 55 kg × 11".
+    private func result(of session: ExerciseProgress.Session, _ line: ProgressChartLine) -> String {
+        "\(ProgressFormat.day(session.date, now: now)) · \(line.result(of: session, in: progress))"
     }
 
     private func buttons(_ choices: [ProgressChartLine], selected: ProgressChartLine) -> some View {

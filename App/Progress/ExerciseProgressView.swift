@@ -13,6 +13,8 @@ struct ExerciseProgressView: View {
 
     @Environment(\.modelContext) private var modelContext
     @State private var phase = Phase.reading
+    /// When the values were last read; decides which dates show their year.
+    @State private var now = Date.now
 
     let exerciseID: UUID
 
@@ -33,7 +35,7 @@ struct ExerciseProgressView: View {
             ContentUnavailableView("Exercise Removed", systemImage: "trash")
         case .loaded(let progress):
             ScrollView {
-                ExerciseProgressDetails(progress: progress)
+                ExerciseProgressDetails(progress: progress, now: now)
             }
             .navigationTitle(progress.name)
         }
@@ -41,6 +43,7 @@ struct ExerciseProgressView: View {
 
     /// An earlier result stays on screen if reading fails.
     private func read() {
+        now = .now
         do {
             phase = try ProgressReader.exercise(id: exerciseID, in: modelContext).map(Phase.loaded) ?? .removed
         } catch {

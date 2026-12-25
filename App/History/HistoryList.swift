@@ -7,9 +7,10 @@ import WorkoutCore
 struct HistoryList: View {
     @Query private var workouts: [Workout]
     private let limit: Int
+    private let now: Date
     private let loadMore: () -> Void
 
-    init(limit: Int, loadMore: @escaping () -> Void) {
+    init(limit: Int, now: Date, loadMore: @escaping () -> Void) {
         var descriptor = FetchDescriptor<Workout>(
             predicate: #Predicate { $0.finishedAt != nil },
             sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
@@ -17,6 +18,7 @@ struct HistoryList: View {
         descriptor.fetchLimit = limit
         _workouts = Query(descriptor)
         self.limit = limit
+        self.now = now
         self.loadMore = loadMore
     }
 
@@ -33,7 +35,7 @@ struct HistoryList: View {
                     // A workout deleted a moment ago can still be in the query's results for one update.
                     ForEach(workouts.filter(\.isAlive)) { workout in
                         NavigationLink(value: workout) {
-                            HistoryCard(workout: workout)
+                            HistoryCard(workout: workout, now: now)
                         }
                         .buttonStyle(.plain)
                         .onAppear {

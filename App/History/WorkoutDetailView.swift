@@ -10,6 +10,7 @@ struct WorkoutDetailView: View {
     @Environment(\.dismiss) private var dismiss
 
     let workout: Workout
+    let now: Date
 
     @State private var confirmingDelete = false
     /// Set once the user confirms Delete; the workout is deleted after this screen has gone,
@@ -71,7 +72,7 @@ struct WorkoutDetailView: View {
 
     private var header: some View {
         HStack(alignment: .top) {
-            stat("Date", HistoryFormat.date(workout.startedAt))
+            stat("Date", HistoryFormat.date(workout.startedAt, now: now))
             stat("Start", workout.startedAt.formatted(date: .omitted, time: .shortened))
             stat("Duration", HistoryFormat.duration(workout))
             stat("Volume", HistoryFormat.volume(workout))
@@ -168,7 +169,7 @@ struct WorkoutDetailView: View {
 
 #Preview {
     NavigationStack {
-        WorkoutDetailView(workout: PreviewPlan.finishedWorkout())
+        WorkoutDetailView(workout: PreviewPlan.finishedWorkout(), now: .now)
     }
     .modelContainer(PreviewPlan.container)
     .environment(AppState())

@@ -7,6 +7,7 @@ struct BodyWeightDetails: View {
 
     /// Newest first.
     let entries: [BodyWeightEntry]
+    let now: Date
     let edit: (BodyWeightEntry) -> Void
     let delete: (BodyWeightEntry) -> Void
 
@@ -20,13 +21,13 @@ struct BodyWeightDetails: View {
                             .foregroundStyle(.secondary)
                         Text(Self.weightText(latest))
                             .font(.title.bold())
-                        Text(ProgressFormat.day(latest.date))
+                        Text(ProgressFormat.day(latest.date, now: now))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
                     .accessibilityElement(children: .combine)
                     if entries.count > 1 {
-                        ProgressLineChart(points: chartPoints)
+                        ProgressLineChart(points: chartPoints, now: now)
                     }
                 }
                 .padding(14)
@@ -51,7 +52,7 @@ struct BodyWeightDetails: View {
             if entry.id != entries.first?.id { Divider() }
             Button { edit(entry) } label: {
                 ProgressLine {
-                    Text(ProgressFormat.day(entry.date))
+                    Text(ProgressFormat.day(entry.date, now: now))
                 } detail: {
                     VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing) {
                         Text(Self.weightText(entry))
@@ -87,7 +88,7 @@ struct BodyWeightDetails: View {
 #Preview {
     NavigationStack {
         ScrollView {
-            BodyWeightDetails(entries: PreviewProgress.bodyWeights, edit: { _ in }, delete: { _ in })
+            BodyWeightDetails(entries: PreviewProgress.bodyWeights, now: .now, edit: { _ in }, delete: { _ in })
         }
         .swipeActionsContainer()
         .navigationTitle("Body weight")

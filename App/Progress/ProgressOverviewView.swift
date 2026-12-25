@@ -4,17 +4,18 @@ import WorkoutCore
 /// The cards of the Progress tab, top to bottom.
 struct ProgressOverviewView: View {
     let overview: ProgressOverview
+    let now: Date
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             if let workout = overview.lastWorkout {
-                LastWorkoutCard(workout: workout)
+                LastWorkoutCard(workout: workout, now: now)
                     // Another workout starts with 3 rows again.
                     .id(workout.date)
                 if !overview.improvements.isEmpty {
                     ImprovementsCard(improvements: overview.improvements)
                 }
-                WeeksChart(weeks: overview.weeks)
+                WeeksChart(weeks: overview.weeks, now: now)
             } else {
                 Text("Finish a workout and your progress shows up here.")
                     .foregroundStyle(.secondary)
@@ -60,21 +61,21 @@ struct ProgressOverviewView: View {
 
 #Preview("Empty") {
     NavigationStack {
-        ScrollView { ProgressOverviewView(overview: PreviewProgress.empty) }
+        ScrollView { ProgressOverviewView(overview: PreviewProgress.empty, now: .now) }
             .navigationTitle("Progress")
     }
 }
 
 #Preview("First weeks") {
     NavigationStack {
-        ScrollView { ProgressOverviewView(overview: PreviewProgress.firstWeeks) }
+        ScrollView { ProgressOverviewView(overview: PreviewProgress.firstWeeks, now: .now) }
             .navigationTitle("Progress")
     }
 }
 
 #Preview("Months") {
     NavigationStack {
-        ScrollView { ProgressOverviewView(overview: PreviewProgress.months) }
+        ScrollView { ProgressOverviewView(overview: PreviewProgress.months, now: .now) }
             .navigationTitle("Progress")
     }
 }

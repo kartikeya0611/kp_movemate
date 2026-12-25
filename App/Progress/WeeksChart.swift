@@ -6,6 +6,7 @@ import WorkoutCore
 struct WeeksChart: View {
     /// Oldest first; the last is this week.
     let weeks: [ProgressOverview.Week]
+    let now: Date
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -60,7 +61,9 @@ struct WeeksChart: View {
                     AxisValueLabel(
                         anchor: isNextToLast ? .topTrailing : .topLeading, collisionResolution: .disabled
                     ) {
-                        Text(ProgressFormat.axisDay(weeks[first].start, in: weeks[first].start...weeks[last].start))
+                        Text(ProgressFormat.axisDay(
+                            weeks[first].start, in: weeks[first].start...weeks[last].start, now: now
+                        ))
                             .font(.caption)
                     }
                 }
@@ -72,7 +75,7 @@ struct WeeksChart: View {
         .accessibilityRepresentation {
             HStack(spacing: 0) {
                 ForEach(weeks) { week in
-                    Text(Self.spoken(week))
+                    Text(spoken(week))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
@@ -80,8 +83,8 @@ struct WeeksChart: View {
     }
 
     /// "Week of 7 December, 4 workouts".
-    private static func spoken(_ week: ProgressOverview.Week) -> String {
+    private func spoken(_ week: ProgressOverview.Week) -> String {
         let count = week.workoutCount == 1 ? "1 workout" : "\(week.workoutCount) workouts"
-        return "Week of \(ProgressFormat.spokenDay(week.start)), \(count)"
+        return "Week of \(ProgressFormat.spokenDay(week.start, now: now)), \(count)"
     }
 }

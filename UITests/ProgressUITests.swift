@@ -39,7 +39,7 @@ final class ProgressUITests: XCTestCase {
         let weight = app.textFields["Weight, kilograms"]
         tap(weight, "the form has a Weight box")
         weight.typeText("80.4")
-        save.tap()
+        saveAndWait(save)
         XCTAssertTrue(row("80.4 kg", in: app).waitForExistence(timeout: 5), "the list shows the new entry")
         goBack(in: app)
         waitForLabel(of: link, toContain: "80.4 kg")
@@ -49,10 +49,11 @@ final class ProgressUITests: XCTestCase {
         tap(row("80.4 kg", in: app), "the list shows the entry")
         XCTAssertTrue(weight.waitForExistence(timeout: 5), "tapping the row opens the form")
         XCTAssertEqual(weight.value as? String, "80.4")
-        // The far right, so the cursor lands behind the number.
-        weight.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        // Tapping near the right edge puts the cursor after the last digit.
+        weight.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         weight.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "80")
-        save.tap()
+        XCTAssertEqual(weight.value as? String, "80", "the box holds only the new weight")
+        saveAndWait(save)
         let corrected = row("80 kg", in: app)
         XCTAssertTrue(corrected.waitForExistence(timeout: 5), "the list shows the corrected weight")
 
@@ -93,6 +94,12 @@ final class ProgressUITests: XCTestCase {
         _ = confirm.waitForExistence(timeout: 3)
         if confirm.exists { confirm.tap() } else { app.sheets.buttons["Finish"].firstMatch.tap() }
         XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5), "the workout screen closes")
+    }
+
+    /// The form has the same title as the screen under it, so the next step waits until it has closed.
+    private func saveAndWait(_ save: XCUIElement) {
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5), "Save closes the form")
     }
 
     private func goBack(in app: XCUIApplication) {
