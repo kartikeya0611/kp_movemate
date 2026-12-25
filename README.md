@@ -72,6 +72,22 @@ Do these on the iPhone 13 (tick each box):
 **Focus modes:** a free Apple account can't use "time-sensitive" notifications, so a Focus (Sleep, Work…) can hold back
 "Rest over". To let it through: Settings → Focus → your Focus → Apps → Add → Workout.
 
+## Manual test — slice 2b
+
+Do these on the iPhone 13 (tick each box). Edit Plan is the pencil button on the Plan tab; Edit Day is the pencil button on a day.
+
+- [x] In airplane mode, change an exercise's sets and rest, close the app and reopen it: both changes are still there.
+- [x] Reorder the days and the exercises in a day (press and hold a row, then drag): the new order shows on the plan screens, and the "Day N" numbers follow.
+- [x] Add a day, add exercises to it and start a workout from it: the workout has those exercises and targets.
+- [x] Delete a day that has logged workouts: the dialog gives the count, and the workouts are still in History.
+- [ ] With a day's workout open (close its screen first), edit that day: the workout is unchanged; the next start uses the edits.
+- [x] Rename a day to another day's name: the reason shows under the box, and leaving keeps the old name.
+- [ ] After editing by hand, import a Muse plan: the preview lists the differences, and the import does what it says.
+- [x] Type a new name for a day, then swipe the sheet down: the new name is kept.
+- [ ] Open a Muse file while the editor is open: the banner says it is waiting. Do it again after typing a new day name: the name is kept.
+- [x] Remove a day's last exercise: the editor and the day screen still work, and the day screen says "No exercises yet".
+- [ ] Turn on VoiceOver, then set the largest text size: every control in the editor can be read and used.
+
 ## Apple Watch
 
 The Watch app (`WorkoutWatch` scheme) shows the current set, the next set and the rest countdown. Start the workout on the iPhone,

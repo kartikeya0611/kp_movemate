@@ -13,7 +13,7 @@ extension PlanImporter {
     /// - Exercises in the file update the library entry of the same name or are added. Exercises are never deleted,
     ///   and `demoVideoName` is never touched.
     /// - With `removingMissingDays`, days the file doesn't mention are deleted. Workouts that pointed at one keep
-    ///   their title and sets but lose the link (`Workout.planDay` has no inverse, so that is done here by hand).
+    ///   their title and sets but lose the link (`Workout.planDay` has no inverse, so `PlanEditor.removeDay` does that by hand).
     ///   It is ignored for a file with no days, which would otherwise delete the whole plan with no undo.
     /// - Workouts, their exercises and their sets are never changed otherwise.
     @discardableResult
@@ -88,10 +88,7 @@ extension PlanImporter {
 
             if removing {
                 for day in match.missingDays {
-                    for workout in workouts where workout.planDay?.id == day.id {
-                        workout.planDay = nil
-                    }
-                    context.delete(day)   // its plan exercises go with it (cascade)
+                    PlanEditor.removeDay(day, workouts: workouts, in: context)
                 }
             }
 

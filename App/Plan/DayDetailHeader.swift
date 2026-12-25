@@ -19,7 +19,7 @@ struct DayDetailHeader: View {
                 .multilineTextAlignment(.center)
             HStack(spacing: 16) {
                 Label("\(PlanSummary.estimatedMinutes(for: day)) minutes", systemImage: "clock")
-                Label("\(day.exercises.count) exercises", systemImage: "dumbbell")
+                Label("^[\(day.exercises.count) exercise](inflect: true)", systemImage: "dumbbell")
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
