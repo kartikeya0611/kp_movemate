@@ -1,7 +1,7 @@
 import SwiftUI
 import WorkoutCore
 
-/// The slim bar at the bottom of the live workout: "Rest 1:24", what's next, −15s, +15s, Skip.
+/// The bar at the bottom of the live workout: "Rest 1:24" and what's next, with −15s, Skip and +15s below.
 /// At zero it plays a success haptic, flashes lime for a moment, then hides itself.
 struct RestBar: View {
     @Environment(AppState.self) private var appState
@@ -28,11 +28,12 @@ struct RestBar: View {
 
     private func bar(for timer: RestTimer, at date: Date) -> some View {
         let finished = timer.isFinished(at: date)
-        return HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
+        return VStack(spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text("Rest \(Self.clock(timer.remaining(at: date)))")
-                    .font(.headline.monospacedDigit())
+                    .font(.title2.bold().monospacedDigit())
                     .accessibilityIdentifier("rest-time")
+                Spacer(minLength: 0)
                 if !timer.nextLabel.isEmpty {
                     Text(timer.nextLabel)
                         .font(.caption)
@@ -40,19 +41,17 @@ struct RestBar: View {
                         .opacity(0.7)
                 }
             }
-            Spacer(minLength: 4)
-            Button("−15s") { appState.rest.adjust(by: -15) }
-                .accessibilityIdentifier("rest-minus")
-            Button("+15s") { appState.rest.adjust(by: 15) }
-                .accessibilityIdentifier("rest-plus")
-            Button("Skip") { appState.rest.skip() }
-                .fontWeight(.semibold)
-                .accessibilityIdentifier("rest-skip")
+            // The same order as on the Watch.
+            HStack(spacing: 8) {
+                button("−15s", finished: finished) { appState.rest.adjust(by: -15) }
+                    .accessibilityIdentifier("rest-minus")
+                button("Skip", finished: finished) { appState.rest.skip() }
+                    .accessibilityIdentifier("rest-skip")
+                button("+15s", finished: finished) { appState.rest.adjust(by: 15) }
+                    .accessibilityIdentifier("rest-plus")
+            }
         }
-        .buttonStyle(.plain)
-        .font(.subheadline.monospacedDigit())
-        .padding(.horizontal, 14)
-        .frame(minHeight: 52)
+        .padding(12)
         .foregroundStyle(finished ? .black : .white)
         .background(finished ? Theme.lime : Theme.surface, in: .rect(cornerRadius: 14))
         .animation(.easeOut(duration: 0.2), value: finished)
@@ -71,6 +70,19 @@ struct RestBar: View {
                 appState.rest.clearEnded()
             }
         }
+    }
+
+    /// Large enough to hit mid-workout without aiming: a third of the bar wide and 48 points tall.
+    private func button(_ title: LocalizedStringKey, finished: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline.monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background((finished ? Color.black : .white).opacity(0.12), in: .rect(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
     }
 
     /// A rest that ended a while ago (the app was away or the screen was closed) is dropped quietly, with no flash.
