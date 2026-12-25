@@ -22,6 +22,26 @@ func makeContext() throws -> ModelContext {
     ModelContext(try WorkoutStore.makeContainer(inMemory: true))
 }
 
+/// A made-up exercise in the library.
+@MainActor
+func makeExercise(_ name: String, muscles: [String] = ["chest"], in ctx: ModelContext) -> Exercise {
+    let exercise = Exercise(
+        name: name, primaryMuscles: muscles, equipment: "cable",
+        formCues: [], isUnilateral: false, defaultRestSeconds: 90
+    )
+    ctx.insert(exercise)
+    return exercise
+}
+
+/// Gives `body` the URL of a store file that doesn't exist yet, and removes its folder afterwards.
+@MainActor
+func withTemporaryStore(_ body: (URL) throws -> Void) throws {
+    let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try body(folder.appending(path: "test.store"))
+}
+
 /// Logs one workout with one exercise slot and the given completed sets `(setIndex, side, type, kg, reps)`.
 /// Every set is linked to both the workout and its exercise slot, like the app does.
 @MainActor

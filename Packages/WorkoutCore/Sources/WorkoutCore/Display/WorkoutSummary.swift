@@ -60,10 +60,10 @@ public enum WorkoutSummary {
         )
     }
 
-    /// A set's weight as History prints it: "72.5", or "BW" for none or 0 kg.
-    public nonisolated static func weightLabel(_ kg: Double?) -> String {
+    /// A set's weight as History prints it: "72.5", or "BW" for none or 0 kg. `unit` follows a number only.
+    public nonisolated static func weightLabel(_ kg: Double?, unit: String = "") -> String {
         guard let kg, kg != 0 else { return "BW" }
-        return formatWeight(kg)
+        return formatWeight(kg) + unit
     }
 
     /// True when the exercise has set rows and every one is ticked.

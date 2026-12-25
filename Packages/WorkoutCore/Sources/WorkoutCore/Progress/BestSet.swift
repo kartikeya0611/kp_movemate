@@ -17,8 +17,7 @@ public struct BestSet: Hashable, Sendable {
 
     /// "55 kg × 11", or "BW × 9".
     public var text: String {
-        let weight = weightKg == 0 ? "BW" : "\(WorkoutSummary.formatWeight(weightKg)) kg"
-        return "\(weight) × \(reps)"
+        "\(WorkoutSummary.weightLabel(weightKg, unit: " kg")) × \(reps)"
     }
 
     /// The Epley estimate. It only draws a line and sorts; it is never shown and never decides a record.

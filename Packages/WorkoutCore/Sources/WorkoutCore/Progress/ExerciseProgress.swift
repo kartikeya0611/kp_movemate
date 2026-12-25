@@ -25,9 +25,11 @@ public struct ExerciseProgress: Hashable, Sendable {
     public let measure: ProgressMeasure
     /// Oldest first.
     public let sessions: [Session]
+    /// The first session that reached the best.
+    public let best: Session?
 
     /// `workouts` come in any order, each with its counted sets.
-    init(exerciseID: UUID, name: String, workouts: [(id: UUID, date: Date, sets: [BestSet])]) {
+    public init(exerciseID: UUID, name: String, workouts: [(id: UUID, date: Date, sets: [BestSet])]) {
         let measure: ProgressMeasure = workouts.contains { $0.sets.contains { $0.weightKg > 0 } }
             ? .weight : .totalReps
         // By start time, not by order of saving; the id keeps equal times stable.
@@ -59,17 +61,7 @@ public struct ExerciseProgress: Hashable, Sendable {
         self.name = name
         self.measure = measure
         self.sessions = sessions
-    }
-
-    /// The first session that reached the best.
-    public var best: Session? {
-        sessions.reduce(nil) { best, session in
-            guard let best else { return session }
-            let isBetter = Self.beats(
-                (session.bestSet, session.totalReps), (best.bestSet, best.totalReps), by: measure
-            )
-            return isBetter ? session : best
-        }
+        self.best = best
     }
 
     /// The latest 30; judged by weight, only those with weight.
@@ -82,8 +74,34 @@ public struct ExerciseProgress: Hashable, Sendable {
     public func resultText(_ session: Session) -> String {
         switch measure {
         case .weight: session.bestSet.text
-        case .totalReps: session.totalReps == 1 ? "1 rep" : "\(session.totalReps) reps"
+        case .totalReps: Self.repsText(session.totalReps)
         }
+    }
+
+    /// Strictly better, by this exercise's measure.
+    func isBetter(_ new: Session, than old: Session) -> Bool {
+        Self.beats((new.bestSet, new.totalReps), (old.bestSet, old.totalReps), by: measure)
+    }
+
+    /// The best of some of the sessions.
+    func best(of sessions: some Sequence<Session>) -> Session? {
+        sessions.max { isBetter($1, than: $0) }
+    }
+
+    /// How much better `new` is than `old`: "+2.5 kg" when the weight changed, else "+2 reps".
+    func gain(from old: Session, to new: Session) -> String {
+        switch measure {
+        case .totalReps:
+            return "+" + Self.repsText(new.totalReps - old.totalReps)
+        case .weight:
+            let kg = new.bestSet.weightKg - old.bestSet.weightKg
+            guard kg == 0 else { return "+\(WorkoutSummary.formatWeight(kg)) kg" }
+            return "+" + Self.repsText(new.bestSet.reps - old.bestSet.reps)
+        }
+    }
+
+    private static func repsText(_ reps: Int) -> String {
+        reps == 1 ? "1 rep" : "\(reps) reps"
     }
 
     private static func beats(

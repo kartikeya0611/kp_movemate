@@ -11,16 +11,7 @@ struct ExerciseProgressTests {
 
     init() throws {
         ctx = try makeContext()
-        press = Self.makeExercise("Test Press", in: ctx)
-    }
-
-    private static func makeExercise(_ name: String, muscles: [String] = ["chest"], in ctx: ModelContext) -> Exercise {
-        let exercise = Exercise(
-            name: name, primaryMuscles: muscles, equipment: "cable",
-            formCues: [], isUnilateral: false, defaultRestSeconds: 90
-        )
-        ctx.insert(exercise)
-        return exercise
+        press = makeExercise("Test Press", in: ctx)
     }
 
     private func day(_ number: Int) -> Date {
@@ -183,7 +174,7 @@ struct ExerciseProgressTests {
     }
 
     @Test func otherExercisesAreLeftOut() throws {
-        let other = Self.makeExercise("Test Row", in: ctx)
+        let other = makeExercise("Test Row", in: ctx)
         logWorkout(ctx, exercise: other, startedAt: day(0), sets: [(0, nil, .normal, 90, 10)])
 
         let progress = try read()
@@ -193,7 +184,7 @@ struct ExerciseProgressTests {
     }
 
     @Test func cardioAndUnknownExercisesGiveNothing() throws {
-        let walk = Self.makeExercise("Test Walk", muscles: ["cardio"], in: ctx)
+        let walk = makeExercise("Test Walk", muscles: ["cardio"], in: ctx)
         logWorkout(ctx, exercise: walk, startedAt: day(0), sets: [(0, nil, .normal, nil, 10)])
         try ctx.save()
         #expect(try ProgressReader.exercise(id: walk.id, in: ctx) == nil)
@@ -201,20 +192,18 @@ struct ExerciseProgressTests {
     }
 
     @Test func readsAStoreFileOnDisk() throws {
-        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = folder.appending(path: "test.store")
-        let writer = ModelContext(try WorkoutStore.makeContainer(url: url))
-        let exercise = Self.makeExercise("Test Press", in: writer)
-        logWorkout(writer, exercise: exercise, startedAt: day(0), sets: [(0, nil, .normal, 50, 10)])
-        logWorkout(writer, exercise: exercise, startedAt: day(1), sets: [(0, nil, .normal, 55, 10)])
-        try writer.save()
+        try withTemporaryStore { url in
+            let writer = ModelContext(try WorkoutStore.makeContainer(url: url))
+            let exercise = makeExercise("Test Press", in: writer)
+            logWorkout(writer, exercise: exercise, startedAt: day(0), sets: [(0, nil, .normal, 50, 10)])
+            logWorkout(writer, exercise: exercise, startedAt: day(1), sets: [(0, nil, .normal, 55, 10)])
+            try writer.save()
 
-        let reader = ModelContext(try WorkoutStore.makeContainer(url: url))
-        let progress = try #require(try ProgressReader.exercise(id: exercise.id, in: reader))
+            let reader = ModelContext(try WorkoutStore.makeContainer(url: url))
+            let progress = try #require(try ProgressReader.exercise(id: exercise.id, in: reader))
 
-        #expect(progress.sessions.map(\.isRecord) == [false, true])
-        #expect(progress.best?.bestSet == BestSet(weightKg: 55, reps: 10))
+            #expect(progress.sessions.map(\.isRecord) == [false, true])
+            #expect(progress.best?.bestSet == BestSet(weightKg: 55, reps: 10))
+        }
     }
 }
