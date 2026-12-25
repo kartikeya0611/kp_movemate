@@ -1,6 +1,6 @@
 # Slice 7a, Lock Screen rest timer: design
 
-Status: waiting for the user's approval. The layout and approach below were chosen by the user on 2026-12-25.
+Approved by the user on 2026-12-25.
 
 ## Why
 
