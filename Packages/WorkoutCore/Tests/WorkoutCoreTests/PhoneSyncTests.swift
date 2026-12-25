@@ -3,6 +3,12 @@ import SwiftData
 import Testing
 @testable import WorkoutCore
 
+/// Collects the snapshots a test would send.
+@MainActor
+private final class Outbox {
+    var sent: [WorkoutSnapshot] = []
+}
+
 @MainActor
 struct PhoneSyncTests {
     private let ctx: ModelContext
@@ -62,6 +68,48 @@ struct PhoneSyncTests {
 
     private func row(_ index: Int, in snapshot: WorkoutSnapshot) throws -> WorkoutSnapshot.Row {
         try #require(snapshot.workout?.exercises.first?.rows[index])
+    }
+
+    // MARK: - Following saves
+
+    /// The app calls `storeChanged` from inside `ModelContext.didSave`. This checks that the notification comes
+    /// before `save` returns, and that finishing (which deletes rows) and discarding can be read from within it.
+    @Test func followsEverySaveFromInsideDidSave() throws {
+        let container = try WorkoutStore.makeContainer(inMemory: true)
+        let main = container.mainContext
+        let workout = try Self.startWorkout(at: t0, in: main)
+        let sync = PhoneSync(context: main, rest: rest, defaults: InMemoryDefaults())
+        _ = try sync.currentSnapshot(now: t0)
+
+        let outbox = Outbox()
+        let now = t0
+        let observer = NotificationCenter.default.addObserver(
+            forName: ModelContext.didSave, object: main, queue: nil
+        ) { _ in
+            MainActor.assumeIsolated {
+                do {
+                    if let snapshot = try sync.storeChanged(now: now) { outbox.sent.append(snapshot) }
+                } catch {
+                    Issue.record(error)
+                }
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        try WorkoutSession.tick(workout.sortedExercises[0].sortedSets[0], at: at(5), in: main)
+        #expect(outbox.sent.count == 1)
+        #expect(outbox.sent.last?.workout?.exercises.first?.rows.first?.completedAt == at(5))
+
+        try WorkoutSession.finish(workout, at: at(60), in: main)
+        #expect(outbox.sent.count == 2)
+        #expect(outbox.sent.last?.workout == nil)
+        #expect(sync.record.closedWorkouts.map(\.ending) == [.finished])
+
+        let second = try Self.startWorkout(at: at(100), in: main)
+        #expect(outbox.sent.last?.workout?.id == second.id)
+        try WorkoutSession.discard(second, in: main)
+        #expect(outbox.sent.last?.workout == nil)
+        #expect(sync.record.closedWorkouts.map(\.ending) == [.finished, .discardedEmpty])
     }
 
     // MARK: - Ticks
