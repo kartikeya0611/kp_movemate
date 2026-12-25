@@ -2,7 +2,7 @@ import SwiftUI
 import WorkoutCore
 
 /// The video area of an exercise demo. YouTube's player exists only after a tap on "Play video", and is freed when
-/// the video fails, the app goes to the background or this view goes away.
+/// the video fails, the app goes to the background, this view goes away or it is scrolled out of sight while loading.
 /// YouTube wants its player at least 200 points high, so give this view 356 points of width or more.
 struct DemoVideoView: View {
     @Environment(\.scenePhase) private var scenePhase
@@ -48,6 +48,13 @@ struct DemoVideoView: View {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .background { phase = .idle }
         }
+        // YouTube doesn't allow a video to start off screen, so scrolling away while it loads calls it off.
+        // Only "no longer visible" matters here: the call made when the view first appears changes nothing.
+        .onScrollVisibilityChange(threshold: 0.5) { isVisible in
+            if !isVisible, phase == .loading { phase = .idle }
+        }
+        // The player loads its video once, so a different video starts over from the button.
+        .onChange(of: videoID) { phase = .idle }
     }
 
     private var idle: some View {
@@ -117,6 +124,8 @@ struct DemoVideoView: View {
     private func fail(_ problem: VideoProblem, attempt: Int) {
         guard attempt == self.attempt, phase == .loading || phase == .ready else { return }
         phase = .failed(problem)
+        // VoiceOver doesn't notice by itself that the player was replaced by a message.
+        AccessibilityNotification.Announcement(problem.message).post()
     }
 }
 

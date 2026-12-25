@@ -6,7 +6,8 @@ enum YouTubePlayerPage {
     /// `videoID` and `origin` go into the page as they are, so they must come from the app, never from typed text.
     ///
     /// The page turns black only once the player is ready. Until then it is see-through, so the spinner behind it shows.
-    /// The referrer line lets YouTube see which app is asking; without it, YouTube refuses to play (error 153).
+    /// YouTube learns which app is asking from the address the page is loaded with (its base URL). The referrer line only
+    /// spells out the web view's default rule for passing that address on, which is the one YouTube recommends.
     static func html(videoID: String, origin: String) -> String {
         """
         <!DOCTYPE html>
