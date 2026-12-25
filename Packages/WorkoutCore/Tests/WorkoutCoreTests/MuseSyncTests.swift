@@ -44,7 +44,10 @@ struct MuseSyncTests {
     }
 
     /// Whether the inbox holds exactly what a fresh export gives.
-    private func expectInboxIsUpToDate(sourceLocation: SourceLocation = #_sourceLocation) async throws {
+    private func expectInboxIsUpToDate(
+        _ other: FakeInbox? = nil, sourceLocation: SourceLocation = #_sourceLocation
+    ) async throws {
+        let inbox = other ?? inbox
         let checklist = try await exporter.checklist()
         let items = try await exporter.workouts(ids: checklist.workouts.map(\.id))
         let held = await inbox.workouts
@@ -452,33 +455,141 @@ struct MuseSyncTests {
         #expect(await inbox.requests.count == before + 2)
     }
 
-    // MARK: Cancelling
+    // MARK: A caller that is cancelled
 
-    @Test func aCancelledSyncFailsAndTheNextRepairsIt() async throws {
-        try addWorkout(1)
-        await inbox.hold(request: 0)
-        let cancelled = Task { await sync.sync(.opened) }
-        await inbox.arrival(of: 0)
-        cancelled.cancel()
-        // Asked for while the cancelled one is still under way, so it must not be cancelled with it.
-        let next = Task { await sync.sync(.opened) }
-        await settle()
-        await inbox.release(request: 0)
-        #expect(await cancelled.value == false)
-        #expect(await next.value)
-        try await expectInboxIsUpToDate()
-        #expect(memory.unsentSince == nil)
-    }
-
-    @Test func aCancelledSyncMakesNoFurtherRequest() async throws {
+    @Test func cancellingTheCallerDoesNotCancelTheSync() async throws {
         try addWorkout(1)
         await inbox.hold(request: 0)
         let run = Task { await sync.sync(.opened) }
         await inbox.arrival(of: 0)
         run.cancel()
         await inbox.release(request: 0)
-        #expect(await run.value == false)
-        #expect(await inbox.requests.count == 1)
+        #expect(await run.value)
+        try await expectInboxIsUpToDate()
+        #expect(memory.unsentSince == nil)
+    }
+
+    /// The call that joins must not be lost with the one that was cancelled while both waited.
+    @Test func aCancelledCallerDoesNotSpoilTheSyncOthersShare() async throws {
+        await inbox.hold(request: 0)
+        let first = Task { await sync.sync(.opened) }
+        await inbox.arrival(of: 0)
+        let cancelled = Task { await sync.sync(.changed) }
+        await settle()
+        cancelled.cancel()
+        try addWorkout(1)
+        let joining = Task { await sync.sync(.opened) }
+        await settle()
+        await inbox.release(request: 0)
+        _ = await first.value
+        #expect(await joining.value)
+        #expect(await cancelled.value)
+        try await expectInboxIsUpToDate()
+        #expect(memory.unsentSince == nil)
+    }
+
+    // MARK: Off or replaced while a request is being encoded
+
+    enum Interruption: CaseIterable {
+        case switchedOff, replaced
+    }
+
+    @Test(arguments: Interruption.allCases)
+    func nothingStartsAfterSwitchingOffOrReplacingTheTransport(interruption: Interruption) async {
+        let other = FakeInbox()
+        let sync = sync
+        let memory = memory
+        let succeeded = await InboxClient.$onEncode.withValue({
+            await MainActor.run {
+                if interruption == .switchedOff { memory.isOn = false } else { sync.transport = other }
+            }
+        }, operation: { await sync.sync(.opened) })
+        #expect(succeeded)
+        #expect(await inbox.requests.isEmpty)
+        #expect(await other.requests.isEmpty)
+        #expect(memory.unsentSince == nil)
+    }
+
+    // MARK: Answers that are lost
+
+    /// The requests of a first sync with a result to report: result, checklist, items, checklist.
+    @Test(arguments: 0..<4)
+    func anAnswerLostAfterTheInboxActedIsRepairedByTheNextSync(step: Int) async throws {
+        try addWorkout(1)
+        await inbox.add(plan("a"))
+        memory.unreported = [PlanResult(receipt: "a", status: .applied)]
+        await inbox.loseAnswer(to: step)
+        #expect(await sync.sync(.opened) == false)
         #expect(memory.unsentSince == clock.now)
+        #expect(memory.lastSentFingerprint == nil)
+        #expect(memory.unreported.count == (step == 0 ? 1 : 0))
+
+        #expect(await sync.sync(.changed))
+        #expect(memory.unsentSince == nil)
+        #expect(memory.unreported.isEmpty)
+        #expect(await inbox.plans.map(\.status) == ["applied"])
+        try await expectInboxIsUpToDate()
+        // What the inbox had already stored isn't sent again.
+        #expect(await inbox.paths.filter { $0 == Self.items }.count == 1)
+    }
+
+    @Test func anEmptiedInboxIsFilledAgain() async throws {
+        try addWorkout(1)
+        await sync.sync(.opened)
+        await inbox.empty()
+        #expect(await sync.sync(.opened))
+        try await expectInboxIsUpToDate()
+    }
+
+    // MARK: A new transport
+
+    /// Each request of a first sync with a result to report, answered late in each way.
+    @Test(arguments: 0..<4, [nil, InboxError.refusedKey, .notFound, .unavailable])
+    func aSyncStopsAndStoresNothingOnceItsTransportIsReplaced(step: Int, error: InboxError?) async throws {
+        try addWorkout(1)
+        await inbox.add(plan("a"))
+        await inbox.add(plan("waiting"))
+        let result = PlanResult(receipt: "a", status: .applied)
+        memory.unreported = [result]
+        if let error { await inbox.fail(request: step, with: error) }
+        await inbox.hold(request: step)
+        let old = Task { await sync.sync(.opened) }
+        await inbox.arrival(of: step)
+
+        let other = FakeInbox()
+        sync.transport = other
+        let waiting = sync.waitingPlans
+        let unreported = memory.unreported
+        await inbox.release(request: step)
+        #expect(await old.value)
+        #expect(await inbox.requests.count == step + 1)
+        #expect(await other.requests.isEmpty)
+        #expect(memory.unreported == unreported)
+        #expect(sync.waitingPlans == waiting)
+        #expect(memory.lastSentAt == nil)
+        #expect(memory.lastSentFingerprint == nil)
+        #expect(memory.unsentSince == nil)
+        #expect(!memory.keyIsRefused)
+
+        #expect(await sync.sync(.changed))
+        try await expectInboxIsUpToDate(other)
+    }
+
+    @Test func theSyncAskedForMeanwhileUsesTheNewTransport() async throws {
+        try addWorkout(1)
+        await inbox.fail(request: 0, with: .refusedKey)
+        await inbox.hold(request: 0)
+        let old = Task { await sync.sync(.opened) }
+        await inbox.arrival(of: 0)
+        let other = FakeInbox()
+        sync.transport = other
+        let new = Task { await sync.sync(.opened) }
+        await settle()
+        await inbox.release(request: 0)
+        #expect(await old.value)
+        #expect(await new.value)
+        #expect(await inbox.requests.count == 1)
+        try await expectInboxIsUpToDate(other)
+        #expect(!memory.keyIsRefused)
     }
 }

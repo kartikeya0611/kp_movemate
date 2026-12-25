@@ -5,7 +5,11 @@ import Observation
 /// The caller decides when; failures are silent and the next sync repairs them.
 ///
 /// One sync runs at a time. A call made while one is running waits for one more after it, which all the calls
-/// made meanwhile share.
+/// made meanwhile share. A sync isn't cancelled by its caller: it always runs to its end, as others may be
+/// waiting for it. Switching off stops its next request, and a request iOS cuts off fails like any other.
+///
+/// A sync belongs to the transport it started with. Once that is replaced or removed, it makes no further
+/// request and nothing more of it is stored, as it may be about another inbox or key.
 @Observable @MainActor
 public final class MuseSync {
     public enum Reason: Sendable {
@@ -19,8 +23,12 @@ public final class MuseSync {
     private let memory: MuseMemory
     private let now: () -> Date
 
-    /// Nil while the connector isn't set up. It is looked up again before every request.
-    public var transport: (any InboxTransport)?
+    /// Nil while the connector isn't set up. Setting it abandons the sync that is running.
+    public var transport: (any InboxTransport)? {
+        didSet { transportNumber += 1 }
+    }
+    /// Goes up whenever `transport` is set, to tell whether a sync's transport is still the current one.
+    private var transportNumber = 0
 
     /// The plans in the inbox's last answer.
     private var received: [WaitingPlan] = []
@@ -42,15 +50,10 @@ public final class MuseSync {
         self.now = now
     }
 
-    /// Returns false when it failed. Cancelling the task that called fails the sync it waits for.
+    /// Returns false when it failed. A sync that was switched off or lost its transport didn't fail.
     @discardableResult
     public func sync(_ reason: Reason) async -> Bool {
-        let run = nextRun(reason)
-        return await withTaskCancellationHandler {
-            await run.value
-        } onCancel: {
-            run.cancel()
-        }
+        await nextRun(reason).value
     }
 
     /// The sync that hasn't started yet, which therefore sees everything saved so far.
@@ -73,36 +76,53 @@ public final class MuseSync {
 
     // MARK: One sync
 
-    /// Thrown instead of a request when the connector is off.
-    private struct SwitchedOff: Error {}
+    /// Thrown to end a sync early: the connector is off, or its transport is no longer the current one.
+    private struct Stopped: Error {}
     /// The inbox still lacks something.
     private struct StillIncomplete: Error {}
 
     private func attempt(_ reason: Reason) async -> Bool {
+        let number = transportNumber
         do {
-            _ = try client()
-            try await exchange(reason)
+            _ = try transport(for: number)
+            try await exchange(reason, number)
             return true
-        } catch is SwitchedOff {
+        } catch is Stopped {
             return true
         } catch {
+            guard number == transportNumber else { return true }
             if error as? InboxError == .refusedKey { memory.keyIsRefused = true }
             if memory.unsentSince == nil { memory.unsentSince = now() }
             return false
         }
     }
 
-    /// Asked for again before every request, so that switching off or cancelling stops the next one.
-    private func client() throws -> InboxClient {
-        guard memory.isOn, let transport else { throw SwitchedOff() }
-        try Task.checkCancellation()
-        return InboxClient(transport: transport)
+    /// The transport of the sync that started with `number`, if it may still make a request.
+    private func transport(for number: Int) throws -> any InboxTransport {
+        guard memory.isOn, number == transportNumber, let transport else { throw Stopped() }
+        return transport
+    }
+
+    /// Makes one request and reads its answer. Whether it may is checked last, directly before it starts.
+    /// Neither an answer nor an error gets further when the transport was replaced meanwhile.
+    private func request<Answer: Sendable>(
+        _ path: String, _ body: Data, _ number: Int, read: (Data) async throws -> Answer
+    ) async throws -> Answer {
+        let transport = try transport(for: number)
+        do {
+            let answer = try await read(try await transport.post(path, body: body))
+            guard number == transportNumber else { throw Stopped() }
+            return answer
+        } catch {
+            guard number == transportNumber else { throw Stopped() }
+            throw error
+        }
     }
 
     /// Sends the results, then the checklist, then what the inbox asks for, and checks that it has it all.
-    private func exchange(_ reason: Reason) async throws {
+    private func exchange(_ reason: Reason, _ number: Int) async throws {
         let hadResults = !memory.unreported.isEmpty
-        try await sendResults()
+        try await sendResults(number)
 
         var checklist = try await exporter.checklist()
         if reason == .changed, !hadResults, memory.unsentSince == nil,
@@ -111,10 +131,11 @@ public final class MuseSync {
         }
         for round in 1...2 {
             if round == 2 {
-                _ = try client()   // a checklist takes a while: none for a request that won't be made
+                _ = try transport(for: number)   // a checklist takes a while: none for a request that won't be made
                 checklist = try await exporter.checklist()
             }
-            let answer = try await client().sync(checklist)
+            let body = try await InboxClient.syncRequest(checklist)
+            let answer = try await request("/app/sync", body, number, read: InboxClient.answer)
             received = answer.plans
             if answer.needsNothing {
                 memory.lastSentFingerprint = checklist.overall
@@ -123,15 +144,16 @@ public final class MuseSync {
                 memory.keyIsRefused = false
                 return
             }
-            if round == 1 { try await send(answer, of: checklist) }
+            if round == 1 { try await send(answer, of: checklist, number) }
         }
         throw StillIncomplete()
     }
 
-    private func sendResults() async throws {
+    private func sendResults(_ number: Int) async throws {
         while let result = memory.unreported.first {
             do {
-                try await client().report(result)
+                let body = try await InboxClient.resultRequest(result)
+                try await request("/app/plans/result", body, number, read: InboxClient.checkAccepted)
             } catch InboxError.notFound {
                 // The inbox no longer has the plan, so there is nothing to tell it.
             }
@@ -143,7 +165,7 @@ public final class MuseSync {
     }
 
     /// Sends what was asked for, as far as it is in the checklist. Fails after the rest if an item is too big.
-    private func send(_ answer: InboxClient.Answer, of checklist: ShareChecklist) async throws {
+    private func send(_ answer: InboxClient.Answer, of checklist: ShareChecklist, _ number: Int) async throws {
         let wanted = Set(answer.needWorkouts)
         let ids = checklist.workouts.map(\.id).filter(wanted.contains)
         var documents: [SharedItem] = []
@@ -158,8 +180,8 @@ public final class MuseSync {
             let slice = Array(ids.dropFirst(start).prefix(InboxClient.maxWorkouts))
             let packed = try await InboxClient.itemRequests(
                 workouts: try await exporter.workouts(ids: slice), documents: documents)
-            for request in packed.requests {
-                try await client().store(request)
+            for body in packed.requests {
+                try await request("/app/items", body, number, read: InboxClient.checkStored)
             }
             leftOut = leftOut || packed.leftOut
             documents = []

@@ -34,6 +34,8 @@ actor FakeInbox: InboxTransport {
 
     /// Requests, counted from 0, that fail instead of being handled.
     private var failures: [Int: InboxError] = [:]
+    /// Requests that are handled, but whose answer never arrives.
+    private var lost: Set<Int> = []
     /// Given instead of the real answer for a path, without handling the request.
     private var answers: [String: String] = [:]
     private var held: Set<Int> = []
@@ -45,6 +47,14 @@ actor FakeInbox: InboxTransport {
     func add(_ plan: Plan) { plans.append(plan) }
     func fail(request: Int, with error: InboxError) { failures[request] = error }
     func answer(_ path: String, with reply: String?) { answers[path] = reply }
+    func loseAnswer(to request: Int) { lost.insert(request) }
+
+    /// As after the database was deleted.
+    func empty() {
+        workouts = [:]
+        documents = [:]
+        plans = []
+    }
 
     // MARK: Pausing
 
@@ -86,7 +96,8 @@ actor FakeInbox: InboxTransport {
         case "/app/plans/result": reply = try result(sent)
         default: throw .notFound
         }
-        guard let data = try? JSONSerialization.data(withJSONObject: reply) else { throw .unavailable }
+        guard !lost.contains(number), let data = try? JSONSerialization.data(withJSONObject: reply)
+        else { throw .unavailable }
         return data
     }
 

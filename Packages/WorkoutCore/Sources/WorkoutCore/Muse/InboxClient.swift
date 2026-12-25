@@ -15,14 +15,16 @@ public protocol InboxTransport: Sendable {
     func post(_ path: String, body: Data) async throws(InboxError) -> Data
 }
 
-/// The wire format of the app's door (`/app/*` in `inbox/worker.js`). What the inbox answers is untrusted:
-/// anything of another shape is thrown as an error.
-struct InboxClient: Sendable {
+/// The wire format of the app's door (`/app/*` in `inbox/worker.js`): the request bodies, and what the answers
+/// say. What the inbox answers is untrusted: anything of another shape is thrown as an error. `MuseSync` does
+/// the sending, so that it decides whether to just before each request.
+enum InboxClient {
     /// The most workouts in one request, and the most bytes. The inbox refuses more than 25 and 1,000,000.
     static let maxWorkouts = 25
     static let maxRequestBytes = 900_000
 
-    let transport: any InboxTransport
+    /// For tests: called off the main actor when a request has been encoded.
+    @TaskLocal static var onEncode: (@Sendable () async -> Void)?
 
     /// The inbox's answer to the checklist: what it lacks, and the plans waiting for the phone.
     struct Answer: Sendable {
@@ -34,32 +36,44 @@ struct InboxClient: Sendable {
         var needsNothing: Bool { needWorkouts.isEmpty && needDocuments.isEmpty }
     }
 
+    /// For `/app/sync`.
     @concurrent
-    func sync(_ checklist: ShareChecklist) async throws -> Answer {
-        let body = SyncBody(
+    static func syncRequest(_ checklist: ShareChecklist) async throws -> Data {
+        let body = try encode(SyncBody(
             workouts: checklist.workouts,
             documents: [
                 SharedDocument.plan.rawValue: checklist.planFingerprint,
                 SharedDocument.body.rawValue: checklist.bodyFingerprint,
-            ])
-        let data = try await transport.post("/app/sync", body: try Self.encode(body))
+            ]))
+        await onEncode?()
+        return body
+    }
+
+    @concurrent
+    static func answer(_ data: Data) async throws -> Answer {
         let reply = try JSONDecoder().decode(SyncReply.self, from: data)
         let plans = try reply.plans.map {
-            WaitingPlan(receipt: $0.receipt, receivedAt: try Self.date($0.receivedAt), json: $0.json)
+            WaitingPlan(receipt: $0.receipt, receivedAt: try date($0.receivedAt), json: $0.json)
         }
         return Answer(needWorkouts: reply.needWorkouts, needDocuments: reply.needDocuments, plans: plans)
     }
 
-    /// Sends a request made by `itemRequests`.
+    /// Checks the answer to a request made by `itemRequests`, for `/app/items`.
     @concurrent
-    func store(_ request: Data) async throws {
-        let data = try await transport.post("/app/items", body: request)
+    static func checkStored(_ data: Data) async throws {
         _ = try JSONDecoder().decode(StoredReply.self, from: data)
     }
 
+    /// For `/app/plans/result`.
     @concurrent
-    func report(_ result: PlanResult) async throws {
-        let data = try await transport.post("/app/plans/result", body: try Self.encode(result))
+    static func resultRequest(_ result: PlanResult) async throws -> Data {
+        let body = try encode(result)
+        await onEncode?()
+        return body
+    }
+
+    @concurrent
+    static func checkAccepted(_ data: Data) async throws {
         guard try JSONDecoder().decode(ResultReply.self, from: data).ok else { throw WrongAnswer() }
     }
 
@@ -101,6 +115,7 @@ struct InboxClient: Sendable {
             if try makeRoom(for: workout) { body.workouts.append(workout) }
         }
         if size > emptySize { requests.append(try encode(body)) }
+        await onEncode?()
         return (requests, leftOut)
     }
 
