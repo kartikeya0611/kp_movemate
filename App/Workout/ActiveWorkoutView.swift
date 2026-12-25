@@ -65,9 +65,10 @@ struct ActiveWorkoutView: View {
                         }
                         addExerciseButton
                     }
-                    .padding(.horizontal)
                     .padding(.bottom, 24)
                 }
+                // Not padding: `scrollTo` could then line a card up with the screen's edge, shifting the list sideways.
+                .contentMargins(.horizontal, 16, for: .scrollContent)
                 .swipeActionsContainer()
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: progress) { old, new in
