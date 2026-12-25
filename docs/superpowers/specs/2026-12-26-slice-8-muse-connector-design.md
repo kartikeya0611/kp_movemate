@@ -2,7 +2,7 @@
 
 Date: 2026-12-26 · Brief: `docs/slices/slice-8-brief.md` · Connection test: `inbox/spike/RESULTS.md` · Branch: `slice-8-muse-connector`
 
-Status: **waiting for the user's approval.**
+Status: **approved by the user, 2026-12-26.**
 
 ## Intent
 
