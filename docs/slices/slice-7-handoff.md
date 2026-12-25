@@ -1,6 +1,6 @@
 # Slice 7 hand-off
 
-Written 2026-12-25 for the coordinator session. Part B added 2026-12-26. **Part A (Lock Screen rest timer) is merged. Part B (Progress) is built on the branch `slice-7b-progress`, not merged.**
+Written 2026-12-25 for the coordinator session. Part B added 2026-12-26. **Part A (Lock Screen rest timer) and Part B (Progress) are both merged.**
 
 ## Part A: Lock Screen rest timer
 
@@ -72,6 +72,7 @@ The iPhone's USB connection to the work Mac dropped several times and installs f
 ## Part B: Progress
 
 Design: `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md`. Plan: `docs/superpowers/plans/2026-12-26-slice-7b-progress.md`.
+Merged to `main`: `d756125`.
 
 ### What was built
 
