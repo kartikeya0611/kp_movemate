@@ -20,6 +20,10 @@ It would be a failure if a number here disagreed with History, or if the tab got
 **The rule for every screen (user's decision): clean, and nothing that needs explaining.** One idea per card, plain words, no formulas, scores
 or estimated numbers. Details are one tap away. If something is unclear, it is removed rather than explained.
 
+**Dates:** this year's read "24 Dec"; a date in any other year also shows its year, "24 Dec 2025", in the order the phone's language uses.
+VoiceOver follows the same rule. The labels under a chart stay short: they get a year only when the chart covers a year or more.
+(Added at the user's request while building.)
+
 ### The Progress tab, top to bottom
 
 1. **Last workout**: its title and date, then "2 new records" and a row per record: exercise, best set, difference. Up to 3 rows, then "Show all".

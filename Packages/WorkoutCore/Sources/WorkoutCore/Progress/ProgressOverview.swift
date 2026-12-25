@@ -69,12 +69,18 @@ public struct ProgressOverview: Hashable, Sendable {
     public let improvements: [Improvement]
     /// Always 8, oldest first; the last is this week.
     public let weeks: [Week]
+    /// Whether "All exercises" has anything to list.
+    public let hasExercises: Bool
     public let latestWeightKg: Double?
 
-    public init(lastWorkout: LastWorkout?, improvements: [Improvement], weeks: [Week], latestWeightKg: Double?) {
+    public init(
+        lastWorkout: LastWorkout?, improvements: [Improvement], weeks: [Week], hasExercises: Bool,
+        latestWeightKg: Double?
+    ) {
         self.lastWorkout = lastWorkout
         self.improvements = improvements
         self.weeks = weeks
+        self.hasExercises = hasExercises
         self.latestWeightKg = latestWeightKg
     }
 }

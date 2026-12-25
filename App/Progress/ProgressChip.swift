@@ -13,7 +13,7 @@ struct ProgressChip: View {
                 .foregroundStyle(isSelected ? .black : .primary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
-                .background(isSelected ? Theme.lime : Color(white: 0.17), in: .capsule)
+                .background(isSelected ? Theme.lime : Theme.control, in: .capsule)
                 // The touch area; the chip itself is lower.
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(.rect)

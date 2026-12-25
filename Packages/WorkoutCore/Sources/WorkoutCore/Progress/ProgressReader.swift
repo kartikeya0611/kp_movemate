@@ -21,6 +21,7 @@ public enum ProgressReader {
             lastWorkout: try lastWorkout(upTo: now, in: context),
             improvements: try improvements(now: now, calendar: calendar, in: context),
             weeks: try weeks(now: now, calendar: calendar, in: context),
+            hasExercises: try hasExercises(in: context),
             latestWeightKg: try context.fetch(latestWeight).first?.weightKg
         )
     }
@@ -215,6 +216,15 @@ public enum ProgressReader {
     }
 
     // MARK: - All exercises
+
+    /// A strength exercise in the plan, or one done outside it.
+    private static func hasExercises(in context: ModelContext) throws -> Bool {
+        let planDays = try planDays(in: context)
+        let isPlanned = planDays.contains { day in
+            day.exercises.contains { $0.exercise.map { $0.kind != .cardio } ?? false }
+        }
+        return try isPlanned || outsidePlan(planDays, in: context).contains { try hasCountedSet($0, in: context) }
+    }
 
     private static func planDays(in context: ModelContext) throws -> [PlanDay] {
         try context.fetch(FetchDescriptor<PlanDay>(sortBy: [SortDescriptor(\.sortOrder)]))

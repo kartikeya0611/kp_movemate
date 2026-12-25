@@ -9,15 +9,15 @@ struct ExerciseProgressChart: View {
 
     /// The button tapped last; nil at first.
     @State private var tappedLine: ProgressChartLine?
-    /// Where the chart was tapped; the nearest session is the selected one.
-    @State private var tappedDate: Date?
+    /// The session of the point tapped last. Kept by id, so nothing is selected once that session is gone.
+    @State private var selectedID: UUID?
 
     var body: some View {
         let choices = ProgressChartLine.choices(for: progress.measure)
         // The choices change if the exercise gets its first weight while this screen is open.
         let line = choices.first { $0 == tappedLine } ?? choices[0]
         let sessions = progress.chartSessions
-        let selected = tappedDate.flatMap { Self.nearest(to: $0, in: sessions) }
+        let selected = sessions.first { $0.id == selectedID }
         VStack(alignment: .leading, spacing: 8) {
             chart(line, sessions: sessions, selected: selected)
             Text(selected.map { "\(ProgressFormat.day($0.date)) · \(line.result(of: $0, in: progress))" } ?? line.caption)
@@ -62,7 +62,7 @@ struct ExerciseProgressChart: View {
                 AxisValueLabel(
                     anchor: value.index == 0 ? .topLeading : .topTrailing, collisionResolution: .disabled
                 ) {
-                    Text(ProgressFormat.day(value.index == 0 ? start : end))
+                    Text(ProgressFormat.axisDay(value.index == 0 ? start : end, in: start...end))
                         .font(.caption)
                 }
             }
@@ -74,10 +74,12 @@ struct ExerciseProgressChart: View {
                     .font(.caption)
             }
         }
-        .chartXSelection(value: $tappedDate)
-        // In place of the standard gesture, which lets go of the point when the finger lifts.
+        // Not `chartXSelection`, which lets go of the point when the finger lifts.
         .chartGesture { chart in
-            SpatialTapGesture().onEnded { chart.selectXValue(at: $0.location.x) }
+            SpatialTapGesture().onEnded { tap in
+                guard let date: Date = chart.value(atX: tap.location.x) else { return }
+                selectedID = Self.nearest(to: date, in: sessions)?.id
+            }
         }
         .frame(height: 150)
         // Larger labels would overlap in this width. The same dates and results are in the list below.
@@ -101,7 +103,7 @@ struct ExerciseProgressChart: View {
 
     private func show(_ line: ProgressChartLine) {
         tappedLine = line
-        tappedDate = nil
+        selectedID = nil
     }
 
     private static func nearest(

@@ -5,13 +5,15 @@ import WorkoutCore
 /// Made-up values for the Progress previews.
 enum PreviewProgress {
     static let empty = ProgressOverview(
-        lastWorkout: nil, improvements: [], weeks: weeks([0, 0, 0, 0, 0, 0, 0, 0]), latestWeightKg: nil
+        lastWorkout: nil, improvements: [], weeks: weeks([0, 0, 0, 0, 0, 0, 0, 0]),
+        hasExercises: true, latestWeightKg: nil
     )
 
     static let firstWeeks = ProgressOverview(
         lastWorkout: .init(title: "Legs", date: daysAgo(1), exerciseCount: 9, records: []),
         improvements: [],
         weeks: weeks([0, 0, 0, 0, 0, 0, 4, 1]),
+        hasExercises: true,
         latestWeightKg: nil
     )
 
@@ -28,6 +30,7 @@ enum PreviewProgress {
             .init(id: UUID(), name: "Pull-Up", gain: "+7 reps")
         ],
         weeks: weeks([3, 4, 4, 5, 5, 4, 5, 3]),
+        hasExercises: true,
         latestWeightKg: 80.4
     )
 

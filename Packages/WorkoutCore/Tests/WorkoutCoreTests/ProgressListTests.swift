@@ -136,6 +136,31 @@ struct ProgressListTests {
         #expect(try days().isEmpty)
     }
 
+    @Test func hasExercisesOnlyWhenTheListWouldShowSome() throws {
+        func hasExercises() throws -> Bool {
+            try ctx.save()
+            return try ProgressReader.overview(now: day(10), in: ctx).hasExercises
+        }
+        let press = makeExercise("Test Press", in: ctx)
+        let walk = makeExercise("Test Walk", muscles: ["cardio"], in: ctx)
+        #expect(try hasExercises() == false)
+
+        log(walk, on: 0, kg: nil, reps: nil)
+        #expect(try hasExercises() == false, "only cardio done")
+
+        addDay("Test A", order: 0, [walk])
+        #expect(try hasExercises() == false, "only cardio planned and done")
+
+        let workout = log(press, on: 1)
+        #expect(try hasExercises(), "done outside the plan")
+
+        ctx.delete(workout)
+        #expect(try hasExercises() == false)
+
+        addDay("Test B", order: 1, [walk, press])
+        #expect(try hasExercises(), "planned, not done yet")
+    }
+
     @Test func theLastWorkoutsDayIsSuggested() throws {
         let press = makeExercise("Test Press", in: ctx)
         let first = addDay("Test A", order: 0, [press])
@@ -184,6 +209,7 @@ struct ProgressListTests {
 
             #expect(try ProgressReader.days(in: reader).map(\.id) == [.planDay(planDay.id), .other])
             #expect(try ProgressReader.suggestedDay(in: reader) == .planDay(planDay.id))
+            #expect(try ProgressReader.overview(now: day(2), in: reader).hasExercises)
             #expect(try ProgressReader.rows(for: .planDay(planDay.id), in: reader).map(\.best) == ["50 kg × 10"])
             #expect(try ProgressReader.rows(for: .other, in: reader).map(\.name) == ["Test Row"])
         }

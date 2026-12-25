@@ -15,19 +15,21 @@ struct ProgressOverviewView: View {
                     ImprovementsCard(improvements: overview.improvements)
                 }
                 WeeksChart(weeks: overview.weeks)
-                NavigationLink(value: ProgressRoute.exercises) {
-                    ProgressLine {
-                        Text("All exercises")
-                    } detail: {
-                        Image(systemName: "chevron.right")
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
+                if overview.hasExercises {
+                    NavigationLink(value: ProgressRoute.exercises) {
+                        ProgressLine {
+                            Text("All exercises")
+                        } detail: {
+                            Image(systemName: "chevron.right")
+                                .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 4)
+                        .background(Theme.surface, in: .rect(cornerRadius: 16))
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 4)
-                    .background(Theme.surface, in: .rect(cornerRadius: 16))
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             } else {
                 Text("Finish a workout and your progress shows up here.")
                     .foregroundStyle(.secondary)

@@ -13,7 +13,7 @@ struct LastWorkoutCard: View {
         let records = workout.records
         let shown = showsAll ? records : Array(records.prefix(3))
         VStack(alignment: .leading, spacing: 2) {
-            Text("Last workout · \(workout.title), \(HistoryFormat.date(workout.date))")
+            Text("Last workout · \(workout.title), \(ProgressFormat.weekday(workout.date))")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             Text(headline)

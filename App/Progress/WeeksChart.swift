@@ -60,7 +60,7 @@ struct WeeksChart: View {
                     AxisValueLabel(
                         anchor: isNextToLast ? .topTrailing : .topLeading, collisionResolution: .disabled
                     ) {
-                        Text(ProgressFormat.day(weeks[first].start))
+                        Text(ProgressFormat.axisDay(weeks[first].start, in: weeks[first].start...weeks[last].start))
                             .font(.caption)
                     }
                 }
