@@ -1,5 +1,9 @@
 # Step 1 results: can Muse use a small web inbox?
 
+**Decided by the user, 2026-12-26: MCP only**, so other AI apps can be connected later.
+`worker.js` is now an MCP test server. Muse has not been tested with it yet; the results
+below are from the plain web API version (commit `6234846`).
+
 Tested 2026-12-26 with `worker.js` (made-up data, nothing stored) on Cloudflare's free plan.
 
 | Check | Result |
@@ -8,7 +12,7 @@ Tested 2026-12-26 with `worker.js` (made-up data, nothing stored) on Cloudflare'
 | Muse sends a plan (`POST /plan`) | Works. Status 201 in Cloudflare's logs, in our plan format |
 | New chat, no setup repeated | Works, as reported by the user |
 | iPhone reaches the inbox | Works in Safari, on home Wi-Fi and on mobile data |
-| MCP server | Not needed, not tried |
+| MCP server | Not tested yet |
 | Scheduled tasks in Muse, WhatsApp | Not tested |
 
 ## How Muse was connected
