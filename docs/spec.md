@@ -37,7 +37,7 @@ Not needed now: Supabase, Cloudflare, any paid account.
 3. **Storage — SwiftData on device.** Single source of truth. No backend in v1.
 4. **Muse → app: import.** Muse produces workouts/plans in the JSON format in section 5; the app imports via "Import from clipboard" or by opening a `.json` file (share sheet / Files). Also accept CSV plan import later.
 5. **HealthKit (parked, 25 Dec 2026).** Not needed while the user starts Apple's Workout app on the Watch themselves; a second saved workout would duplicate it. If it returns: write completed workouts (strength training; walking for the incline walk). Ask permission in context. The rest timer must not depend on HealthKit.
-6. **Optional later: direct Muse connector.** A tiny free-tier cloud "inbox" (Cloudflare Workers or Supabase free tier) Muse can write to / read from; the app pulls on open and stores locally. Only if copy/paste import becomes a chore. Requires confirming Muse's custom-connector format first.
+6. **Optional later: direct Muse connector.** A tiny free-tier cloud "inbox" (Cloudflare Workers or Supabase free tier) Muse can write to / read from; the app pulls on open and stores locally. The user chose on 26 Dec 2026 to build it before starting real workouts. Requires confirming Muse's custom-connector format first (step 1 of `docs/slices/slice-8-brief.md`).
 
 ## 3. Data model (SwiftData)
 
@@ -132,7 +132,7 @@ An exercise that isn't in the guide file (for example one Muse has just added) s
 7. **Lock Screen rest timer** (Live Activity) first, then **progress screens** in MoveMate's style and body metrics.
    - *Slice 7a as built (25 Dec 2026):* a live card on the Lock Screen for the whole workout, with the rest countdown, the next set and Skip as its only button. It also shows in the Watch's Smart Stack without our Watch app. "Rest over" is still the only alert. If a rest ends with the phone locked, the card stays on 0:00. Working on the iPhone 13; the checks still open are in README, "Manual test — slice 7". Design: `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`.
    - *Slice 7b as built (26 Dec 2026):* the Progress tab. The last workout and its new records, what improved since last month, workouts per week for 8 weeks, all exercises by plan day, one exercise over time (a chart and every time it was done), and body weight with an optional waist. Everything is worked out from the logged sets when a screen is shown; nothing new is stored. History's best set now follows the same rule: rows without reps don't count, and 0 kg reads "BW". All unit and UI tests pass. The user's checks on the iPhone are still open; they are in README, "Manual test — slice 7, Progress". Design: `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md`.
-8. **Optional: direct Muse connector** (free-tier cloud inbox).
+8. **Direct Muse connector** (free-tier cloud inbox).
 
 Rules: one slice per branch/PR; unit tests for timer, import and prefill logic; manual test note for UI.
 

@@ -16,7 +16,7 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 5 | Demos (YouTube video, tips) + one exercise open at a time | Done, on iPhone (a few checks open, see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-5-demos-design.md` | `d7d489d`, `8d7253b` |
 | 6 | HealthKit write | **Parked** by the user (2026-12-25, see Standing decisions) | n/a | n/a |
 | 7 | Lock Screen rest timer (Live Activity), then progress screens and body weight | Done, installed on iPhone. **Most iPhone checks still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`, `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md` | `a2fb213`, `d756125` |
-| 8 | Direct Muse connector (free-tier cloud inbox) | Optional, waiting for the user's say | n/a | n/a |
+| 8 | Direct Muse connector (free-tier cloud inbox) | **Next.** The user wants it before starting real workouts (2026-12-26). Brief: `docs/slices/slice-8-brief.md` | n/a | n/a |
 
 ## Open follow-ups
 
