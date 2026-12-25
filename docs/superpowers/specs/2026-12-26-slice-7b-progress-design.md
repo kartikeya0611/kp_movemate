@@ -1,6 +1,7 @@
 # Slice 7b, Progress: design
 
-Waiting for the user's approval. The user chose layout A ("What got better") from the mockups on 2026-12-26.
+Waiting for the user's approval. On 2026-12-26 the user chose "last workout first" with MoveMate's "You vs you" added, and the exercise screen
+with buttons, after comparing ideas from Hevy, Strong, Fitbod, Gravl and MoveMate. They asked for a clean screen that is easy to understand.
 
 ## Why
 
@@ -9,33 +10,42 @@ After a workout the user wants to see whether they are getting stronger. Today t
 Goals: say what improved in the last workout; show each exercise's best set over time; show workouts per week; keep body weight.
 It has to be useful from the first weeks, when most exercises have been done once or twice.
 
-Not goals: Apple Health, sharing or exporting, Watch or Home Screen views, calorie or volume charts, goals and targets.
+Not goals: Apple Health, sharing or exporting, Watch or Home Screen views, calorie or volume charts, goals and targets, streaks,
+strength scores, muscle recovery, sets per muscle, pinned charts.
 
 It would be a failure if a number here disagreed with History, or if the tab got slow as history grows.
 
 ## What the user sees
 
+**The rule for every screen (user's decision): clean, and nothing that needs explaining.** One idea per card, plain words, no formulas, scores
+or estimated numbers. Details are one tap away. If something is unclear, it is removed rather than explained.
+
 ### The Progress tab, top to bottom
 
-1. **Last workout**: its title and date, then "2 new records" and one row per record: exercise, new best set, the best set before it, and the
-   difference. Up to 4 rows, then "Show all". With none: "No new records". Tapping a row opens the exercise.
-2. **Exercises**: one chip per plan day, in plan order. The last workout's plan day is selected at first, else the first day. Below it, that day's
-   exercises in plan order: name, a small line, the record and its date. "Not done yet" when there is nothing. A last chip, "Other", appears only if
-   exercises outside the current plan have been done.
+1. **Last workout**: its title and date, then "2 new records" and a row per record: exercise, best set, difference. Up to 3 rows, then "Show all".
+   With none: "No new records" and "9 exercises done". Tapping a row opens the exercise.
+2. **Since last month**: the 3 exercises that improved most, each with one number ("+5 kg"). Hidden while nothing can be compared. Tapping
+   a row opens the exercise.
 3. **Workouts per week**: a bar for each of the last 8 weeks (Monday to Sunday), this week brightest, with the number above it. Every
-   finished workout counts, including those outside the plan.
-4. **Body weight**: the latest entry, a small line and "+ Add". Tapping the card opens the body weight screen.
+   finished workout counts, including those outside the plan. Weeks with none have no bar.
+4. **Two links**: "All exercises" and "Body weight" (with the latest weight, or "Add").
 
-With no finished workout, the first three parts are replaced by "Finish a workout and your progress shows up here". Body weight stays.
+With no finished workout, parts 1 to 3 and "All exercises" are replaced by "Finish a workout and your progress shows up here".
 The Resume bar works here as on the other tabs.
+
+### All exercises
+
+One chip per plan day, in plan order; the last workout's day is selected at first, else the first day. Below it, that day's exercises in plan order,
+each with its record or "Not done yet". A last chip, "Other", appears only if exercises outside the current plan have been done.
 
 ### One exercise
 
-- The record and its date, then a line chart of the best set's weight each time it was done. Tapping a point shows its date and set.
-- "Every time": each workout with the exercise, newest first, with the best set, the change from the time before, and a "Record" tag where it was
-  a record that day.
-- Done once: "First time" and the set, no chart. Done twice or more: the chart.
-- Exercises done without weight chart the reps instead.
+- "Your best", with its date, then one chart with two buttons, then every time it was done, newest first, with the best set and a "Record" tag.
+- **With weight:** *Strength* (selected at first) and *Weight*. Strength combines weight and reps, so more reps at the same weight lifts the line.
+  Its value is an estimate, so it is never shown: the chart has no scale, and the line below says "Goes up when you lift more or do more reps."
+- **Without weight:** *Total reps* (selected at first) and *Best set*.
+- Tapping a point shows its date and the real set or reps.
+- Done once: "First time" and the set, no chart or buttons. Done twice or more: the chart.
 
 ### Body weight
 
@@ -49,25 +59,25 @@ The Resume bar works here as on the other tabs.
   a failed 100 kg × 0 must not become the record.
 - **Best set:** the heaviest; at the same weight, the most reps. This is the rule History uses, and both must share one piece of code.
   History changes slightly to match: its best set also skips rows with no reps or 0 reps, and 0 kg reads "BW" there.
-- **No weight:** an empty weight or 0 kg is bodyweight, and the most reps wins. If an exercise has both kinds, any weight beats none, and the
-  chart shows weight with bodyweight as 0.
-- **One-sided exercises:** left and right are separate rows; the better row is the best set.
+- **No weight:** an empty weight or 0 kg is bodyweight. An exercise only ever done without weight is judged by its **total reps in one workout**
+  (the plan's note for Pull-Up asks for this). Once it has been done with weight, it is judged by weight like any other, and workouts
+  without weight stay in the list but not in the chart.
+- **One-sided exercises:** left and right are separate rows; the better row is the best set. For total reps, both rows count.
 - **Once per workout:** an exercise that appears twice in one workout gives one best set here. History keeps one line for each time
   it appears.
 - **Record:** strictly better than every earlier workout, by start time. The first time isn't a record. Equalling a record isn't one: the date
   stays that of the first time it was reached.
 - **Difference:** in kg if the weight changed ("+2.5 kg"), otherwise in reps ("+2 reps").
 - **Treadmill and other cardio:** counted in workouts per week, but not listed and without records.
-
-**Known limit, told to the user:** the chart shows weight only, so more reps at the same weight leaves the line flat. The list below it shows the change.
-
-**Open question for the user:** the plan's note for Pull-Up says to track total reps. As written above, exercises without weight are judged by
-the best single set. The alternative is the total over all sets of the workout, for the record, the difference and the chart.
+- **Since last month:** the best of the last 30 days against the best of the 30 days before. Both must exist and the newer must be better.
+  Sorted by the relative gain in strength (without weight: in total reps).
+- **Strength** is weight × (1 + reps ÷ 30), the common Epley formula, of the set where it is highest that day. It draws a line and sorts; it never
+  decides a record. A record can therefore come with a small dip in the line (55 × 10 after 52.5 × 12).
 
 ## Approaches
 
-1. **Work it out from the saved sets when the tab is shown (chosen).** Read only what is on screen: the last workout, the selected day's
-   exercises (about 10) and 8 weeks of workouts. Edits and deletions are right by themselves, and the stored data doesn't change.
+1. **Work it out from the saved sets when the tab is shown (chosen).** Read only what is on screen: the last workout and its exercises, the
+   last 60 days, and one exercise or plan day when opened. Edits and deletions are right by themselves, and the stored data doesn't change.
 2. **Read all history each time.** Less code, but slower and heavier on memory with every month.
 3. **Store records as they happen.** Fastest to show, but it changes the stored data and has to be corrected after every edit, deletion,
    import and undo. A missed case shows a wrong record.
