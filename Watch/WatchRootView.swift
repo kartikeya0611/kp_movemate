@@ -57,8 +57,9 @@ struct WatchRootView: View {
         case .set(let current, let next):
             SetScreen(store: store, current: current, next: next)
                 .id(current.row.id)
-        case .rest(_, let next):
-            restPlaceholder(for: next)
+        case .rest(let rest, let next):
+            RestScreen(store: store, rest: rest, next: next)
+                .id(rest.setID)
         }
     }
 
@@ -72,17 +73,6 @@ struct WatchRootView: View {
                 .font(.headline)
                 .multilineTextAlignment(.center)
         }
-    }
-
-    /// Stands in for the rest screen until it is built.
-    private func restPlaceholder(for queued: QueuedSet?) -> some View {
-        VStack {
-            if let queued {
-                Text(queued.slot.name)
-                Text(queued.valuesText)
-            }
-        }
-        .multilineTextAlignment(.center)
     }
 
     /// Redraws just after `change`, when the store gives a different answer.
@@ -107,8 +97,4 @@ struct WatchRootView: View {
         }
         store.flushEdits(now: .now)
     }
-}
-
-#Preview("Rest") {
-    WatchRootView(store: SampleWorkout.makeStore(.rest))
 }

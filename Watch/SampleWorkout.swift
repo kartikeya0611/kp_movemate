@@ -7,6 +7,14 @@ enum SampleStart: String, CaseIterable {
     case set = "-sampleWorkout"
     /// The rest before that set.
     case rest = "-sampleRest"
+    /// The last 10 seconds of that rest.
+    case restEnding = "-sampleRestEnding"
+    /// A rest after the last set of an exercise.
+    case restNextExercise = "-sampleRestNextExercise"
+    /// A rest with every set ticked.
+    case restNoNext = "-sampleRestNoNext"
+    /// The same as `rest`, with the phone out of reach.
+    case restOffline = "-sampleRestOffline"
     /// The left side of the first one-sided set.
     case oneSided = "-sampleOneSided"
     /// The first of the two walks at the end.
@@ -30,7 +38,7 @@ enum SampleWorkout {
     static func makeStore(_ start: SampleStart) -> WatchStore {
         // A new file each time, so every launch starts the same and the real one is never touched.
         let file = URL.temporaryDirectory.appending(path: "sample-\(UUID().uuidString).json")
-        let sender = SilentSender(isPhoneReachable: start != .offline)
+        let sender = SilentSender(isPhoneReachable: start != .offline && start != .restOffline)
         let store = WatchStore(fileURL: file, sender: sender, alerts: SilentAlerts())
         store.receive(snapshot(start, at: .now), now: .now)
         return store
@@ -64,15 +72,21 @@ enum SampleWorkout {
         ])
 
         // Tick everything before the starting point.
-        let lastTick = date.addingTimeInterval(-40)
+        let lastTick = date.addingTimeInterval(start == .restEnding ? -112 : -40)
         switch start {
-        case .set, .rest, .offline:
+        case .set, .offline, .rest, .restEnding, .restOffline:
             pulldown.rows[0].completedAt = lastTick
-        case .oneSided:
+        case .oneSided, .restNextExercise:
             tickAll(&pulldown, at: lastTick)
         case .cardio:
             tickAll(&pulldown, at: lastTick.addingTimeInterval(-600))
             tickAll(&oneSided, at: lastTick)
+        case .restNoNext:
+            let earlier = lastTick.addingTimeInterval(-600)
+            tickAll(&oneSided, at: earlier)
+            tickAll(&walk, at: earlier)
+            tickAll(&coolDown, at: earlier)
+            tickAll(&pulldown, at: lastTick)
         case .bodyweight:
             pulldown.name = "Pull-Up"
             for index in pulldown.rows.indices {
@@ -88,17 +102,22 @@ enum SampleWorkout {
             pulldown.rows[2].values = SetValues(weightKg: 102.5, reps: 12)
         }
 
-        let rest = RestTimer(
-            setID: pulldown.rows[0].id, startedAt: lastTick, seconds: 120, nextLabel: "Set 2 · Lat Pulldown",
-            owner: .watch
-        )
+        // The 2-minute rest after the Lat Pulldown set ticked last. It needs no label: samples have no alert.
+        let rest: RestTimer? = switch start {
+        case .rest, .restEnding, .restOffline:
+            RestTimer(setID: pulldown.rows[0].id, startedAt: lastTick, seconds: 120, nextLabel: "", owner: .watch)
+        case .restNextExercise, .restNoNext:
+            RestTimer(setID: pulldown.rows[2].id, startedAt: lastTick, seconds: 120, nextLabel: "", owner: .watch)
+        case .set, .oneSided, .cardio, .bodyweight, .lastSet, .offline:
+            nil
+        }
         return WorkoutSnapshot(
             revision: 1,
             workout: WorkoutSnapshot.Info(
                 id: UUID(), title: "Pull", planDayID: nil, startedAt: date.addingTimeInterval(-1200),
                 exercises: [pulldown, oneSided, walk, coolDown]
             ),
-            rest: start == .rest ? rest : nil
+            rest: rest
         )
     }
 
