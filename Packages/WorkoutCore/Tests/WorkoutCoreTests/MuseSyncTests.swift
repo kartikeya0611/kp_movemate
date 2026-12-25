@@ -1,0 +1,484 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import WorkoutCore
+
+@MainActor
+struct MuseSyncTests {
+    private let container: ModelContainer
+    private let ctx: ModelContext
+    private let memory: MuseMemory
+    private let exporter: MuseExporter
+    private let inbox = FakeInbox()
+    private let clock = TestClock()
+    private let sync: MuseSync
+
+    @MainActor
+    private final class TestClock {
+        var now = Date(timeIntervalSince1970: 1_780_000_000)
+    }
+
+    init() throws {
+        container = try WorkoutStore.makeContainer(inMemory: true)
+        ctx = ModelContext(container)
+        memory = MuseMemory(defaults: InMemoryDefaults())
+        memory.isOn = true
+        exporter = MuseExporter(modelContainer: container)
+        let clock = clock
+        sync = MuseSync(exporter: exporter, memory: memory, now: { clock.now })
+        sync.transport = inbox
+    }
+
+    // MARK: Store
+
+    @discardableResult
+    private func addWorkout(_ number: Int, notes: String? = nil) throws -> Workout {
+        let exercise = try ctx.fetch(FetchDescriptor<Exercise>()).first ?? makeExercise("Cable Row", in: ctx)
+        let workout = logWorkout(
+            ctx, exercise: exercise,
+            startedAt: Date(timeIntervalSince1970: 1_770_000_000 + Double(number) * 86_400),
+            sets: [(0, nil, .normal, 40, 10)])
+        workout.notes = notes
+        try ctx.save()
+        return workout
+    }
+
+    /// Whether the inbox holds exactly what a fresh export gives.
+    private func expectInboxIsUpToDate(sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        let checklist = try await exporter.checklist()
+        let items = try await exporter.workouts(ids: checklist.workouts.map(\.id))
+        let held = await inbox.workouts
+        let expected = items.map {
+            ($0.id, FakeInbox.Workout(startedAt: $0.startedAt, fingerprint: $0.fingerprint, json: $0.json))
+        }
+        #expect(held == Dictionary(uniqueKeysWithValues: expected), sourceLocation: sourceLocation)
+        for name in SharedDocument.allCases {
+            let item = try await exporter.document(name)
+            let document = await inbox.documents[name.rawValue]
+            #expect(
+                document == FakeInbox.Document(fingerprint: item.fingerprint, json: item.json),
+                sourceLocation: sourceLocation)
+        }
+    }
+
+    // MARK: Requests
+
+    private nonisolated static let sync = "/app/sync"
+    private nonisolated static let items = "/app/items"
+    private nonisolated static let result = "/app/plans/result"
+
+    private struct SentItems: Decodable {
+        struct Item: Decodable {
+            let id: String?
+            let name: String?
+        }
+
+        let workouts: [Item]
+        let documents: [Item]
+    }
+
+    private func sentItems() async throws -> [(sent: SentItems, bytes: Int)] {
+        try await inbox.requests.filter { $0.path == Self.items }
+            .map { (try JSONDecoder().decode(SentItems.self, from: $0.body), $0.body.count) }
+    }
+
+    private func sentResults() async throws -> [PlanResult] {
+        try await inbox.requests.filter { $0.path == Self.result }
+            .map { try JSONDecoder().decode(PlanResult.self, from: $0.body) }
+    }
+
+    /// Lets the calls just started on the main actor run up to where they wait.
+    private func settle() async {
+        await Task {}.value
+    }
+
+    private func plan(_ receipt: String, at receivedAt: String = "2026-12-26T09:30:00.000Z") -> FakeInbox.Plan {
+        FakeInbox.Plan(receipt: receipt, receivedAt: receivedAt, json: #"{"version":1}"#)
+    }
+
+    // MARK: A normal sync
+
+    @Test func theFirstSyncSendsEverything() async throws {
+        try addWorkout(1)
+        try addWorkout(2)
+        #expect(await sync.sync(.opened))
+        #expect(await inbox.paths == [Self.sync, Self.items, Self.sync])
+        try await expectInboxIsUpToDate()
+        #expect(memory.lastSentAt == clock.now)
+        #expect(memory.unsentSince == nil)
+        #expect(try await memory.lastSentFingerprint == exporter.checklist().overall)
+    }
+
+    @Test func openingAlwaysAsksButSendsNothingTwice() async throws {
+        try addWorkout(1)
+        await sync.sync(.opened)
+        clock.now += 100
+        #expect(await sync.sync(.opened))
+        #expect(await inbox.paths.dropFirst(3) == [Self.sync])
+        #expect(memory.lastSentAt == clock.now)
+    }
+
+    @Test func aSaveThatChangedNothingSendsNothing() async throws {
+        try addWorkout(1)
+        await sync.sync(.opened)
+        let sent = memory.lastSentAt
+        clock.now += 100
+        #expect(await sync.sync(.changed))
+        #expect(await inbox.requests.count == 3)
+        #expect(memory.lastSentAt == sent)
+    }
+
+    @Test func aSaveWithAResultToReportIsSynced() async throws {
+        await inbox.add(plan("a"))
+        await sync.sync(.opened)
+        memory.unreported = [PlanResult(receipt: "a", status: .applied)]
+        #expect(await sync.sync(.changed))
+        #expect(await inbox.paths.dropFirst(3) == [Self.result, Self.sync])
+        #expect(memory.unreported.isEmpty)
+    }
+
+    @Test func aSaveAfterAFailureIsSyncedEvenWhenNothingDiffers() async throws {
+        await sync.sync(.opened)
+        await inbox.fail(request: 3, with: .unavailable)
+        #expect(await sync.sync(.opened) == false)
+        #expect(await sync.sync(.changed))
+        #expect(await inbox.requests.count == 5)
+        #expect(memory.unsentSince == nil)
+    }
+
+    @Test func editsDeletesAndAdditionsReachTheInbox() async throws {
+        let edited = try addWorkout(1)
+        let deleted = try addWorkout(2)
+        await sync.sync(.opened)
+
+        edited.notes = "Felt good"
+        ctx.delete(deleted)
+        try addWorkout(3)
+        #expect(await sync.sync(.changed))
+        try await expectInboxIsUpToDate()
+    }
+
+    @Test func sixtyWorkoutsGoInThreeBatches() async throws {
+        for number in 1...60 { try addWorkout(number) }
+        #expect(await sync.sync(.opened))
+        let batches = try await sentItems()
+        #expect(batches.map(\.sent.workouts.count) == [25, 25, 10])
+        #expect(batches.flatMap(\.sent.documents).compactMap(\.name).sorted() == ["body", "plan"])
+        try await expectInboxIsUpToDate()
+    }
+
+    @Test func bigItemsAreSplitByBytes() async throws {
+        // Quotes and line breaks take more room in the request than in the text.
+        for number in 1...12 { try addWorkout(number, notes: String(repeating: "\"\n", count: 20_000)) }
+        #expect(await sync.sync(.opened))
+        let batches = try await sentItems()
+        #expect(batches.count > 1)
+        #expect(batches.allSatisfy { $0.bytes <= 900_000 })
+        try await expectInboxIsUpToDate()
+    }
+
+    @Test func anItemTooBigToSendIsLeftOutAndTheRestStillGo() async throws {
+        try addWorkout(1)
+        let big = try addWorkout(2, notes: String(repeating: "a", count: 900_000))
+        try addWorkout(3)
+        #expect(await sync.sync(.opened) == false)
+        #expect(await inbox.paths == [Self.sync, Self.items])
+        #expect(await inbox.workouts.count == 2)
+        #expect(await inbox.workouts[big.id.uuidString] == nil)
+        #expect(await inbox.documents.count == 2)
+        #expect(memory.unsentSince == clock.now)
+        #expect(memory.lastSentFingerprint == nil)
+    }
+
+    // MARK: Failures
+
+    /// A first sync with a result to report makes four requests; each in turn fails.
+    @Test(arguments: 0..<4)
+    func aSyncCutOffAtAnyStepIsRepairedByTheNext(step: Int) async throws {
+        try addWorkout(1)
+        await inbox.add(plan("a"))
+        memory.unreported = [PlanResult(receipt: "a", status: .applied)]
+        await inbox.fail(request: step, with: .unavailable)
+        let first = clock.now
+        #expect(await sync.sync(.opened) == false)
+        #expect(await inbox.requests.count == step + 1)
+        #expect(memory.unsentSince == first)
+        #expect(memory.lastSentAt == nil)
+        #expect(!memory.keyIsRefused)
+
+        await inbox.fail(request: step + 1, with: .unavailable)
+        clock.now += 60
+        #expect(await sync.sync(.opened) == false)
+        #expect(memory.unsentSince == first)
+
+        clock.now += 60
+        #expect(await sync.sync(.opened))
+        #expect(memory.unsentSince == nil)
+        #expect(memory.lastSentAt == clock.now)
+        #expect(memory.unreported.isEmpty)
+        #expect(await inbox.plans.map(\.status) == ["applied"])
+        try await expectInboxIsUpToDate()
+    }
+
+    @Test func aRefusedKeyIsRememberedUntilASyncSucceeds() async throws {
+        await inbox.fail(request: 0, with: .refusedKey)
+        #expect(await sync.sync(.opened) == false)
+        #expect(memory.keyIsRefused)
+        #expect(await sync.sync(.opened))
+        #expect(!memory.keyIsRefused)
+    }
+
+    @Test(arguments: [
+        "", "<html></html>", "[]", "{}", #"{"needWorkouts":[],"needDocuments":[]}"#,
+        #"{"needWorkouts":[1],"needDocuments":[],"plans":[]}"#,
+        #"{"needWorkouts":[],"needDocuments":[],"plans":[{"receipt":"a","json":"{}"}]}"#,
+        #"{"needWorkouts":[],"needDocuments":[],"plans":[{"receipt":"a","receivedAt":"today","json":"{}"}]}"#,
+    ])
+    func anAnswerOfTheWrongShapeFailsTheSync(reply: String) async {
+        await inbox.answer(Self.sync, with: reply)
+        #expect(await sync.sync(.opened) == false)
+        #expect(await inbox.requests.count == 1)
+        #expect(memory.unsentSince == clock.now)
+        #expect(sync.waitingPlans.isEmpty)
+    }
+
+    @Test(arguments: [items, result], ["", "<html></html>", "{}", #"{"ok":false}"#])
+    func anUnexpectedReplyToSomethingSentFailsTheSync(path: String, reply: String) async {
+        memory.unreported = path == Self.result ? [PlanResult(receipt: "a", status: .applied)] : []
+        await inbox.answer(path, with: reply)
+        #expect(await sync.sync(.opened) == false)
+        #expect(await inbox.paths.last == path)
+        #expect(memory.unreported.count == (path == Self.result ? 1 : 0))
+    }
+
+    @Test func givesUpAfterTwoRoundsThatStillAskForItems() async throws {
+        let workout = try addWorkout(1)
+        let id = workout.id.uuidString
+        await inbox.answer(Self.sync, with: """
+            {"needWorkouts":["\(id)","\(id)","\(UUID().uuidString)","x"],\
+            "needDocuments":["plan","plan","photos"],"plans":[]}
+            """)
+        #expect(await sync.sync(.opened) == false)
+        #expect(await inbox.paths == [Self.sync, Self.items, Self.sync])
+        // Only what was in the checklist is sent, once each.
+        let batches = try await sentItems()
+        #expect(batches.first?.sent.workouts.compactMap(\.id) == [id])
+        #expect(batches.first?.sent.documents.compactMap(\.name) == ["plan"])
+        #expect(memory.unsentSince == clock.now)
+    }
+
+    @Test func onlyUnknownThingsAskedForSendsNoItems() async {
+        await inbox.answer(Self.sync, with: #"{"needWorkouts":["x"],"needDocuments":["photos"],"plans":[]}"#)
+        #expect(await sync.sync(.opened) == false)
+        #expect(await inbox.paths == [Self.sync, Self.sync])
+    }
+
+    // MARK: Results and plans
+
+    @Test func resultsGoOutInOrderBeforeTheChecklist() async throws {
+        await inbox.add(plan("a"))
+        let results = [
+            PlanResult(receipt: "a", status: .applied),
+            PlanResult(receipt: "gone", status: .rejected, detail: "Too old"),   // the inbox answers 404
+            PlanResult(receipt: "a", status: .undone),
+        ]
+        memory.unreported = results
+        #expect(await sync.sync(.opened))
+        #expect(try await sentResults() == results)
+        #expect(await inbox.paths.prefix(4) == [Self.result, Self.result, Self.result, Self.sync])
+        #expect(await inbox.plans.map(\.status) == ["undone"])
+        #expect(memory.unreported.isEmpty)
+    }
+
+    @Test func aResultThatFailedGoesOutNextTime() async throws {
+        await inbox.add(plan("a"))
+        let results = [PlanResult(receipt: "a", status: .applied), PlanResult(receipt: "a", status: .undone)]
+        memory.unreported = results
+        await inbox.fail(request: 1, with: .unavailable)
+        #expect(await sync.sync(.opened) == false)
+        #expect(memory.unreported == [results[1]])
+        #expect(await sync.sync(.opened))
+        #expect(await inbox.paths.dropFirst(2).prefix(2) == [Self.result, Self.sync])
+        #expect(await inbox.plans.map(\.status) == ["undone"])
+        #expect(memory.unreported.isEmpty)
+    }
+
+    @Test func aResultAddedDuringARequestIsKeptAndSent() async throws {
+        await inbox.add(plan("a"))
+        let applied = PlanResult(receipt: "a", status: .applied)
+        let undone = PlanResult(receipt: "a", status: .undone)
+        memory.unreported = [applied]
+        await inbox.hold(request: 0)
+        let run = Task { await sync.sync(.opened) }
+        await inbox.arrival(of: 0)
+        memory.unreported.append(undone)
+        await inbox.release(request: 0)
+        #expect(await run.value)
+        #expect(try await sentResults() == [applied, undone])
+        #expect(memory.unreported.isEmpty)
+    }
+
+    @Test func waitingPlansLeaveOutHandledOnes() async throws {
+        await inbox.add(plan("old", at: "2026-12-26T09:30:00.000Z"))
+        await inbox.add(plan("new", at: "2026-12-26T09:31:00Z"))
+        await inbox.add(plan("later", at: "2026-12-26T09:32:00.500Z"))
+        memory.handledReceipts = ["old"]
+        #expect(await sync.sync(.opened))
+        let first = try Date("2026-12-26T09:31:00Z", strategy: .iso8601)
+        #expect(sync.waitingPlans.map(\.receipt) == ["new", "later"])
+        #expect(sync.waitingPlans.map(\.receivedAt) == [first, first + 60.5])
+        #expect(sync.waitingPlans.first?.json == #"{"version":1}"#)
+
+        memory.handledReceipts.append("new")
+        #expect(sync.waitingPlans.map(\.receipt) == ["later"])
+    }
+
+    // MARK: Off
+
+    @Test func whatIsKnownAboutSyncingIsStored() {
+        let defaults = InMemoryDefaults()
+        let memory = MuseMemory(defaults: defaults)
+        #expect(!memory.isOn && !memory.keyIsRefused)
+        #expect(memory.lastSentAt == nil && memory.unsentSince == nil && memory.lastSentFingerprint == nil)
+
+        memory.isOn = true
+        memory.keyIsRefused = true
+        memory.lastSentAt = clock.now
+        memory.unsentSince = clock.now + 60
+        memory.lastSentFingerprint = "abc"
+        memory.isOn = false
+
+        let again = MuseMemory(defaults: defaults)
+        #expect(!again.isOn && again.keyIsRefused)
+        #expect(again.lastSentAt == clock.now && again.unsentSince == clock.now + 60)
+        #expect(again.lastSentFingerprint == "abc")
+    }
+
+    @Test(arguments: [MuseSync.Reason.opened, .changed])
+    func switchedOffMakesNoRequest(reason: MuseSync.Reason) async {
+        memory.isOn = false
+        memory.unreported = [PlanResult(receipt: "a", status: .applied)]
+        #expect(await sync.sync(reason))
+        #expect(await inbox.requests.isEmpty)
+        #expect(memory.unsentSince == nil)
+        #expect(memory.unreported.count == 1)
+    }
+
+    @Test func noTransportMakesNoRequest() async {
+        sync.transport = nil
+        #expect(await sync.sync(.opened))
+        #expect(await inbox.requests.isEmpty)
+        #expect(memory.unsentSince == nil)
+    }
+
+    /// The four requests of a first sync with a result to report.
+    @Test(arguments: 0..<4)
+    func switchingOffDuringARequestStopsThere(step: Int) async throws {
+        try addWorkout(1)
+        await inbox.add(plan("a"))
+        memory.unreported = [PlanResult(receipt: "a", status: .applied)]
+        await inbox.hold(request: step)
+        let run = Task { await sync.sync(.opened) }
+        await inbox.arrival(of: step)
+        memory.isOn = false
+        await inbox.release(request: step)
+        #expect(await run.value)
+        #expect(await inbox.requests.count == step + 1)
+        #expect(memory.unsentSince == nil)
+        #expect(memory.unreported.isEmpty)
+    }
+
+    @Test func removingTheTransportDuringARequestStopsThere() async throws {
+        try addWorkout(1)
+        await inbox.hold(request: 0)
+        let run = Task { await sync.sync(.opened) }
+        await inbox.arrival(of: 0)
+        sync.transport = nil
+        await inbox.release(request: 0)
+        #expect(await run.value)
+        #expect(await inbox.requests.count == 1)
+    }
+
+    // MARK: Overlapping
+
+    /// During each request of a first sync, the plan changes and a sync is asked for.
+    @Test(arguments: 0..<3)
+    func aChangeDuringASyncCausesExactlyOneMore(step: Int) async throws {
+        try addWorkout(1)
+        await inbox.hold(request: step)
+        let first = Task { await sync.sync(.opened) }
+        await inbox.arrival(of: step)
+        try addWorkout(2)
+        let second = Task { await sync.sync(.changed) }
+        let third = Task { await sync.sync(.changed) }
+        await settle()
+        #expect(await inbox.requests.count == step + 1)
+        await inbox.release(request: step)
+        // A change the first one couldn't send before its last check fails it.
+        #expect(await first.value == (step == 2))
+        #expect(await second.value)
+        #expect(await third.value)
+        try await expectInboxIsUpToDate()
+        let oneSync = [Self.sync, Self.items, Self.sync]
+        #expect(await inbox.paths == oneSync + oneSync)
+        #expect(memory.unsentSince == nil)
+    }
+
+    @Test func fiveCallsAtOnceMakeAtMostTwoSyncs() async {
+        await sync.sync(.opened)
+        let before = await inbox.requests.count
+        await inbox.hold(request: before)
+        let runs = (0..<5).map { _ in Task { await sync.sync(.opened) } }
+        await inbox.arrival(of: before)
+        let late = (0..<5).map { _ in Task { await sync.sync(.opened) } }
+        await settle()
+        await inbox.release(request: before)
+        for run in runs + late { #expect(await run.value) }
+        // With nothing to send, each sync is one request.
+        #expect(await inbox.requests.count == before + 2)
+    }
+
+    @Test func aWaitingOpenIsNotWeakenedByASave() async {
+        await sync.sync(.opened)
+        let before = await inbox.requests.count
+        await inbox.hold(request: before)
+        let first = Task { await sync.sync(.opened) }
+        await inbox.arrival(of: before)
+        let opened = Task { await sync.sync(.opened) }
+        let changed = Task { await sync.sync(.changed) }
+        await settle()
+        await inbox.release(request: before)
+        for run in [first, opened, changed] { #expect(await run.value) }
+        #expect(await inbox.requests.count == before + 2)
+    }
+
+    // MARK: Cancelling
+
+    @Test func aCancelledSyncFailsAndTheNextRepairsIt() async throws {
+        try addWorkout(1)
+        await inbox.hold(request: 0)
+        let cancelled = Task { await sync.sync(.opened) }
+        await inbox.arrival(of: 0)
+        cancelled.cancel()
+        // Asked for while the cancelled one is still under way, so it must not be cancelled with it.
+        let next = Task { await sync.sync(.opened) }
+        await settle()
+        await inbox.release(request: 0)
+        #expect(await cancelled.value == false)
+        #expect(await next.value)
+        try await expectInboxIsUpToDate()
+        #expect(memory.unsentSince == nil)
+    }
+
+    @Test func aCancelledSyncMakesNoFurtherRequest() async throws {
+        try addWorkout(1)
+        await inbox.hold(request: 0)
+        let run = Task { await sync.sync(.opened) }
+        await inbox.arrival(of: 0)
+        run.cancel()
+        await inbox.release(request: 0)
+        #expect(await run.value == false)
+        #expect(await inbox.requests.count == 1)
+        #expect(memory.unsentSince == clock.now)
+    }
+}

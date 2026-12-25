@@ -109,7 +109,7 @@ public struct MuseStep: Codable, Equatable, Sendable {
     var record: MuseRecord
 }
 
-/// What the app remembers about plans from Muse, kept in `UserDefaults` like `ImportUndo`, so the database
+/// What the app remembers about plans from Muse and about syncing, kept in `UserDefaults` like `ImportUndo`, so the database
 /// schema stays as it is. Nothing is cached, so every instance with the same defaults agrees.
 /// A stored value that can't be read any more counts as absent.
 @MainActor
@@ -122,6 +122,11 @@ public final class MuseMemory {
         case lineIsSeen = "musePlanLineIsSeen"
         case handledReceipts = "museHandledReceipts"
         case unreported = "museUnreportedResults"
+        case isOn = "museIsOn"
+        case lastSentAt = "museLastSentAt"
+        case unsentSince = "museUnsentSince"
+        case keyIsRefused = "museKeyIsRefused"
+        case lastSentFingerprint = "museLastSentFingerprint"
     }
 
     private static let receiptsKept = 50
@@ -172,6 +177,40 @@ public final class MuseMemory {
     public var unreported: [PlanResult] {
         get { value(.unreported) ?? [] }
         set { set(newValue, .unreported) }
+    }
+
+    // MARK: Syncing
+
+    // These are `MuseSync`'s and aren't part of the record. Switching off keeps them all.
+
+    /// Whether the user shares with Muse. While off, no request is made.
+    public var isOn: Bool {
+        get { defaults.bool(forKey: Key.isOn.rawValue) }
+        set { defaults.set(newValue, forKey: Key.isOn.rawValue) }
+    }
+
+    /// When the inbox was last completely up to date.
+    public var lastSentAt: Date? {
+        get { value(.lastSentAt) }
+        set { set(newValue, .lastSentAt) }
+    }
+
+    /// When the first sync since then failed.
+    public var unsentSince: Date? {
+        get { value(.unsentSince) }
+        set { set(newValue, .unsentSince) }
+    }
+
+    /// Set when the inbox refuses the key; cleared by a sync that succeeds, or when the key is replaced.
+    public var keyIsRefused: Bool {
+        get { defaults.bool(forKey: Key.keyIsRefused.rawValue) }
+        set { defaults.set(newValue, forKey: Key.keyIsRefused.rawValue) }
+    }
+
+    /// `ShareChecklist.overall` of what the inbox last confirmed it has.
+    public var lastSentFingerprint: String? {
+        get { value(.lastSentFingerprint) }
+        set { set(newValue, .lastSentFingerprint) }
     }
 
     /// All of it except the unfinished step.
