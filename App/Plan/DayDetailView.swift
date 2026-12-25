@@ -3,6 +3,8 @@ import WorkoutCore
 
 /// One plan day: header, overview and the exercise list.
 struct DayDetailView: View {
+    @Environment(AppState.self) private var appState
+
     let day: PlanDay
 
     var body: some View {
@@ -13,7 +15,8 @@ struct DayDetailView: View {
     }
 
     private var content: some View {
-        ScrollView {
+        let exercises = day.sortedExercises.filter(\.isAlive)
+        return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 DayDetailHeader(day: day)
                 Text("Overview")
@@ -22,7 +25,11 @@ struct DayDetailView: View {
                 Text("Exercises")
                     .font(.title3.bold())
                     .padding(.top, 4)
-                ForEach(day.sortedExercises.filter(\.isAlive)) { item in
+                if exercises.isEmpty {
+                    Text("No exercises yet")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(exercises) { item in
                     ExerciseRow(item: item)
                 }
             }
@@ -32,6 +39,13 @@ struct DayDetailView: View {
         .background(Theme.background)
         .navigationTitle(day.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Edit Day", systemImage: "pencil") {
+                    appState.planEditor = .day(day)
+                }
+            }
+        }
         .safeAreaInset(edge: .bottom) {
             StartWorkoutBar(day: day)
         }
