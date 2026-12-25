@@ -36,7 +36,7 @@ struct SetScreen: View {
                     .font(.headline)
                     .lineLimit(textSize.isAccessibilitySize ? nil : 1)
                     .minimumScaleFactor(0.8)
-                    // Shrinks for a long name only, not to leave more empty space below.
+                    // Keeps its full height, so only a name that is too wide shrinks.
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
                     .frame(maxWidth: .infinity, alignment: .leading)
