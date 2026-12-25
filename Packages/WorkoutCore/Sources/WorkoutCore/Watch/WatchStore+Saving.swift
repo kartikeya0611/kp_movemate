@@ -16,6 +16,8 @@ extension WatchStore {
         var drafts: [WatchCommand] = []
         /// When the scheduled "Rest over" alert sounds. Saved because the alert outlives the app.
         var alertTime: Date?
+        /// The set whose rest was moved here in a message that didn't reach the phone, until the phone confirms it.
+        var lostTimeChangeSetID: UUID?
 
         mutating func queueDrafts() {
             for command in drafts {

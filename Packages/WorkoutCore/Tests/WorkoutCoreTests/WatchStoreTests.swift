@@ -512,6 +512,76 @@ final class WatchStoreTests {
         #expect(alerts.calls.last == .cancel)
     }
 
+    /// The app was closed with the phone out of reach, then launched again in the background.
+    @Test func backgroundRelaunchKeepsTheCoveringBuzz() {
+        store.receive(snapshot(rest: phoneRest), now: t0)
+        sender.isPhoneReachable = false
+        store.phoneReachabilityChanged(now: at(10))
+
+        var phone = PhoneReachability(lastKnown: false)
+        sender.isPhoneReachable = phone.isReachable
+        let reopened = reopenedStore()
+        phone.activated(sessionReachable: false, inBackground: true)
+        sender.isPhoneReachable = phone.isReachable
+        reopened.phoneReachabilityChanged(now: at(20))
+        reopened.receive(snapshot(rest: phoneRest), now: at(20)) // the stored one, read again
+        #expect(alerts.calls == [.schedule(at(90), "next: Set 2 · A")])
+    }
+
+    /// Adds 15 s to the phone's rest and sends it.
+    private func addTimeToPhoneRest() throws -> [WatchCommand] {
+        store.receive(snapshot(rest: phoneRest), now: t0)
+        store.changeRest(by: 15, now: at(10))
+        store.flushEdits(now: at(11))
+        #expect(alerts.calls.isEmpty)
+        return sender.lastSent
+    }
+
+    @Test func lostTimeChangeIsCoveredUntilConfirmed() throws {
+        let sent = try addTimeToPhoneRest()
+        store.liveSendFailed(sent, now: at(12))
+        #expect(alerts.calls == [.schedule(at(105), "next: Set 2 · A")])
+
+        reopenedStore().receive(snapshot(revision: 2, rest: phoneRest), now: at(13))
+        #expect(alerts.calls.count == 1, "still covered after a relaunch and a snapshot without it")
+
+        let confirmed = phoneRest.ending(at: at(105), changedAt: at(10))
+        store.receive(snapshot(revision: 3, rest: confirmed, applied: sent.map(\.id)), now: at(14))
+        #expect(alerts.calls.last == .cancel)
+    }
+
+    @Test func coverMovesWithFurtherChanges() throws {
+        store.liveSendFailed(try addTimeToPhoneRest(), now: at(12))
+        store.changeRest(by: 15, now: at(20))
+        store.flushEdits(now: at(21))
+        #expect(alerts.calls.last == .schedule(at(120), "next: Set 2 · A"))
+        let confirmed = phoneRest.ending(at: at(120), changedAt: at(20))
+        store.receive(snapshot(revision: 2, rest: confirmed, applied: sender.lastSent.map(\.id)), now: at(22))
+        #expect(alerts.calls.last == .cancel)
+        // A later change that isn't lost needs no cover.
+        store.changeRest(by: 15, now: at(30))
+        #expect(alerts.calls.last == .cancel)
+    }
+
+    @Test func lateFailureOfAConfirmedChangeIsIgnored() throws {
+        let sent = try addTimeToPhoneRest()
+        let confirmed = phoneRest.ending(at: at(105), changedAt: at(10))
+        store.receive(snapshot(revision: 2, rest: confirmed, applied: sent.map(\.id)), now: at(12))
+        store.liveSendFailed(sent, now: at(13))
+        #expect(alerts.calls.isEmpty)
+    }
+
+    @Test func lostTickOrEditChangesNoAlert() {
+        store.receive(snapshot(), now: t0)
+        store.turn(.weight, steps: 1, now: at(1))
+        store.flushEdits(now: at(2))
+        store.liveSendFailed(sender.lastSent, now: at(3))
+        #expect(alerts.calls.isEmpty)
+        store.tickCurrentSet(now: at(5))
+        store.liveSendFailed(sender.lastSent, now: at(6))
+        #expect(alerts.calls == [.schedule(at(95), "next: Set 3 · A")], "only the tick's own")
+    }
+
     // MARK: - Offline
 
     @Test func offlineWhenThePhoneIsGoneOrSlowToConfirm() {

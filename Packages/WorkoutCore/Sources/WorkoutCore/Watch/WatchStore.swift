@@ -165,6 +165,9 @@ public final class WatchStore {
         // Time added here just before the end needs the finished rest to build on. It isn't shown by itself.
         state.snapshot?.rest = ChangeRules.latestRest(current: snapshot.rest, lastKnown: lastKnownRest, now: now)
         state.queue.removeAll { snapshot.appliedCommandIDs.contains($0.id) }
+        if let setID = state.lostTimeChangeSetID, !state.queue.contains(where: { $0.action.isTimeChange(of: setID) }) {
+            state.lostTimeChangeSetID = nil
+        }
         stateChanged(now: now)
     }
 
@@ -176,6 +179,19 @@ public final class WatchStore {
         if isPhoneReachable, !wasReachable {
             resend()
         }
+    }
+
+    /// Call when a live message with `commands` didn't reach the phone. If it moved the end of the running rest,
+    /// the phone may announce that rest at the old time, so the Watch announces the new one until it is confirmed.
+    public func liveSendFailed(_ commands: [WatchCommand], now: Date) {
+        guard let rest = shown(at: now)?.rest else { return }
+        // One the phone has confirmed since, or that a newer change replaced, no longer matters.
+        let isTimeChangeLost = state.queue.contains { queued in
+            queued.action.isTimeChange(of: rest.setID) && commands.contains { $0.id == queued.id }
+        }
+        guard isTimeChangeLost else { return }
+        state.lostTimeChangeSetID = rest.setID
+        stateChanged(now: now)
     }
 
     /// Sends every unconfirmed command again. Safe at any time: the phone applies each one once.
@@ -247,8 +263,10 @@ public final class WatchStore {
             guard let rest else { return false }
             return command.action.isTimeChange(of: rest.setID) && command.madeAt == rest.changedAt
         }
+        // To the phone, a lost change is the same as being out of reach.
+        let isTimeChangeLost = hasUnconfirmedTimeChange && state.lostTimeChangeSetID == rest?.setID
         return AlertPolicy.alertTime(
-            on: .watch, rest: rest, peerReachable: isPhoneReachable,
+            on: .watch, rest: rest, peerReachable: isPhoneReachable && !isTimeChangeLost,
             hasUnconfirmedTimeChange: hasUnconfirmedTimeChange, now: now
         )
     }

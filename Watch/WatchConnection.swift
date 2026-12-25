@@ -15,21 +15,27 @@ import WorkoutCore
 @MainActor
 final class WatchConnection: NSObject, CommandSending {
     private static let transferredKey = "transferredCommandIDs"
+    private static let reachableKey = "wasPhoneReachable"
     /// The most time `finishDeliveries` takes. The system allows a background launch only a little.
-    private static let deliveryLimit = Duration.seconds(10)
+    private static let deliveryLimit = Duration.seconds(5)
 
     private let session = WCSession.default
     /// The store owns this object, so it is held weakly here.
     private weak var store: WatchStore?
     /// True once the session is active and the last snapshot received has reached the store.
     private var isActivated = false
+    /// True after a failed activation, until the next try.
+    private var needsActivation = false
     /// Which commands the system already has for background delivery.
     private var transferred: TransferredCommands
 
-    /// True until the session has activated, so launching never shows "not connected" for a moment.
-    private(set) var isPhoneReachable = true
+    private var reachability: PhoneReachability
+
+    /// True until the session has activated. See `PhoneReachability`.
+    var isPhoneReachable: Bool { reachability.isReachable }
 
     override init() {
+        reachability = PhoneReachability(lastKnown: UserDefaults.standard.object(forKey: Self.reachableKey) as? Bool)
         let savedIDs = UserDefaults.standard.stringArray(forKey: Self.transferredKey) ?? []
         transferred = TransferredCommands(ids: Set(savedIDs.compactMap(UUID.init(uuidString:))))
         super.init()
@@ -44,9 +50,23 @@ final class WatchConnection: NSObject, CommandSending {
 
     /// Call when the app comes on screen: tries again to send what the phone hasn't confirmed.
     func sceneBecameActive() {
-        guard isActivated else { return } // activating does the same
-        updateReachability()
-        store?.resend()
+        guard isActivated else {
+            // Once active, the session does the rest of this method's work.
+            retryActivation()
+            return
+        }
+        let wasReachable = isPhoneReachable
+        reachabilityChanged()
+        // If the phone just came back, the store has sent everything already.
+        let isBack = isPhoneReachable && !wasReachable
+        if !isBack { store?.resend() }
+    }
+
+    /// Tries again if the last activation failed. Does nothing while one is still under way.
+    private func retryActivation() {
+        guard needsActivation else { return }
+        needsActivation = false
+        session.activate()
     }
 
     // MARK: - Sending
@@ -77,14 +97,18 @@ final class WatchConnection: NSObject, CommandSending {
     }
 
     private func sendLive(_ commands: [WatchCommand]) {
-        guard session.isReachable, let payload = encode(commands) else { return }
+        guard session.isReachable, let payload = encode(commands) else {
+            store?.liveSendFailed(commands, now: .now)
+            return
+        }
         // `@Sendable` because the connection calls these on a background thread.
         session.sendMessage(payload) { @Sendable [weak self] reply in
             // An empty answer means the phone couldn't apply the commands. They stay in the queue.
             guard !reply.isEmpty else { return }
             self?.receivePayload(reply)
-        } errorHandler: { @Sendable error in
+        } errorHandler: { @Sendable [weak self] error in
             Logger.watch.error("Messaging the phone failed: \(String(describing: error), privacy: .public)")
+            Task { @MainActor in self?.store?.liveSendFailed(commands, now: .now) }
         }
     }
 
@@ -110,35 +134,43 @@ final class WatchConnection: NSObject, CommandSending {
     // MARK: - Receiving
 
     private func activated(lastSnapshot: WorkoutSnapshot?) {
-        // First, so commands it confirms aren't sent again.
+        // Before the snapshot, so the store decides about its alert knowing whether the phone is in reach.
+        reachability.activated(sessionReachable: session.isReachable, inBackground: isInBackground)
+        reachabilityUpdated()
+        // Before sending, so commands it confirms aren't sent again.
         if let lastSnapshot { store?.receive(lastSnapshot, now: .now) }
         isActivated = true
-        updateReachability()
         store?.resend()
     }
 
-    /// Reads whether the phone is in reach, but only with the app on screen. In the background the system always
-    /// answers no, even with the phone nearby. Believing that would add a Watch alert to every rest started on
-    /// the phone, whose own alert already reaches the wrist.
-    private func updateReachability() {
-        guard isActivated, WKApplication.shared().applicationState != .background else { return }
-        isPhoneReachable = session.isReachable
+    private var isInBackground: Bool {
+        WKApplication.shared().applicationState == .background
+    }
+
+    private func reachabilityChanged() {
+        guard isActivated else { return } // activating reads it
+        reachability.sessionChanged(sessionReachable: session.isReachable, inBackground: isInBackground)
+        reachabilityUpdated()
+    }
+
+    /// Saves the new state of `reachability` for the next launch and tells the store.
+    private func reachabilityUpdated() {
+        UserDefaults.standard.set(isPhoneReachable, forKey: Self.reachableKey)
         store?.phoneReachabilityChanged(now: .now)
     }
 
+    /// Takes in a snapshot the phone just sent.
     private func received(_ snapshot: WorkoutSnapshot) {
         store?.receive(snapshot, now: .now)
-        // The phone was last seen out of reach, and in the background the session can't say that it is back.
-        // Hearing from it does.
-        if !isPhoneReachable, WKApplication.shared().applicationState == .background {
-            isPhoneReachable = true
-            store?.phoneReachabilityChanged(now: .now)
-        }
+        let wasReachable = isPhoneReachable
+        reachability.snapshotArrived(inBackground: isInBackground)
+        if isPhoneReachable != wasReachable { reachabilityUpdated() }
     }
 
     /// Waits until everything the phone sent has reached the store, and `alerts` has passed any change on to
     /// the system. The app may be suspended as soon as this returns. Gives up after `deliveryLimit`.
     func finishDeliveries(alerts: WatchRestNotifications) async {
+        retryActivation()
         let deadline = ContinuousClock.now + Self.deliveryLimit
         // Nothing may be waiting twice in a row, as the last snapshot can still be on its way to the main actor
         // when the session says it has delivered everything.
@@ -168,7 +200,10 @@ extension WatchConnection: WCSessionDelegate {
         if let error {
             Logger.watch.error("Connecting to the phone failed: \(String(describing: error), privacy: .public)")
         }
-        guard activationState == .activated else { return }
+        guard activationState == .activated else {
+            Task { @MainActor in needsActivation = true }
+            return
+        }
         // Empty until the phone has sent one.
         let lastContext = session.receivedApplicationContext
         let lastSnapshot = lastContext.isEmpty ? nil : readSnapshot(from: lastContext)
@@ -176,7 +211,7 @@ extension WatchConnection: WCSessionDelegate {
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
-        Task { @MainActor in updateReachability() }
+        Task { @MainActor in reachabilityChanged() }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
