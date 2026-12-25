@@ -24,7 +24,9 @@ A Live Activity (a live card on the Lock Screen) is there for the whole workout.
 - It appears when a workout starts, and when the app is opened with a workout unfinished.
 - It goes when the workout is finished, discarded or deleted.
 - If the user swipes it away, it stays away for the rest of that workout (my call).
-- "Rest over" still arrives exactly once, as today's notification. The card never makes a sound or a buzz.
+- **The end of every rest is announced with a sound or a buzz** (the user asked for this explicitly), by today's "Rest over" notification:
+  on the phone while it is in use, or on the wrist when the phone is locked and the Watch is worn and connected.
+  The card adds no alert of its own, so there is one alert and not two.
 
 **On the Watch,** the same card appears in the Smart Stack without our Watch app: countdown, next set and Skip.
 Skip is kept there only if it works on the user's Watch; Apple's guides don't clearly say. No set can be ticked from it.
@@ -79,7 +81,8 @@ Unit tests: every state above; left/right, warm-up, bodyweight and cardio next s
 a swiped-away card; leftovers at launch; both rest listeners called; Skip before and after zero.
 
 On the iPhone 13 (manual list in the README):
-- Tick a set and lock: countdown and next set. At zero: 0:00, one alert.
+- Tick a set and lock: countdown and next set. At zero: 0:00, and one "Rest over" alert that is heard or felt. Try it with the Watch on
+  (also with Apple's Workout app running) and with the Watch off.
 - Skip on the Lock Screen: goes to "Next" at once, the app doesn't open, and no "Rest over" arrives later.
 - −15 and +15 in the app move the card's countdown.
 - Finish, discard, and finish-and-start-another: the old card goes.
