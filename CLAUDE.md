@@ -1,13 +1,13 @@
 # Workout app
 
 Personal iOS + watchOS workout logger (SwiftUI, SwiftData), single user, iPhone 13 + Apple Watch SE 3.
-Full spec: `docs/spec.md`. Seed data from Muse: `data/seed/plan.json`, `data/seed/history.json` (also the reference examples of the import format). Headline features: one-tap HD exercise demos, Apple Watch rest timer,
+Full spec: `docs/spec.md`. Seed data from Muse: `data/seed/plan.json`, `data/seed/history.json` (also the reference examples of the import format). Headline features: one-tap exercise demos, Apple Watch rest timer,
 offline set logging, importing workouts written by Muse (Meta's AI agent — the user's coach).
 
 ## Hard constraints
 - **$0 running cost.** Free Apple ID signing. No paid APIs, no in-app AI service.
-- **Local-first.** Data lives on device in SwiftData; the app must work fully in airplane mode.
-- **Memory-light, but demo video quality is never reduced.** HEVC loops, one at a time, no GIFs.
+- **Local-first.** Data lives on device in SwiftData; the app must work fully in airplane mode. One exception: exercise demo videos stream from YouTube (user's decision, 2026-12-25). Their written tips stay offline.
+- **Memory-light.** One demo video at a time, released when its sheet closes. No video files in the app or repo, no GIFs.
 - Apple frameworks first. Ask before adding any dependency.
 
 ## Working rules
@@ -18,5 +18,6 @@ offline set logging, importing workouts written by Muse (Meta's AI agent — the
 - Use Context7 for current SwiftUI / SwiftData / WatchConnectivity APIs — don't rely on memory.
 - Project skills in `.claude/skills/` (see its README): swiftui-pro, swiftdata-pro, swift-testing-pro, swift-concurrency-pro, axiom-watchos. Use them when writing or reviewing code in their area.
 - Timer, import and prefill logic get unit tests (Swift Testing). UI changes get a manual test note.
+- When adding an exercise to the app, research it and add 2 "do" and 2 "avoid" tips and a YouTube video to `data/exercise-guides.json`.
 - Weights in kg. Reps are integers. Unilateral exercises log per side.
 - Never commit secrets.

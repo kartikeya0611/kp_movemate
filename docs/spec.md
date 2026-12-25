@@ -4,7 +4,7 @@ Based on the spec written by Muse (`docs/spec-muse-original.md`, 21 Dec 2026), r
 
 **Goal:** a personal MoveMate-style workout app for iPhone + Apple Watch that costs **$0** to build and run and keeps all data **on the phone**. Headline features:
 
-1. **One-tap, high-quality exercise demos** — exercise names are never confusing.
+1. **One-tap exercise demos** — exercise names are never confusing.
 2. **Play/rest control on Apple Watch** — always know when to start the next set.
 3. **Set-by-set logging** — fast, offline, prefilled from last session.
 4. **Workouts can be added by me or by Muse** (my AI coach) — Muse writes them, the app imports them.
@@ -14,8 +14,8 @@ Target devices: iPhone 13, Apple Watch SE 3.
 ## 0. Hard constraints
 
 - **$0 running cost.** Free Apple ID (re-install every 7 days is accepted). No paid APIs, no in-app AI service — Muse is the coach. Any future cloud piece must fit a free tier with no card.
-- **Local-first.** All data lives on the phone (SwiftData). The app must work fully in airplane mode.
-- **Memory-light, but never at the cost of demo quality.** High-quality HEVC video loops (not GIFs), one demo loaded at a time and released on close. No on-device AI models, no heavy third-party SDKs — Apple frameworks first.
+- **Local-first.** All data lives on the phone (SwiftData). The app must work fully in airplane mode, except that exercise demo videos stream from YouTube (section 6).
+- **Memory-light.** One demo video loaded at a time and released on close; no video files in the app. No on-device AI models, no heavy third-party SDKs — Apple frameworks first.
 
 ## 1. Mac setup checklist
 
@@ -66,7 +66,7 @@ Seed data from Muse (22 Dec 2026), bundled in the app and loaded on first launch
 1. **Today / Plan** — the five days, next session highlighted, tap to start.
 2. **Plan editor** — add/edit/reorder plan days and exercises, sets, rep range, rest. I can build any workout by hand.
 3. **Active workout** — per set: weight, reps, big tick button. Last session prefilled ("Last: 70 kg × 10"). Ticking starts the rest timer with the planned rest. Add an ad-hoc exercise mid-workout.
-4. **Exercise demo sheet** — one tap on any exercise name or ▶: high-quality looping video, target muscles, 2–3 form cues. Headline feature.
+4. **Exercise demo sheet** — one tap on any exercise name or ▶: a YouTube video, target muscles, 2 "do this" and 2 "avoid this" tips, and a "Find on YouTube" button. Headline feature.
 5. **Rest timer** — countdown on phone and watch, −15 / Skip / +15, haptic + sound at zero, "next: Set 2 · Lat Pulldown". Also on the Lock Screen (Live Activity) — later polish.
 6. **Import** — paste or open Muse JSON, preview what will be added/changed, confirm.
 7. **History** — completed workouts, set by set, editable/deletable; loads gradually as you scroll.
@@ -102,11 +102,19 @@ Rules: exercises matched by name (case-insensitive); import shows a preview and 
 
 ## 6. Exercise demos
 
-High-quality HEVC (`.mov`/`.mp4`) loops bundled in the app for every plan exercise, so demos work offline. Played with AVPlayer, one at a time, released when the sheet closes. Use an openly licensed source **or record my own clips**; record each clip's source and licence in `DATA_SOURCES.md`.
+**Changed 25 Dec 2026 (user's decision):** demo videos stream from **YouTube** instead of being stored in the app. This keeps the app small and covers far more exercises than the openly licensed clips did. The trade-offs, accepted by the user: videos need internet, may show ads, and can be removed by their owners.
 
-**Exercise thumbnails (decided 22 Dec 2026):** still images beside each exercise from wger drawings, with free-exercise-db photos filling the gaps. These sources are for personal use; some licences are unconfirmed, which the user accepted. Because this repo is **public**, the images are never committed: `scripts/fetch-exercise-images.sh` downloads them into git-ignored `data/exercise-images/`, the build bundles them, and `DATA_SOURCES.md` records each source. Videos stay in slice 5 (wger has CC BY-SA videos for 22 of the 36 exercises).
+Each exercise's demo sheet has:
 
-**Do not reuse the Workout Dashboard's demo clips** — Muse confirmed they came from web image search with unconfirmed licences. Until licensed clips exist, the demo sheet shows muscles + form cues with a placeholder.
+- **A YouTube video**, in YouTube's official embedded player. We choose it by view count and length, preferably from one channel for all exercises. Never downloaded or cached (YouTube's rules).
+- **2 "Do this" and 2 "Avoid this" tips**, stored in the app (`data/exercise-guides.json`), so they work offline.
+- **A "Find on YouTube" button** that searches for the exercise by name.
+
+An exercise that isn't in the guide file (for example one Muse has just added) shows its form cues and the button. Whenever a new version of the app adds an exercise, we research it and add its tips and video.
+
+**Exercise thumbnails (decided 22 Dec 2026):** still images beside each exercise from wger drawings, with free-exercise-db photos filling the gaps. These sources are for personal use; some licences are unconfirmed, which the user accepted. Because this repo is **public**, the images are never committed: `scripts/fetch-exercise-images.sh` downloads them into git-ignored `data/exercise-images/`, the build bundles them, and `DATA_SOURCES.md` records each source.
+
+**Do not reuse the Workout Dashboard's demo clips** — Muse confirmed they came from web image search with unconfirmed licences.
 
 ## 7. Build order (each slice runs on the real iPhone before the next starts)
 
@@ -118,7 +126,7 @@ High-quality HEVC (`.mov`/`.mp4`) loops bundled in the app for every plan exerci
    - *Slice 3 as built (24 Dec 2026):* one Import screen on the Plan tab (Paste, Choose File, or a `.json` opened from Files / the share sheet) detects plan or history and previews it before saving. Plan days in the file replace that day; other days are kept unless "Also remove these days" is on. History skips duplicates, and the last history import can be undone. Design: `docs/superpowers/specs/2026-12-23-slice-3-import-design.md`.
 4. **Rest timer + Watch.** Auto-start on tick, watch countdown + haptics, −15/Skip/+15. Test with phone locked in a pocket. (Moved ahead of demos — it's the most-missed feature, and licensed clips aren't sourced yet.)
    - *Slice 4 as built (25 Dec 2026):* the Watch app has a set screen and a rest screen, and syncs both ways with the phone. The phone no longer keeps its screen on during a workout. The Watch app is not yet embedded in the iPhone app, so the first check in section 8 is **pending registration** of the Watch (steps in `docs/slices/slice-4-handoff.md`). Design: `docs/superpowers/specs/2026-12-25-slice-4-rest-watch-design.md`.
-5. **Demos.** Demo sheet with HD loops and cues on every plan exercise (placeholder + cues until licensed clips exist).
+5. **Demos.** Demo sheet on every exercise: a YouTube video, 2 + 2 tips that work offline, and "Find on YouTube" (section 6).
 6. **HealthKit write.** Save completed workouts to Apple Health.
 7. **Progress screens** in MoveMate's style, body metrics, Lock Screen rest timer.
 8. **Optional: direct Muse connector** (free-tier cloud inbox).
@@ -131,7 +139,7 @@ Rules: one slice per branch/PR; unit tests for timer, import and prefill logic; 
 - Kill the app mid-workout: reopening restores the session with ticked sets intact.
 - Log a full workout in airplane mode: everything works, nothing lost.
 - Paste a Muse plan: preview shows the changes; confirming adds them; bad JSON gives a clear error and changes nothing.
-- Every plan exercise opens a sharp demo in one tap, offline.
+- Every plan exercise opens its demo sheet in one tap: the video plays with internet, and the tips show without it.
 - Memory: active workout with a demo open stays comfortably low in Xcode's memory gauge on the iPhone 13; no growth after opening/closing 20 demos.
 
 ## 9. Answers from Muse (22 Dec 2026)

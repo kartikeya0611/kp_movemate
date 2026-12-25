@@ -13,7 +13,7 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 2b | Plan editor (by hand) | Done, on iPhone (a few checks unticked, see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-2b-plan-editor-design.md` | `113000c` |
 | 3 | Muse import (paste, file, Open in) | Done, on iPhone | `docs/superpowers/specs/2026-12-23-slice-3-import-design.md` | `75a8e55` |
 | 4 | Rest timer + Watch | Merged. iPhone part on iPhone; Watch app run in simulators only. **Real-Watch check pending registration** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-4-rest-watch-design.md` | `597913f` |
-| 5 | Demos (HD loops, cues) | **Next.** Brief: `docs/slices/slice-5-brief.md` | n/a | n/a |
+| 5 | Demos (YouTube video, tips) | **Next.** Brief: `docs/slices/slice-5-brief.md` | n/a | n/a |
 | 6 | HealthKit write | Waiting | n/a | n/a |
 | 7 | Progress screens, body metrics, Lock Screen rest timer (Live Activity) | Waiting | n/a | n/a |
 | 8 | Direct Muse connector (free-tier cloud inbox) | Waiting | n/a | n/a |
@@ -23,6 +23,7 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 - **Register the Watch on a borrowed Mac (once). Open; waiting for a Mac to borrow.** Until this is done, the Watch app can't go on the real Watch and spec §8's first check can't pass. Steps and the real-Watch checklist are in `docs/slices/slice-4-handoff.md`. Watch embedding stays off in `project.yml` until then. Two things to settle once it's registered:
   - whether the work Mac, which can't see the Watch, can install the Watch app through the iPhone (untested assumption);
   - phone → Watch updates, which the simulator couldn't test.
+- **Choose the 36 YouTube videos.** YouTube is blocked on this Mac by company policy (still blocked with the VPN off, 2026-12-25), so none are chosen yet. The slice 5 brief has the rules for choosing. The tips are done.
 - **Finish the slice 2b checks on the iPhone** (unticked in the README's slice 2b list): edit a day while its workout is open; import a Muse plan after hand edits; open a Muse file while the editor is open; VoiceOver and the largest text size.
 
 ## Standing decisions (the user's; don't re-open without asking)
@@ -37,6 +38,8 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 - **The phone auto-locks during a workout.** The keep-awake was removed in slice 4; don't bring it back (2026-12-25).
 - The user's Watch is the **40 mm** SE 3: check Watch layouts at that size first.
 - The device a set is ticked on owns the rest alert; Watch ticks always buzz the wrist (2026-12-25).
+- **Demo videos stream from YouTube** (ads accepted); nothing is stored in the app. Each exercise has 2 "do" and 2 "avoid" tips that work offline, and a "Find on YouTube" button. We choose the videos (views, length, one channel if possible) without waiting for the user's approval (2026-12-25).
+- **Adding an exercise in a new app version:** we research it and add its tips and video. More exercises come after all 8 slices.
 - Simulators slow this Mac down: agree a time with the user before booting them, and shut them down straight after.
 
 ## Backlog (picked up only when the user says so)
