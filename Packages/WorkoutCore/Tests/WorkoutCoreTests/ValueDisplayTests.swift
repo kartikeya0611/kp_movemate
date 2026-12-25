@@ -60,6 +60,17 @@ struct ValueDisplayTests {
         #expect(set.detail(after: nil) == "Set 1 R · Seated Cable Row")
     }
 
+    @Test func theExerciseContinuesOnlyFromOneOfItsOwnSets() {
+        let done = queued(.empty)
+        var slot = done.slot
+        var nextRow = done.row
+        nextRow.id = UUID()
+        slot.rows.append(nextRow)
+        let next = QueuedSet(slot: slot, row: nextRow)
+        #expect(next.slotID(ifContinuingFrom: done.row.id) == slot.id)
+        #expect(next.slotID(ifContinuingFrom: UUID()) == nil)
+    }
+
     @Test func theCardioLineNamesAnotherExerciseFirst() {
         let slotID = UUID()
         let walk = queued(

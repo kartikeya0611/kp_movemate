@@ -27,7 +27,8 @@ struct ScreenEdge: Shape {
         return path
     }
 
-    /// From Xcode's device files for the Apple Watch SE 3: 162 points wide (40 mm) and 184 points (44 mm).
+    /// For the Apple Watch SE 3 only, from Xcode's device files: 162 points wide (40 mm) and 184 points (44 mm).
+    /// Another model needs its own number here: a rounder screen would cut off part of the line at the corners.
     private static func cornerRadius(screenWidth: CGFloat) -> CGFloat {
         screenWidth < 173 ? 28 : 34
     }

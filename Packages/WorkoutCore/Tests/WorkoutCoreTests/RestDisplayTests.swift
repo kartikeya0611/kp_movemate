@@ -75,6 +75,14 @@ struct RestDisplayTests {
         #expect(secondsLeft(remaining: 150, lowFrequency: true) == expected)
     }
 
+    @Test func wristDownBetweenFullMinutes() {
+        let expected = [83.4] + stride(from: 60.0, through: 0, by: -1)
+        let updates = secondsLeft(remaining: 83.4, lowFrequency: true)
+        #expect(updates.count == expected.count)
+        // Dates aren't exact to the last digit.
+        #expect(zip(updates, expected).allSatisfy { abs($0 - $1) < 0.001 })
+    }
+
     @Test func updatesAtOnceAndThenWhenTheClockChanges() {
         #expect(secondsLeft(remaining: 2.5, lowFrequency: false) == [2.5, 2, 1, 0])
     }

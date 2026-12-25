@@ -14,9 +14,6 @@ struct SetScreen: View {
     @State private var selectedField: ValueField?
     /// Whether the system sends the Crown's turns to the boxes.
     @FocusState private var boxesHaveCrown: Bool
-    /// How many clicks the Crown has been turned in total. Only the change matters, never the number itself:
-    /// it isn't a weight or a rep count, so a value that changes elsewhere, or stops at its limit, can't make it jump.
-    @State private var crownClicks = 0
 
     var body: some View {
         // Scrolls only when the text is too large for the screen.
@@ -27,10 +24,6 @@ struct SetScreen: View {
         // The boxes can only take the Crown once one is selected, so ask for it after that change.
         .onChange(of: selectedField) {
             boxesHaveCrown = selectedField != nil
-        }
-        .onChange(of: crownClicks) { oldClicks, newClicks in
-            guard let selectedField else { return }
-            store.turn(selectedField, steps: newClicks - oldClicks, for: current.row.id, now: .now)
         }
     }
 
@@ -88,14 +81,10 @@ struct SetScreen: View {
                 }
             }
         }
-        .focusable(selectedField != nil)
-        .focused($boxesHaveCrown)
-        .focusEffectDisabled() // the selected box has its own outline
-        .digitalCrownRotation(
-            detent: $crownClicks, from: -100_000, through: 100_000, by: 1, sensitivity: .medium
-        )
-        // The system's bar would show a place between those two made-up limits.
-        .digitalCrownAccessory(.hidden)
+        .onCrownClicks(isEnabled: selectedField != nil, hasCrown: $boxesHaveCrown) { clicks in
+            guard let selectedField else { return }
+            store.turn(selectedField, steps: clicks, for: current.row.id, now: .now)
+        }
     }
 
     /// Gives the Crown to `field`, or takes it away if it already has it.

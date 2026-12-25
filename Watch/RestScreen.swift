@@ -11,14 +11,15 @@ struct RestScreen: View {
     /// The set to do after this rest.
     let next: QueuedSet?
 
-    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.scenePhase) private var scenePhase
     @ScaledMetric(relativeTo: .largeTitle) private var digitSize = 46.0
     /// Whether the system sends the Crown's turns to this screen.
     @FocusState private var hasCrown: Bool
-    /// False just after the screen appears, so a turn meant for a number on the set screen doesn't change the rest.
+    /// False until the Crown has been still for a moment, so a turn begun on the set screen doesn't change the rest.
+    /// Then true for as long as this rest runs.
     @State private var acceptsTurns = false
-    /// How many clicks the Crown has been turned in total. Only the change matters, as on the set screen.
-    @State private var crownClicks = 0
+    /// Turns ignored while `acceptsTurns` was false. Each one starts the wait for a still Crown again.
+    @State private var ignoredTurns = 0
 
     /// Seconds of rest per Crown click.
     private static let crownStep = 5
@@ -28,19 +29,14 @@ struct RestScreen: View {
             // Always `context.date` and not the time now: with the wrist down the system draws ahead.
             screen(at: context.date, showsSeconds: context.cadence < .minutes)
         }
-        .focusable()
-        .focused($hasCrown)
-        .focusEffectDisabled() // the whole screen has the Crown, so an outline would say nothing
-        .digitalCrownRotation(
-            detent: $crownClicks, from: -100_000, through: 100_000, by: 1, sensitivity: .medium
-        )
-        // The system's bar would show a place between those two made-up limits, on top of the edge line.
-        .digitalCrownAccessory(.hidden)
-        .onChange(of: crownClicks) { oldClicks, newClicks in
-            guard acceptsTurns else { return }
-            change(by: (newClicks - oldClicks) * Self.crownStep)
+        .onCrownClicks(hasCrown: $hasCrown, perform: crownTurned)
+        // Asks for the Crown at once, without a tap, and again each time the wrist is raised.
+        .onChange(of: scenePhase, initial: true) {
+            if scenePhase == .active { hasCrown = true }
         }
-        .task { await takeCrown() }
+        .task(id: hasCrown) { await askForCrownAgain() }
+        // Without the Crown a turn can't be seen, so the wait only counts while this screen has it.
+        .task(id: hasCrown ? ignoredTurns : nil) { await acceptTurnsOnceStill() }
     }
 
     private func screen(at date: Date, showsSeconds: Bool) -> some View {
@@ -67,11 +63,11 @@ struct RestScreen: View {
             buttons
             Spacer(minLength: 6)
             if let next {
-                NextSetCard(next: next, currentSlotID: currentSlotID(next: next))
+                NextSetCard(next: next, currentSlotID: next.slotID(ifContinuingFrom: rest.setID))
             }
         }
-        // Clear of the edge line and its glow.
-        .padding([.horizontal, .bottom], 10)
+        // Keeps the card's corners clear of the edge line and its glow.
+        .padding([.horizontal, .bottom], 14)
     }
 
     private func digits(remaining: TimeInterval, showsSeconds: Bool) -> some View {
@@ -113,25 +109,40 @@ struct RestScreen: View {
         .buttonStyle(.plain)
     }
 
-    /// The exercise that was just done, if `next` continues it. Otherwise nil, and the card names the next one.
-    private func currentSlotID(next: QueuedSet) -> UUID? {
-        next.slot.rows.contains { $0.id == rest.setID } ? next.slot.id : nil
-    }
-
     /// Shown at once. `WatchRootView` sends it 1 s after the last change.
     private func change(by seconds: Int) {
         store.changeRest(by: seconds, now: .now)
     }
 
-    /// Waits for a turn begun on the set screen to end, then takes the Crown without a tap.
-    private func takeCrown() async {
+    private func crownTurned(clicks: Int) {
+        if acceptsTurns {
+            change(by: clicks * Self.crownStep)
+        } else {
+            ignoredTurns += 1
+        }
+    }
+
+    /// Runs again from the start after every ignored turn, so it only gets to the end once the Crown is still.
+    private func acceptTurnsOnceStill() async {
+        guard hasCrown, !acceptsTurns else { return }
         do {
             try await Task.sleep(for: .seconds(0.5))
         } catch {
-            return // the screen has gone
+            return // turned again, or the screen has gone
         }
         acceptsTurns = true
-        hasCrown = true
+    }
+
+    /// For when the system gives the Crown to something else, or didn't give it the first time.
+    private func askForCrownAgain() async {
+        guard !hasCrown else { return }
+        do {
+            // Not at once: if the system refuses, this must not ask in a tight loop.
+            try await Task.sleep(for: .seconds(0.5))
+        } catch {
+            return // this screen has the Crown again, or has gone
+        }
+        if scenePhase == .active { hasCrown = true }
     }
 }
 

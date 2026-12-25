@@ -41,6 +41,12 @@ extension QueuedSet {
         slot.id == slotID ? title : nextLabel
     }
 
+    /// The slot to give `detail(after:)` when `setID` was the last set done: this set's own slot if both belong
+    /// to it, otherwise nil, so that the text names the exercise.
+    public func slotID(ifContinuingFrom setID: UUID) -> UUID? {
+        slot.rows.contains { $0.id == setID } ? slot.id : nil
+    }
+
     /// The next set as one line, below a cardio set: "Next: 5 min · 4 km/h" in the same exercise,
     /// "Next: Cool-Down Walk · 5 min" or "Next: Seated Cable Row · 55 kg × 12" in another.
     /// The name comes first, so on a small screen the numbers are cut before it.
