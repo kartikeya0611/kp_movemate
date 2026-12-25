@@ -38,6 +38,8 @@ public final class WatchStore {
     private var state: SavedState
     /// Copied from `sender`, so the screen updates when it changes.
     private var isPhoneReachable: Bool
+    /// When a set was last ticked here since the app opened.
+    @ObservationIgnored private var lastTickAt: Date?
 
     /// Opens the state saved in `fileURL`, if any. Nothing is sent until `resend` or the next action.
     public init(fileURL: URL, sender: any CommandSending, alerts: any RestAlerting) {
@@ -84,12 +86,16 @@ public final class WatchStore {
 
     // MARK: - What the user does
 
-    /// Ticks the set on the set screen, with the numbers shown. Does nothing on another screen, so a double tap
-    /// can't also tick the set after the rest, or when the numbers are missing.
-    public func tick(now: Date) {
-        guard case let .set(current, _) = screen(at: now), current.row.values.canTick(as: current.slot.kind)
+    /// Ticks `setID` with the numbers shown. Does nothing if that isn't the set on the set screen,
+    /// or if its numbers are missing.
+    /// A tick less than 1 s after the last one is ignored too. After a left side, a drop set or cardio the next set
+    /// appears at once, without a rest, so an accidental second tap would tick that one.
+    public func tick(_ setID: UUID, now: Date) {
+        guard case let .set(current, _) = screen(at: now), current.row.id == setID,
+              current.row.values.canTick(as: current.slot.kind)
         else { return }
-        let setID = current.row.id
+        if let lastTickAt, (0..<1).contains(now.timeIntervalSince(lastTickAt)) { return }
+        lastTickAt = now
         let action = WatchCommand.Action.tick(
             setID: setID, values: current.row.values, valuesChangedAt: unconfirmedEditTime(of: current.row)
         )
@@ -140,7 +146,10 @@ public final class WatchStore {
             return
         }
         if let held = state.snapshot, snapshot.revision < held.revision { return }
+        let lastKnownRest = restKnownToPhone(asOf: snapshot)
         state.snapshot = snapshot
+        // Time added here just before the end needs the finished rest to build on. It isn't shown by itself.
+        state.snapshot?.rest = ChangeRules.latestRest(current: snapshot.rest, lastKnown: lastKnownRest, now: now)
         state.queue.removeAll { snapshot.appliedCommandIDs.contains($0.id) }
         stateChanged(now: now)
     }
@@ -162,6 +171,18 @@ public final class WatchStore {
     }
 
     // MARK: - Helpers
+
+    /// The rest as last known before `snapshot` arrived, without time changes the phone hasn't applied:
+    /// it may have let the rest end without them. Nil if `snapshot` is about another workout.
+    private func restKnownToPhone(asOf snapshot: WorkoutSnapshot) -> RestTimer? {
+        guard let held = state.snapshot, held.workout?.id == snapshot.workout?.id else { return nil }
+        let commands = state.queue.filter { command in
+            if case .setRestEnd = command.action { return snapshot.appliedCommandIDs.contains(command.id) }
+            return true
+        }
+        // The distant past, so a rest that has run out isn't left out.
+        return held.overlaying(commands, now: .distantPast).rest
+    }
 
     /// Shows a change without sending it yet. It replaces an earlier draft of the same thing.
     private func draft(_ action: WatchCommand.Action, now: Date) {
@@ -200,7 +221,7 @@ public final class WatchStore {
 
         guard newAlertTime != oldAlertTime else { return }
         if let rest, let newAlertTime {
-            alerts.schedule(at: newAlertTime, body: rest.nextLabel.isEmpty ? "Rest over" : "next: \(rest.nextLabel)")
+            alerts.schedule(at: newAlertTime, body: rest.alertBody)
         } else if let oldAlertTime, oldAlertTime > now {
             // One that is already due is left alone: cancelling it could beat a slightly late delivery.
             alerts.cancel()

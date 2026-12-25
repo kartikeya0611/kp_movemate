@@ -37,6 +37,11 @@ public struct RestTimer: Codable, Equatable, Sendable {
         self.changedAt = changedAt
     }
 
+    /// The text of the "Rest over" alert: what comes next, if anything.
+    public var alertBody: String {
+        nextLabel.isEmpty ? "Rest over" : "next: \(nextLabel)"
+    }
+
     /// Seconds left at `date`, never below 0.
     public func remaining(at date: Date) -> TimeInterval {
         max(0, endsAt.timeIntervalSince(date))

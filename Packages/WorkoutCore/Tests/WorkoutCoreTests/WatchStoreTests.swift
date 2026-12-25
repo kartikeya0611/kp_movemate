@@ -98,7 +98,7 @@ final class WatchStoreTests {
 
     @Test func tickShowsRestAtOnceAndSchedulesTheBuzz() throws {
         store.receive(snapshot(), now: t0)
-        store.tick(now: at(5))
+        store.tickCurrentSet(now: at(5))
 
         guard case let .rest(rest, next) = store.screen(at: at(5)) else { throw UnexpectedScreen() }
         #expect(rest.owner == .watch)
@@ -118,7 +118,7 @@ final class WatchStoreTests {
 
     @Test func confirmedTickLeavesTheQueue() throws {
         store.receive(snapshot(), now: t0)
-        store.tick(now: at(5))
+        store.tickCurrentSet(now: at(5))
         let command = try #require(sender.lastSent.first)
 
         // A snapshot made before the phone heard of the tick changes nothing.
@@ -134,21 +134,42 @@ final class WatchStoreTests {
     }
 
     @Test func tickDuringARestOrWithNothingLeftDoesNothing() {
-        store.tick(now: t0)
+        store.tickCurrentSet(now: t0)
         store.receive(snapshot(), now: t0)
-        store.tick(now: at(5))
-        // A second tap that lands before the rest screen is drawn.
-        store.tick(now: at(5.2))
+        store.tickCurrentSet(now: at(5))
+        store.tickCurrentSet(now: at(20))
         #expect(store.unsent.count == 1)
 
         store.receive(snapshot(revision: 2, ticked: 3), now: at(200))
-        store.tick(now: at(201))
+        store.tickCurrentSet(now: at(201))
         #expect(sender.batches.count == 1)
+    }
+
+    /// The second set is the left side of a pair, so ticking it starts no rest and shows the right side at once.
+    @Test func quickSecondTapAfterALeftSideDoesNothing() throws {
+        var pair = snapshot()
+        pair.workout?.exercises[0].rows[1].side = .left
+        pair.workout?.exercises[0].rows[1].restAfterTick = nil
+        pair.workout?.exercises[0].rows[2].side = .right
+        store.receive(pair, now: t0)
+
+        store.tick(setIDs[1], now: at(5))
+        store.tick(setIDs[2], now: at(5.9))
+        #expect(store.unsent.count == 1)
+        store.tick(setIDs[2], now: at(6))
+        #expect(store.unsent.map(\.madeAt) == [at(5), at(6)])
+    }
+
+    @Test func tickOfASetNoLongerShownDoesNothing() {
+        store.receive(snapshot(), now: t0)
+        store.tick(setIDs[0], now: at(1))
+        store.tick(setIDs[2], now: at(3))
+        #expect(sender.batches.isEmpty)
     }
 
     @Test func lastRestHasNoNextSet() throws {
         store.receive(snapshot(ticked: 2), now: t0)
-        store.tick(now: at(5))
+        store.tickCurrentSet(now: at(5))
         guard case let .rest(_, next) = store.screen(at: at(5)) else { throw UnexpectedScreen() }
         #expect(next == nil)
         #expect(alerts.calls == [.schedule(at(95), "Rest over")])
@@ -177,13 +198,13 @@ final class WatchStoreTests {
     func blankSetNeedsReps(repRangeLow: Int?, firstReps: Int) throws {
         store.receive(snapshot(values: .empty, repRangeLow: repRangeLow), now: t0)
         #expect(store.canTick == false)
-        store.tick(now: at(1))
+        store.tickCurrentSet(now: at(1))
         #expect(sender.batches.isEmpty)
 
         store.turn(.reps, steps: 1, now: at(2))
         #expect(try shownValues(at: at(2)).reps == firstReps)
         #expect(store.canTick)
-        store.tick(now: at(3))
+        store.tickCurrentSet(now: at(3))
         #expect(sender.lastSent.map(\.action) == [
             .tick(setID: setIDs[1], values: SetValues(reps: firstReps), valuesChangedAt: at(2)),
         ])
@@ -238,6 +259,34 @@ final class WatchStoreTests {
         #expect(store.canTick)
     }
 
+    @Test(arguments: [(ValueField.minutes, 12.5, 13.5), (.speed, 5.55, 5.65), (.incline, 1.2, 1.7)])
+    func cardioBetweenStepsMovesByOneStep(field: ValueField, start: Double, up: Double) throws {
+        let values = SetValues(durationMinutes: start, speedKmh: start, inclinePercent: start)
+        store.receive(snapshot(values: values, kind: .cardio), now: t0)
+        func shown(at date: Date) throws -> Double? {
+            let values = try shownValues(at: date)
+            return switch field {
+            case .minutes: values.durationMinutes
+            case .speed: values.speedKmh
+            default: values.inclinePercent
+            }
+        }
+        store.turn(field, steps: 1, now: at(1))
+        #expect(try shown(at: at(1)) == up)
+        store.turn(field, steps: -1, now: at(2))
+        #expect(try shown(at: at(2)) == start)
+    }
+
+    @Test func numbersAboveTheLimitOnlyTurnDown() throws {
+        store.receive(snapshot(values: SetValues(weightKg: 510, reps: 120)), now: t0)
+        store.turn(.weight, steps: 1, now: at(1))
+        store.turn(.reps, steps: 1, now: at(2))
+        #expect(try shownValues(at: at(2)) == SetValues(weightKg: 510, reps: 120))
+        store.turn(.weight, steps: -1, now: at(3))
+        store.turn(.reps, steps: -1, now: at(4))
+        #expect(try shownValues(at: at(4)) == SetValues(weightKg: 509.5, reps: 119))
+    }
+
     @Test func turningIsSentOnceAfterFlush() {
         store.receive(snapshot(), now: t0)
         for step in 1...5 {
@@ -277,7 +326,7 @@ final class WatchStoreTests {
         store.turn(.weight, steps: 1, now: at(1))
         store.turn(.weight, steps: 1, now: at(2))
         if isFlushed { store.flushEdits(now: at(3)) }
-        store.tick(now: at(4))
+        store.tickCurrentSet(now: at(4))
         #expect(sender.lastSent.last?.action == .tick(
             setID: setIDs[1], values: SetValues(weightKg: 71, reps: 10), valuesChangedAt: at(2)
         ))
@@ -293,7 +342,7 @@ final class WatchStoreTests {
         store.receive(snapshot(revision: 2, values: phoneValues, valuesChangedAt: at(phoneChangedAt)), now: at(10))
         #expect(try shownValues(at: at(10)).weightKg == shownKg)
 
-        store.tick(now: at(11))
+        store.tickCurrentSet(now: at(11))
         let changedAt: Date? = phoneChangedAt < 5 ? at(5) : nil
         #expect(sender.lastSent.map(\.action) == [
             .tick(setID: setIDs[1], values: SetValues(weightKg: shownKg, reps: 10), valuesChangedAt: changedAt),
@@ -345,14 +394,14 @@ final class WatchStoreTests {
 
     @Test func changingAWatchRestMovesTheBuzz() {
         store.receive(snapshot(), now: t0)
-        store.tick(now: at(5))
+        store.tickCurrentSet(now: at(5))
         store.changeRest(by: 15, now: at(10))
         #expect(alerts.calls.last == .schedule(at(110), "next: Set 3 · A"))
     }
 
     @Test func skipEndsTheRestAndItsBuzz() throws {
         store.receive(snapshot(), now: t0)
-        store.tick(now: at(5))
+        store.tickCurrentSet(now: at(5))
         store.changeRest(by: 15, now: at(10))
         store.skipRest(now: at(11))
         #expect(try shownValues(at: at(11)).reps == 10)
@@ -369,11 +418,68 @@ final class WatchStoreTests {
         #expect(sender.batches.isEmpty)
     }
 
+    // MARK: - Time added just before the end
+
+    /// The phone's rest has run out, so its snapshot has none, but the Watch added time first.
+    @Test(arguments: [true, false], [true, false])
+    func addedTimeOutlivesThePhonesRest(isTickConfirmedFirst: Bool, isRelaunched: Bool) throws {
+        store.receive(snapshot(), now: t0)
+        store.tick(setIDs[1], now: at(5))
+        let applied = sender.lastSent.map(\.id)
+        if isTickConfirmedFirst {
+            let rest = RestTimer(setID: setIDs[1], startedAt: at(5), seconds: 90, nextLabel: "Set 3 · A", owner: .watch)
+            store.receive(snapshot(revision: 2, ticked: 2, rest: rest, applied: applied), now: at(6))
+        }
+        store.changeRest(by: 15, now: at(94.5))
+        store.receive(snapshot(revision: 3, ticked: 2, applied: applied), now: at(95.2))
+
+        let current = isRelaunched ? reopenedStore() : store
+        // Another one, still without the added time.
+        current.receive(snapshot(revision: 4, ticked: 2, applied: applied), now: at(96))
+        guard case let .rest(rest, _) = current.screen(at: at(96)) else { throw UnexpectedScreen() }
+        #expect(rest.endsAt == at(110))
+        #expect(alerts.calls == [
+            .schedule(at(95), "next: Set 3 · A"), .schedule(at(110), "next: Set 3 · A"),
+        ])
+    }
+
+    @Test func timeAddedOfflineOutlivesThePhonesRest() throws {
+        store.receive(snapshot(rest: phoneRest), now: t0)
+        sender.isPhoneReachable = false
+        store.phoneReachabilityChanged(now: at(10))
+        store.changeRest(by: 15, now: at(80))
+        store.flushEdits(now: at(81))
+        store.receive(snapshot(revision: 2), now: at(92))
+        #expect(try shownRest(at: at(92)).endsAt == at(105))
+        #expect(alerts.calls.last == .schedule(at(105), "next: Set 2 · A"))
+    }
+
+    @Test func skipOnThePhoneBeatsAddedTime() throws {
+        store.receive(snapshot(), now: t0)
+        store.tick(setIDs[1], now: at(5))
+        let applied = sender.lastSent.map(\.id)
+        store.changeRest(by: 15, now: at(50))
+        store.receive(snapshot(revision: 2, ticked: 2, applied: applied), now: at(60))
+        #expect(try shownValues(at: at(60)).reps == 10)
+        #expect(alerts.calls.last == .cancel)
+    }
+
+    @Test func skipOnThePhoneEndsConfirmedAddedTime() throws {
+        store.receive(snapshot(), now: t0)
+        store.tick(setIDs[1], now: at(5))
+        store.changeRest(by: 15, now: at(50))
+        store.flushEdits(now: at(51))
+        // Past the first end, but before the one the phone knows of.
+        store.receive(snapshot(revision: 2, ticked: 2, applied: sender.lastSent.map(\.id)), now: at(100))
+        #expect(try shownValues(at: at(100)).reps == 10)
+        #expect(alerts.calls.last == .cancel)
+    }
+
     // MARK: - Alerts
 
     @Test func skipOnThePhoneCancelsTheBuzz() throws {
         store.receive(snapshot(), now: t0)
-        store.tick(now: at(5))
+        store.tickCurrentSet(now: at(5))
         let command = try #require(sender.lastSent.first)
         store.receive(snapshot(revision: 2, ticked: 2, applied: [command.id]), now: at(20))
         #expect(alerts.calls.last == .cancel)
@@ -381,7 +487,7 @@ final class WatchStoreTests {
 
     @Test func skipOnThePhoneCancelsTheBuzzAfterARelaunch() throws {
         store.receive(snapshot(), now: t0)
-        store.tick(now: at(5))
+        store.tickCurrentSet(now: at(5))
         let command = try #require(sender.lastSent.first)
         let reopened = reopenedStore()
         reopened.receive(snapshot(revision: 2, ticked: 2, applied: [command.id]), now: at(20))
@@ -390,7 +496,7 @@ final class WatchStoreTests {
 
     @Test func buzzThatIsDueIsNotCancelled() {
         store.receive(snapshot(), now: t0)
-        store.tick(now: at(5))
+        store.tickCurrentSet(now: at(5))
         store.receive(snapshot(revision: 2), now: at(95))
         #expect(alerts.calls.count == 1)
     }
@@ -411,7 +517,7 @@ final class WatchStoreTests {
     @Test func offlineWhenThePhoneIsGoneOrSlowToConfirm() {
         store.receive(snapshot(), now: t0)
         #expect(store.isOffline(at: t0) == false)
-        store.tick(now: at(10))
+        store.tickCurrentSet(now: at(10))
         #expect(store.isOffline(at: at(15)) == false)
         #expect(store.isOffline(at: at(15.1)))
 
@@ -428,7 +534,7 @@ final class WatchStoreTests {
         store.receive(snapshot(), now: t0)
         sender.isPhoneReachable = false
         store.phoneReachabilityChanged(now: at(1))
-        store.tick(now: at(5))
+        store.tickCurrentSet(now: at(5))
         sender.isPhoneReachable = true
         store.phoneReachabilityChanged(now: at(10))
         #expect(sender.batches.count == 2)
@@ -441,7 +547,7 @@ final class WatchStoreTests {
 
     @Test func reopeningAfterRestShowsSet() throws {
         store.receive(snapshot(), now: t0)
-        store.tick(now: at(5))
+        store.tickCurrentSet(now: at(5))
         let reopened = reopenedStore()
         #expect(reopened.unsent == store.unsent)
         #expect(reopened.screen(at: at(50)) == store.screen(at: at(50)))
@@ -475,7 +581,7 @@ final class WatchStoreTests {
         // A plain file where the folder should be makes every save fail.
         try Data().write(to: folder)
         store.receive(snapshot(), now: t0)
-        store.tick(now: at(5))
+        store.tickCurrentSet(now: at(5))
         #expect(try shownRest(at: at(6)).setID == setIDs[1])
         #expect(store.unsent.count == 1)
         #expect(sender.batches.count == 1)

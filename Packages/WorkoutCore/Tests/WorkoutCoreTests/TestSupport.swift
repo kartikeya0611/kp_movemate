@@ -102,3 +102,13 @@ final class FakeAlerts: RestAlerting {
     func schedule(at date: Date, body: String) { calls.append(.schedule(date, body)) }
     func cancel() { calls.append(.cancel) }
 }
+
+extension WatchStore {
+    /// Ticks the set the user would tap: the one to do now, even if a rest screen covers it.
+    func tickCurrentSet(now: Date) {
+        switch screen(at: now) {
+        case let .set(current, _), let .rest(_, current?): tick(current.row.id, now: now)
+        case .rest, .allDone, .noWorkout: tick(UUID(), now: now)
+        }
+    }
+}

@@ -82,7 +82,7 @@ final class SyncScenarioTests {
     @Test func tenTicksOfflineThenReconnect() throws {
         setReachable(false, at: 1)
         for index in 0..<10 {
-            watch.tick(now: advance(to: Double(100 * (index + 1))))
+            watch.tickCurrentSet(now: advance(to: Double(100 * (index + 1))))
         }
         #expect(sets.allSatisfy { $0.completedAt == nil })
         #expect(watch.unsent.count == 10)
@@ -95,7 +95,7 @@ final class SyncScenarioTests {
 
     @Test func lostAnswersAreRetriedOnce() throws {
         link.toWatch.fault = .drop
-        watch.tick(now: advance(to: 10))
+        watch.tickCurrentSet(now: advance(to: 10))
         #expect(sets[0].completedAt == at(10))
         #expect(watch.unsent.count == 1)
 
@@ -111,7 +111,7 @@ final class SyncScenarioTests {
 
     @Test func lostCommandIsSentAgain() throws {
         link.toPhone.fault = .drop
-        watch.tick(now: advance(to: 10))
+        watch.tickCurrentSet(now: advance(to: 10))
         #expect(sets[0].completedAt == nil)
         link.toPhone.fault = nil
         _ = advance(to: 20)
@@ -122,7 +122,7 @@ final class SyncScenarioTests {
 
     @Test func bothDevicesTickDifferentSetsOffline() throws {
         setReachable(false, at: 1)
-        watch.tick(now: advance(to: 10))
+        watch.tickCurrentSet(now: advance(to: 10))
         try tickOnPhone(1, at: 20)
         #expect(sets[0].completedAt == nil)
         #expect(alerts.calls == [.schedule(at(100), "next: Set 2 · Lat Pulldown")])
@@ -141,11 +141,11 @@ final class SyncScenarioTests {
     func delayedMessagesArriveInAnyOrder(isReversed: Bool) throws {
         link.toPhone.fault = .delay
         link.toWatch.fault = .delay
-        watch.tick(now: advance(to: 10))
+        watch.tickCurrentSet(now: advance(to: 10))
         watch.changeRest(by: 15, now: advance(to: 20))
         watch.flushEdits(now: advance(to: 21))
         watch.skipRest(now: advance(to: 30))
-        watch.tick(now: advance(to: 40))
+        watch.tickCurrentSet(now: advance(to: 40))
 
         _ = advance(to: 50)
         link.toPhone.deliverDelayed(isReversed: isReversed)
@@ -155,11 +155,36 @@ final class SyncScenarioTests {
         try expectInStep()
     }
 
+    @Test func timeAddedJustBeforeTheEndSurvivesALostAnswer() throws {
+        watch.tickCurrentSet(now: advance(to: 5))
+        watch.changeRest(by: 15, now: advance(to: 94.5))
+
+        // The phone's own rest runs out, and an edit there sends a snapshot without one.
+        let now = advance(to: 95.2)
+        rest.timer = nil
+        sets[5].weightKg = 80
+        try ctx.save()
+        try link.phoneChanged()
+        #expect(watch.shown(at: now)?.rest?.endsAt == at(110))
+
+        link.toWatch.fault = .drop
+        watch.flushEdits(now: advance(to: 95.5))
+        #expect(watch.unsent.count == 1)
+        #expect(alerts.calls.last == .schedule(at(110), "next: Set 2 · Lat Pulldown"))
+
+        link.toWatch.fault = nil
+        _ = advance(to: 97)
+        watch.resend()
+        #expect(rest.timer?.endsAt == at(110))
+        #expect(alerts.calls.count == 2, "the buzz stays at the new end")
+        try expectInStep()
+    }
+
     @Test func duplicatedMessagesCountOnce() throws {
         link.toPhone.fault = .duplicate
         link.toWatch.fault = .duplicate
         watch.turn(.weight, steps: 1, now: advance(to: 5))
-        watch.tick(now: advance(to: 10))
+        watch.tickCurrentSet(now: advance(to: 10))
         #expect(sets.count { $0.completedAt != nil } == 1)
         #expect(sets[0].weightKg == 70.5)
         #expect(rest.replaceCount == 1)

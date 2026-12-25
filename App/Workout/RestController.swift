@@ -86,7 +86,6 @@ final class RestController {
     }
 
     private func scheduleNotification(for timer: RestTimer) {
-        let body = timer.nextLabel.isEmpty ? "Rest over" : "next: \(timer.nextLabel)"
-        notifications.schedule(after: timer.remaining(at: .now), body: body)
+        notifications.schedule(after: timer.remaining(at: .now), body: timer.alertBody)
     }
 }

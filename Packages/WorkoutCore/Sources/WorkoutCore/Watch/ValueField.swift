@@ -20,10 +20,10 @@ extension SetValues {
     private mutating func step(_ field: ValueField, by direction: Int, repRangeLow: Int?) {
         switch field {
         case .weight: weightKg = Self.steppedWeight(weightKg, by: direction)
-        case .reps: reps = reps.map { min(max($0 + direction, 0), 100) } ?? repRangeLow ?? 8
-        case .minutes: durationMinutes = Self.stepped(durationMinutes, by: direction, stepsPerUnit: 1)
-        case .speed: speedKmh = Self.stepped(speedKmh, by: direction, stepsPerUnit: 10)
-        case .incline: inclinePercent = Self.stepped(inclinePercent, by: direction, stepsPerUnit: 2)
+        case .reps: reps = reps.map { Self.stepped($0, by: direction, limit: 100) } ?? repRangeLow ?? 8
+        case .minutes: durationMinutes = Self.stepped(durationMinutes, by: Double(direction))
+        case .speed: speedKmh = Self.stepped(speedKmh, by: 0.1 * Double(direction))
+        case .incline: inclinePercent = Self.stepped(inclinePercent, by: 0.5 * Double(direction))
         }
     }
 
@@ -31,14 +31,23 @@ extension SetValues {
     private static func steppedWeight(_ weight: Double?, by direction: Int) -> Double? {
         guard let weight else { return direction > 0 ? 0 : nil }
         if weight <= 0, direction < 0 { return nil }
-        return min(max(weight + 0.5 * Double(direction), 0), 500)
+        return stepped(weight, by: 0.5 * Double(direction), limit: 500)
     }
 
     /// A cardio number after one step, never below 0. A blank one counts up from 0.
-    /// Counting in whole steps keeps 5.5 + 0.1 at exactly 5.6, where adding 0.1 again and again would drift.
-    private static func stepped(_ value: Double?, by direction: Int, stepsPerUnit: Double) -> Double? {
-        if value == nil, direction < 0 { return nil }
-        let steps = ((value ?? 0) * stepsPerUnit + Double(direction)).rounded()
-        return max(steps, 0) / stepsPerUnit
+    /// Rounded to hundredths, because adding 0.1 again and again would drift away from 5.6.
+    private static func stepped(_ value: Double?, by step: Double) -> Double? {
+        if value == nil, step < 0 { return nil }
+        let result = stepped(value ?? 0, by: step, limit: .infinity)
+        return (result * 100).rounded() / 100
+    }
+
+    /// `value` after one step, never below 0. The limit only stops it going up:
+    /// a number typed above it on the phone stays as it is, or turns down.
+    private static func stepped<Number: SignedNumeric & Comparable>(
+        _ value: Number, by step: Number, limit: Number
+    ) -> Number {
+        if step > 0 { return max(value, min(value + step, limit)) }
+        return max(value + step, 0)
     }
 }

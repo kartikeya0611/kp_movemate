@@ -86,13 +86,10 @@ public final class PhoneSync {
         return updated
     }
 
-    /// The phone's rest, or the last one seen if that has run out since. The app clears a rest once it is over,
-    /// but a "+15" made on the Watch in time may still arrive and extend it.
-    /// A rest that is gone before its end was skipped, so that one is not brought back.
+    /// The phone's rest, or the last one seen if that has run out since: a "+15" made on the Watch in time
+    /// may still arrive.
     func latestRest(now: Date) -> RestTimer? {
-        if let timer = rest.timer { return timer }
-        guard let last = record.rest, last.isFinished(at: now) else { return nil }
-        return last
+        ChangeRules.latestRest(current: rest.timer, lastKnown: record.rest, now: now)
     }
 
     /// Keeps `record` for the next call and, as `encoded`, for the next launch.

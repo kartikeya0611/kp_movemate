@@ -79,6 +79,15 @@ public enum ChangeRules {
         return madeAt > rest.changedAt
     }
 
+    /// The rest that later changes start from: the `current` one, or `lastKnown` if that has run out since.
+    /// A rest is cleared once it is over, but time added before its end may still arrive and extend it.
+    /// One that is gone before its end was skipped, so it is not brought back.
+    public static func latestRest(current: RestTimer?, lastKnown: RestTimer?, now: Date) -> RestTimer? {
+        if let current { return current }
+        guard let lastKnown, lastKnown.isFinished(at: now) else { return nil }
+        return lastKnown
+    }
+
     /// `rest` if it is still running at `now`, otherwise nil.
     public static func running(_ rest: RestTimer?, at now: Date) -> RestTimer? {
         guard let rest, !rest.isFinished(at: now) else { return nil }
