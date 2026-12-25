@@ -24,7 +24,7 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
   - whether the work Mac, which can't see the Watch, can install the Watch app through the iPhone (untested assumption);
   - phone → Watch updates, which the simulator couldn't test.
   - whether the rest buzz arrives while Apple's Workout app is running on the Watch. The user starts it at every session.
-- **Finish the slice 5 checks on the iPhone** (unticked in the README's slice 5 lists). Most important: memory over 20 demo opens, in Instruments. Also: music while a video plays; auto-lock after a pause and after closing the sheet; "Find on YouTube" for an exercise with no guide; Play with the video half off screen; a Muse file opened over the tips; editing a finished workout; VoiceOver.
+- **Finish the slice 5 checks on the iPhone** (unticked in the README's slice 5 lists). Memory passed on 2026-12-25 (17 videos). Still open: music while a video plays; auto-lock after a pause and after closing the sheet; "Find on YouTube" for an exercise with no guide; Play with the video half off screen; a Muse file opened over the tips; editing a finished workout; VoiceOver.
 - **Finish the slice 2b checks on the iPhone** (unticked in the README's slice 2b list): edit a day while its workout is open; import a Muse plan after hand edits; open a Muse file while the editor is open; VoiceOver and the largest text size.
 
 ## Standing decisions (the user's; don't re-open without asking)
