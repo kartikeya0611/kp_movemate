@@ -74,5 +74,30 @@ Do these on the iPhone 13 (tick each box):
 
 ## Apple Watch
 
-The Watch app (`WorkoutWatch` scheme) currently runs on its own in the Watch simulator. It is not yet embedded in the iPhone app,
-because free signing needs the Watch registered first. See the "WATCH EMBEDDING" comment in `project.yml`.
+The Watch app (`WorkoutWatch` scheme) shows the current set, the next set and the rest countdown. Start the workout on the iPhone,
+then open Workout on the Watch. Tick on either device; the one you tick on sounds the end of the rest (a locked iPhone passes its alert to the Watch).
+Out of the phone's reach the Watch keeps working and sends its ticks later.
+
+It is **not yet embedded** in the iPhone app, because free signing needs the Watch registered first. Until then it only runs in the
+Watch simulator. The steps to turn it on are in `docs/slices/slice-4-handoff.md`.
+
+To see the screens without a phone, run the `WorkoutWatch` scheme with one of these launch arguments:
+`-sampleWorkout`, `-sampleOneSided`, `-sampleBodyweight`, `-sampleCardio`, `-sampleLastSet`, `-sampleOffline`, `-sampleRest`, `-sampleRestEnding`,
+`-sampleRestNextExercise`, `-sampleRestNoNext` or `-sampleRestOffline`.
+
+### Manual test — slice 4, iPhone
+
+- [x] Installing over the existing app keeps the plan and history.
+- [x] Tick a set: the rest bar counts down, −15 / Skip / +15 work, and "Rest over" arrives with the phone locked.
+- [x] With a workout open and untouched, the phone locks by itself as usual.
+
+### Manual test — slice 4, Watch (needs the registered Watch)
+
+- [ ] Tick a set on the phone, lock it, lower your wrist: exactly one buzz when the rest ends. Try with the Watch app open and closed.
+- [ ] Tick a set on the Watch: one buzz on the wrist, with the phone locked and unlocked.
+- [ ] Tick, edit, change the rest and finish on the phone: each shows on the Watch straight away.
+- [ ] Tick on the Watch with the phone app in the background, then closed: the phone has the tick when you open it.
+- [ ] Leave the phone behind, tick several sets, come back: they all arrive, with the right times.
+- [ ] Pinch twice (Double Tap): it ticks the set, once.
+- [ ] Turn the Crown on weight, reps and rest: it feels right and doesn't stutter.
+- [ ] Do a full session: check the battery on both devices.
