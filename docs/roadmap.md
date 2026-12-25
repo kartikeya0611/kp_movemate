@@ -44,6 +44,9 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 
 ## Backlog (picked up only when the user says so)
 
+From slice 5 planning:
+- Separate exercises for each equipment variant (for example standing and seated lateral raise machine, cable curl with an EZ bar or a straight bar), each with its own tips and video. The user wants this later (2026-12-25).
+
 From slice 3:
 - Plan-file value checks (sets ≤ 0, negative rest, rep low > high, empty day name). These need the user's say on limits.
 - A UI test for Undo while History is open (that crash was found twice by hand).

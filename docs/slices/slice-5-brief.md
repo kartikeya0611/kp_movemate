@@ -43,9 +43,8 @@ The tips are stored in the app and work offline. Only the video needs internet.
 - **They were picked from their details and three still frames each, not watched in full.** Play each one once, and check that it shows the right exercise and agrees with our tips. Look hardest at:
   - Treadmill Incline Walk: one frame shows hands near the rails, and our tip says not to hold them.
   - Cable Lateral Raise: the video shows the leaning version.
-  - Machine Lateral Raise: a standing machine; the user's gym may have a seated one.
-  - Cable Biceps Curl: uses an EZ bar.
   - Hanging Leg Raises: the straight-leg version.
+- **Equipment variants are fine** (user, 2026-12-25): a standing machine for Machine Lateral Raise and an EZ bar for Cable Biceps Curl are accepted. What matters is correct form. Separate exercises per variant come later (roadmap backlog).
 - **Replacing one, or adding one for a new exercise:** same channels first; the exact exercise and equipment; embedding allowed; HD; short; healthy views. Update both `data/exercise-guides.json` and `DATA_SOURCES.md`.
 - The clips are short, so consider whether they should loop (a playback decision to brainstorm with the user).
 
