@@ -1,6 +1,7 @@
 import OSLog
 import SwiftData
 import SwiftUI
+import UIKit
 import UserNotifications
 import WatchConnectivity
 import WorkoutCore
@@ -14,6 +15,8 @@ struct WorkoutApp: App {
     private let appState = AppState()
     /// The connection to the Watch. Nil in UI tests, on a device that has none, or when the store couldn't open.
     private let watchLink: WatchLink?
+    /// Keeps the Lock Screen card up to date. Nil in UI tests or when the store couldn't open.
+    private let cardController: WorkoutCardController?
     /// Kept alive here: the notification center holds its delegate weakly.
     private let notificationPresenter = ForegroundNotificationPresenter()
 
@@ -26,6 +29,7 @@ struct WorkoutApp: App {
             let container = try WorkoutStore.makeContainer(inMemory: inMemory)
             store = .success(container)
             appState.rest.restore()
+            cardController = inMemory ? nil : Self.makeCardController(container: container, rest: appState.rest)
             if inMemory || !WCSession.isSupported() {
                 watchLink = nil
             } else {
@@ -38,7 +42,26 @@ struct WorkoutApp: App {
             Logger.seeding.error("Opening the store failed: \(String(describing: error))")
             store = .failure(error)
             watchLink = nil
+            cardController = nil
         }
+    }
+
+    /// Call after the rest has been restored.
+    private static func makeCardController(container: ModelContainer, rest: RestController) -> WorkoutCardController {
+        let presenter = ActivityCardPresenter()
+        let controller = WorkoutCardController(context: container.mainContext, rest: rest, presenter: presenter)
+        presenter.onDismissed = { [weak controller] in controller?.cardWasDismissed() }
+        SkipRestIntent.skip = { [weak controller] in await controller?.skipRest() }
+        // The observer is never removed: the controller lives as long as the app.
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil
+        ) { [weak controller] _ in
+            MainActor.assumeIsolated { controller?.appBecameActive() }
+        }
+        // In a task, so it runs once the app has launched: `UIApplication.shared`, which the presenter needs,
+        // doesn't exist yet in `init`.
+        Task { controller.start() }
+        return controller
     }
 
     var body: some Scene {

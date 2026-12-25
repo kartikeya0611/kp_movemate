@@ -82,6 +82,19 @@ final class AppState {
         selectedTab = .history
     }
 
+    /// Shows the unfinished workout after a tap on the Lock Screen card. If another screen is in use,
+    /// nothing is interrupted: the app just opens there.
+    func openActiveWorkout(in context: ModelContext) {
+        // `pendingEnd` is set while the workout screen is still sliding away after Finish or Discard.
+        guard presentedWorkout == nil, editingWorkout == nil, importRequest == nil,
+              planEditor == nil, demo == nil, pendingEnd == nil else { return }
+        do {
+            presentedWorkout = try WorkoutSession.unfinished(in: context)
+        } catch {
+            report(error, while: "open the workout")
+        }
+    }
+
     /// Shows the Import sheet for a file opened from outside the app. A live workout, a History edit
     /// or a plan edit is never interrupted: the file is held (a newer one replaces it) until that screen has closed.
     /// An exercise demo has nothing to lose, so it is closed for the user; the file is held only while it slides away.

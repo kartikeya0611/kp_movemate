@@ -49,8 +49,14 @@ struct RootView: View {
         .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil
             && appState.importRequest == nil && appState.planEditor == nil && appState.demo == nil)
         .environment(appState)
-        // A .json file sent to the app from Files or the share sheet.
-        .onOpenURL(perform: openFile)
+        // A tap on the Lock Screen card, or a .json file sent to the app from Files or the share sheet.
+        .onOpenURL { url in
+            if WorkoutCardLink.matches(url) {
+                appState.openActiveWorkout(in: modelContext)
+            } else {
+                openFile(at: url)
+            }
+        }
         .task { runLaunchSetup() }
     }
 
