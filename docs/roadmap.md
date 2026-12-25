@@ -10,10 +10,10 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 |---|-------|--------|---------------|-------|
 | 1 | Skeleton + seed data | Done, on iPhone | `docs/superpowers/specs/2026-12-22-slice-1-skeleton-design.md` | 2026-12-22 |
 | 2 | Logging (+ polish) | Done, on iPhone | `docs/superpowers/specs/2026-12-22-slice-2-logging-design.md` | `433308e` |
-| 2b | Plan editor (by hand) | **Next.** Brief: `docs/slices/slice-2b-brief.md` | n/a | n/a |
+| 2b | Plan editor (by hand) | Done, on iPhone (a few checks unticked, see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-2b-plan-editor-design.md` | `113000c` |
 | 3 | Muse import (paste, file, Open in) | Done, on iPhone | `docs/superpowers/specs/2026-12-23-slice-3-import-design.md` | `75a8e55` |
 | 4 | Rest timer + Watch | Merged. iPhone part on iPhone; Watch app run in simulators only. **Real-Watch check pending registration** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-4-rest-watch-design.md` | `597913f` |
-| 5 | Demos (HD loops, cues) | After 2b | n/a | n/a |
+| 5 | Demos (HD loops, cues) | **Next.** Brief: `docs/slices/slice-5-brief.md` | n/a | n/a |
 | 6 | HealthKit write | Waiting | n/a | n/a |
 | 7 | Progress screens, body metrics, Lock Screen rest timer (Live Activity) | Waiting | n/a | n/a |
 | 8 | Direct Muse connector (free-tier cloud inbox) | Waiting | n/a | n/a |
@@ -23,14 +23,14 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 - **Register the Watch on a borrowed Mac (once). Open; waiting for a Mac to borrow.** Until this is done, the Watch app can't go on the real Watch and spec §8's first check can't pass. Steps and the real-Watch checklist are in `docs/slices/slice-4-handoff.md`. Watch embedding stays off in `project.yml` until then. Two things to settle once it's registered:
   - whether the work Mac, which can't see the Watch, can install the Watch app through the iPhone (untested assumption);
   - phone → Watch updates, which the simulator couldn't test.
-- **Re-run the 3 UI tests.** They passed before slice 4's last change (bigger rest bar buttons) and haven't been run since. The next worker does this before changing anything, at a simulator time agreed with the user.
+- **Finish the slice 2b checks on the iPhone** (unticked in the README's slice 2b list): edit a day while its workout is open; import a Muse plan after hand edits; open a Muse file while the editor is open; VoiceOver and the largest text size.
 
 ## Standing decisions (the user's; don't re-open without asking)
 
 - $0, local-first, Apple frameworks only, public repo (never commit `data/seed/history.json`, `data/exercise-images/*.jpg`, `Local.xcconfig`, the Team ID).
 - The native Watch app is a must-have; Live Activity and notification mirroring are only stopgaps.
 - Free Apple account: weekly re-install accepted. Time-sensitive notifications are impossible; README has the Focus workaround.
-- Order: the plan editor (2b) comes first, then demos (5) (decided 2026-12-25).
+- Plan editor (2b): each change saves at once, with no Cancel or undo. Exercises can't be renamed or created in the app. The editor's limits don't apply to Muse files, and imports don't warn about hand edits (2026-12-25).
 - The Live Activity (live Lock Screen timer) stays in slice 7 (confirmed again 2026-12-25, after testing slice 4).
 - Plan imports: days missing from a file are kept unless "Also remove these days" is on (off by default). Undo exists only for the last history import; plan imports have no undo.
 - **No "Copy for Muse" export.** Muse reads progress only through the direct connection in slice 8 (decided 2026-12-24).
@@ -51,6 +51,14 @@ From slice 3:
 From slice 4 (rarer edge cases are under "Known limits" in its hand-off):
 - If the phone goes out of range while the Watch app is in the background, a rest started on the phone doesn't buzz the wrist.
 - On the 40 mm Watch, text larger than the default makes the rest screen scroll, so the Crown no longer changes the rest.
+
+From slice 2b:
+- Cardio rows don't show edited sets or rest.
+- VoiceOver isn't told when a day name is refused.
+- A Muse file opened while the Add Day box is up on the empty Plan screen isn't held back.
+- Missing unit tests: the rest rounding in `PlanExerciseEditorView`, and a Watch workout whose plan day was deleted.
+- After hand reordering, a Muse file can give two days the same number until the next hand edit to the list of days.
+- The import UI test failed once and then passed with no code change; the likely cause is the Mac's shared clipboard (not proven).
 
 ## How a slice runs
 
