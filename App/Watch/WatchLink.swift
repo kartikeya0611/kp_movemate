@@ -37,7 +37,7 @@ final class WatchLink: NSObject {
     /// Starts following the workout and connects to the Watch. Call once, after the rest has been restored.
     func start() {
         rest.isWatchReachable = { [weak self] in self?.isReachable ?? false }
-        rest.onChange = { [weak self] in self?.storeChanged() }
+        rest.addChangeListener { [weak self] in self?.storeChanged() }
         // No queue, so this runs inside `save`, before a later save can remove the rows it needs to see.
         // The main context saves on the main actor. The observer is never removed: the link lives as long as the app.
         NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: context, queue: nil) { [weak self] _ in

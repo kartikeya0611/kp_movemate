@@ -191,21 +191,57 @@ struct RestControllerTests {
         #expect(rest.timer?.changedAt == changedAt)
     }
 
-    @Test func onChangeRunsOncePerChange() {
-        var count = 0
-        rest.onChange = { count += 1 }
+    // MARK: - Telling others
+
+    @Test func everyListenerHearsAChange() {
+        var heard: [String] = []
+        rest.addChangeListener { heard.append("first") }
+        rest.addChangeListener { heard.append("second") }
+
+        /// Whether each listener ran once, in order, since the last check.
+        func eachHeardOne() -> Bool {
+            defer { heard = [] }
+            return heard == ["first", "second"]
+        }
+
         rest.start(seconds: 90, setID: UUID(), label: "")
-        #expect(count == 1)
+        #expect(eachHeardOne())
         rest.adjust(by: 15)
-        #expect(count == 2)
+        #expect(eachHeardOne())
         rest.skip()
-        #expect(count == 3)
+        #expect(eachHeardOne())
         rest.replace(with: timer(owner: .phone, age: 91))
-        #expect(count == 4)
+        #expect(eachHeardOne())
         rest.clearEnded()
-        #expect(count == 5)
+        #expect(eachHeardOne())
         // Nothing left to clear.
         rest.clearEnded()
-        #expect(count == 5)
+        #expect(heard.isEmpty)
+    }
+
+    // MARK: - Skip on the Lock Screen card
+
+    @Test func skipFromCardCancelsARunningRest() {
+        rest.start(seconds: 90, setID: UUID(), label: "")
+        rest.skipFromCard()
+        #expect(rest.timer == nil)
+        #expect(notifications.pendingAt == nil)
+        #expect(notifications.cancelCount == 1)
+    }
+
+    @Test func skipFromCardKeepsADueNotification() {
+        rest.replace(with: timer(owner: .phone, age: 91))
+        let cancelCount = notifications.cancelCount
+        rest.skipFromCard()
+        #expect(rest.timer == nil)
+        #expect(notifications.cancelCount == cancelCount)
+    }
+
+    @Test func skipFromCardWithNoRestDoesNothing() {
+        var changeCount = 0
+        rest.addChangeListener { changeCount += 1 }
+        rest.skipFromCard()
+        #expect(changeCount == 0)
+        #expect(notifications.cancelCount == 0)
     }
 }
