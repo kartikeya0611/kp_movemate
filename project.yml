@@ -45,6 +45,8 @@ targets:
       - path: App
       - path: data/seed/plan.json
         buildPhase: resources
+      - path: data/exercise-guides.json
+        buildPhase: resources
       # Personal and git-ignored: the build works without it, the app just starts with no history.
       # Listed by folder + includes (not as a file path) because xcodegen keeps a missing single file in the project.
       - path: data/seed

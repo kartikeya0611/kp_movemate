@@ -5,19 +5,33 @@ import WorkoutCore
 /// The exercise's bundled thumbnail, or an equipment icon when the picture isn't in the app.
 /// With no exercise (a row whose exercise was deleted) it shows a question-mark tile of the same size.
 struct ExerciseImage: View {
-    let exercise: Exercise?
-    var size: CGFloat = 52
+    /// Nil when there is no exercise.
+    private let name: String?
+    private let equipment: String
+    private let size: CGFloat
+
+    init(exercise: Exercise?, size: CGFloat = 52) {
+        name = exercise?.name
+        equipment = exercise?.equipment ?? ""
+        self.size = size
+    }
+
+    init(name: String, equipment: String, size: CGFloat) {
+        self.name = name
+        self.equipment = equipment
+        self.size = size
+    }
 
     var body: some View {
         ZStack {
             Color.white
-            if let exercise {
-                if let image = Self.thumbnail(slug: ExerciseSlug.slug(exercise.name)) {
+            if let name {
+                if let image = Self.thumbnail(slug: ExerciseSlug.slug(name)) {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFill()
                 } else {
-                    symbol(EquipmentSymbol.name(for: exercise.equipment))
+                    symbol(EquipmentSymbol.name(for: equipment))
                 }
             } else {
                 symbol("questionmark")

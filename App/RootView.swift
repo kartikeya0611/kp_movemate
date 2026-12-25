@@ -38,14 +38,16 @@ struct RootView: View {
             PlanEditorSheet(target: target)
                 .environment(appState)
         }
+        .exerciseDemoSheet($appState.demo, onDismiss: appState.openPendingImportIfAny)
         .alert("Import finished", isPresented: $showingImportMessage) {
             Button("OK", role: .cancel) { appState.importMessage = nil }
         } message: {
             Text(appState.importMessage ?? "")
         }
         // A covering screen (live workout, History edit, Import or the plan editor) shows the alert itself.
+        // An exercise demo doesn't: the alert waits until it closes.
         .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil
-            && appState.importRequest == nil && appState.planEditor == nil)
+            && appState.importRequest == nil && appState.planEditor == nil && appState.demo == nil)
         .environment(appState)
         // A .json file sent to the app from Files or the share sheet.
         .onOpenURL(perform: openFile)

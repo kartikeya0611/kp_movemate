@@ -11,6 +11,9 @@ struct DemoVideoView: View {
     @State private var attempt = 0
 
     let videoID: String
+    /// Called on "Play video" and "Try again", so the screen can scroll the whole video into view:
+    /// YouTube doesn't allow it to start off screen.
+    var onPlay: () -> Void = {}
 
     private enum Phase: Equatable {
         case idle, loading, ready
@@ -114,6 +117,7 @@ struct DemoVideoView: View {
     private func play() {
         attempt += 1
         phase = .loading
+        onPlay()
     }
 
     private func ready(attempt: Int) {
