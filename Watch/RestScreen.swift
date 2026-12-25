@@ -12,7 +12,7 @@ struct RestScreen: View {
     let next: QueuedSet?
 
     @Environment(\.scenePhase) private var scenePhase
-    @ScaledMetric(relativeTo: .largeTitle) private var digitSize = 46.0
+    @ScaledMetric(relativeTo: .largeTitle) private var digitSize = 43.0
     /// Whether the system sends the Crown's turns to this screen.
     @FocusState private var hasCrown: Bool
     /// False until the Crown has been still for a moment, so a turn begun on the set screen doesn't change the rest.
@@ -41,7 +41,8 @@ struct RestScreen: View {
 
     private func screen(at date: Date, showsSeconds: Bool) -> some View {
         let remaining = rest.remaining(at: date)
-        // Scrolls only when the text is too large for the screen.
+        // Scrolls only when the text is too large for the screen. At the default text sizes it must fit:
+        // a scroll view takes the Crown for itself, and the Crown then can't change the rest.
         return ViewThatFits(in: .vertical) {
             content(remaining: remaining, showsSeconds: showsSeconds)
             ScrollView { content(remaining: remaining, showsSeconds: showsSeconds) }
@@ -59,9 +60,9 @@ struct RestScreen: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             digits(remaining: remaining, showsSeconds: showsSeconds)
-            Spacer(minLength: 4)
+            Spacer(minLength: 3)
             buttons
-            Spacer(minLength: 6)
+            Spacer(minLength: 4)
             if let next {
                 NextSetCard(next: next, currentSlotID: next.slotID(ifContinuingFrom: rest.setID))
             }
@@ -103,7 +104,7 @@ struct RestScreen: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, 3)
-                .frame(maxWidth: .infinity, minHeight: 34)
+                .frame(maxWidth: .infinity, minHeight: 32)
                 .background(WatchTheme.button, in: .capsule)
         }
         .buttonStyle(.plain)

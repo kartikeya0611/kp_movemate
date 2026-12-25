@@ -21,6 +21,8 @@ struct SetScreen: View {
             content
             ScrollView { content }
         }
+        // The content keeps its own distance from the bottom edge, which is smaller than the system's.
+        .ignoresSafeArea(edges: .bottom)
         // The boxes can only take the Crown once one is selected, so ask for it after that change.
         .onChange(of: selectedField) {
             boxesHaveCrown = selectedField != nil
@@ -34,6 +36,8 @@ struct SetScreen: View {
                     .font(.headline)
                     .lineLimit(textSize.isAccessibilitySize ? nil : 1)
                     .minimumScaleFactor(0.8)
+                    // Shrinks for a long name only, not to leave more empty space below.
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 numbersAndTick
@@ -42,6 +46,7 @@ struct SetScreen: View {
             nextSet
         }
         .padding(.horizontal, 4)
+        .padding(.bottom, 8)
     }
 
     @ViewBuilder

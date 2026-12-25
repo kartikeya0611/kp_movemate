@@ -24,7 +24,7 @@ struct NextSetCard: View {
         .minimumScaleFactor(0.8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .padding(.vertical, 4)
         .background(WatchTheme.card, in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
