@@ -45,18 +45,24 @@ The Resume bar works here as on the other tabs.
 
 ## Counting rules (shown to the user with the mockups)
 
-- **Which sets:** ticked sets in finished workouts, without warm-ups. Drop sets count. Rows without reps don't.
+- **Which sets:** ticked sets in finished workouts, without warm-ups. Drop sets count. Rows with no reps, or 0 reps, don't:
+  a failed 100 kg × 0 must not become the record.
 - **Best set:** the heaviest; at the same weight, the most reps. This is the rule History uses, and both must share one piece of code.
+  History changes slightly to match: its best set also skips rows with no reps or 0 reps, and 0 kg reads "BW" there.
 - **No weight:** an empty weight or 0 kg is bodyweight, and the most reps wins. If an exercise has both kinds, any weight beats none, and the
   chart shows weight with bodyweight as 0.
 - **One-sided exercises:** left and right are separate rows; the better row is the best set.
-- **Once per workout:** an exercise that appears twice in one workout gives one best set.
+- **Once per workout:** an exercise that appears twice in one workout gives one best set here. History keeps one line for each time
+  it appears.
 - **Record:** strictly better than every earlier workout, by start time. The first time isn't a record. Equalling a record isn't one: the date
   stays that of the first time it was reached.
 - **Difference:** in kg if the weight changed ("+2.5 kg"), otherwise in reps ("+2 reps").
 - **Treadmill and other cardio:** counted in workouts per week, but not listed and without records.
 
 **Known limit, told to the user:** the chart shows weight only, so more reps at the same weight leaves the line flat. The list below it shows the change.
+
+**Open question for the user:** the plan's note for Pull-Up says to track total reps. As written above, exercises without weight are judged by
+the best single set. The alternative is the total over all sets of the workout, for the record, the difference and the chart.
 
 ## Approaches
 
