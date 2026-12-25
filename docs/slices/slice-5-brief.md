@@ -23,29 +23,31 @@ The tips are stored in the app and work offline. Only the video needs internet.
 
 ## Blockers
 
-- **YouTube is blocked on this Mac.** Checked twice on 2026-12-25, the second time with the user's VPN off: every page returns "Web Page Blocked… in accordance with company policy". Don't try to get round it. Check once at the start. If it's still blocked:
-  - build everything with `youtubeVideoID` empty, which shows the tips and the "Find on YouTube" button;
-  - ask the user how they want the videos chosen (for example from a network and computer where YouTube is allowed);
-  - test playback on the iPhone, on mobile data or home Wi-Fi. The simulator uses this Mac's network, so it can't play YouTube either.
-- Nothing else blocks the slice.
+- **None right now, but YouTube access on this Mac comes and goes.** On 2026-12-25 it was blocked by company policy, then became reachable the same day. Check once at the start. If it's blocked again, don't try to get round it: carry on building, and test playback on the iPhone, on mobile data or home Wi-Fi. The simulator uses this Mac's network.
+- **Playback inside an app is untested.** Every video reports that embedding is allowed, but only the real player on the iPhone proves it. Try one video early, before building the rest of the sheet.
 
 ## What exists
 
 - **Baseline (on `19a0220`):** `swift test` in `Packages/WorkoutCore` passes, 501 tests. The 2b hand-off reports 10 of 10 UI tests passing.
 - **Tips: done.** `data/exercise-guides.json` has 2 "do" and 2 "avoid" tips for all 36 plan exercises. They were written from web research on 2026-12-25, mostly fitness sites, with general coaching knowledge filling gaps (for example, no source covered twisting in the single-arm pulldown). The file isn't bundled or read by the app yet.
-- **Videos: none chosen.** `youtubeVideoID` is `null` for every exercise.
+- **Videos: chosen for all 36** (`youtubeVideoID` in the same file). See "The chosen videos" below.
 - **Existing form cues:** `Exercise.formCues` holds 2 cues per plan exercise, from Muse, and plan imports can change them. Suggested rule: show the guide file's tips when the exercise is in it; otherwise show `formCues` under "Do this" and leave out "Avoid this". Two of Muse's cues were replaced in the guide because the research disagreed: "Squeeze shoulder blades" (Machine Reverse Fly) and "Hips mostly still" (Cable Wood Chop).
 - **`Exercise.demoVideoName`** exists but nothing uses it. Leave it alone; removing it would need a data migration.
 - **Thumbnails:** `ExerciseImage` finds a bundled file from the exercise's name through `ExerciseSlug`. Exercise names can't be edited in the app, and imports match them ignoring case and outer spaces (`NameKey`), so look guides up the same way.
 - **Where an exercise appears:** `ExerciseRow` (day screen), `ExerciseBlockView` and `FoldedExerciseRow` (active workout), `ExercisePickerSheet`, the plan editor (`App/Plan/Editor/`), and History (`App/History/`).
 - **No web view, video or network code exists yet.** This is the first feature that uses the internet.
 
-## Choosing the videos (once YouTube is reachable)
+## The chosen videos
 
-- **One channel first.** Find the channel that covers the most of the 36 exercises, then fill gaps from as few others as possible. A place to start, found by search and not checked: the playlist "HOW TO: Machine & Cable Exercise Demonstrations" (`PLacPhVACI3MPUu-vCblBkHiGwYYYEQZnI`).
-- **Each video must:** show the exact exercise and equipment; allow embedding; be available in HD (the user has turned down low-resolution demos before); be short (aim for under 3 minutes); have a healthy view count compared with the alternatives; come from an established fitness channel.
-- **Check that the video agrees with our tips.** If it doesn't, look into which is right.
-- Record the video ID in `data/exercise-guides.json`, and the title, channel, length, views and date checked in `DATA_SOURCES.md`. Say plainly if a video was chosen from its title and numbers without being watched.
+- 25 of 36 come from one channel, Renaissance Periodization. The rest: OPEX Fitness (5), PureGym (4), Rob Morgan (1), VIVEHealthandFitness (1). Most are 9 to 17 seconds long; the longest is 44. Titles, links, lengths and views are in `DATA_SOURCES.md`.
+- **They were picked from their details and three still frames each, not watched in full.** Play each one once, and check that it shows the right exercise and agrees with our tips. Look hardest at:
+  - Treadmill Incline Walk: one frame shows hands near the rails, and our tip says not to hold them.
+  - Cable Lateral Raise: the video shows the leaning version.
+  - Machine Lateral Raise: a standing machine; the user's gym may have a seated one.
+  - Cable Biceps Curl: uses an EZ bar.
+  - Hanging Leg Raises: the straight-leg version.
+- **Replacing one, or adding one for a new exercise:** same channels first; the exact exercise and equipment; embedding allowed; HD; short; healthy views. Update both `data/exercise-guides.json` and `DATA_SOURCES.md`.
+- The clips are short, so consider whether they should loop (a playback decision to brainstorm with the user).
 
 ## YouTube's rules (from its developer docs, read 2026-12-25)
 
@@ -98,13 +100,13 @@ The tips are stored in the app and work offline. Only the video needs internet.
 ## Done means
 
 - Every exercise opens its sheet in one tap. All 36 plan exercises show 2 "do" and 2 "avoid" tips, in airplane mode too.
-- With internet, the chosen video plays inside the app on the iPhone 13. Without it, the sheet says so plainly.
+- With internet, all 36 chosen videos play inside the app on the iPhone 13, and each has been checked against its tips. Without it, the sheet says so plainly.
 - "Find on YouTube" works for every exercise, including one that isn't in the guide file.
 - On the iPhone: music keeps playing when the sheet opens, auto-lock works again after the video, a running rest is unaffected, and memory doesn't keep growing after 20 opens and closes.
 - Unit tests cover the guide lookup, the fallback to form cues, the search link, and that every exercise in `plan.json` has a guide with exactly 2 + 2 tips. Unit and UI tests pass.
 - The README explains how to add an exercise's tips and video, and has a manual test note.
 - `docs/spec.md` §7 notes slice 5 as built.
-- Merged to `main`, with `docs/slices/slice-5-handoff.md` written (see `docs/roadmap.md`). It lists which exercises have no video yet. If none do, it says so at the top.
+- Merged to `main`, with `docs/slices/slice-5-handoff.md` written (see `docs/roadmap.md`). It lists any video that was replaced, and why.
 
 ## Out of scope (don't pull in)
 

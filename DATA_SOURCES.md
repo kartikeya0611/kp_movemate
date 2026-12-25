@@ -54,3 +54,48 @@ Regenerate the images and this table with `scripts/fetch-exercise-images.sh`.
 | Cable Wood Chop | fedb | https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Cable_Wood_Chop/0.jpg | Unconfirmed (see free-exercise-db README) | free-exercise-db |
 | Treadmill Incline Walk | wger | https://wger.de/media/exercise-images/1615/7792295c-83b6-4ea8-9353-ce02f0ad2559.jpg.400x400_q85.jpg | CC BY-SA 4.0 | unknown |
 <!-- images:end -->
+
+## Exercise videos
+
+Streamed from YouTube in its embedded player; never downloaded or stored. The IDs live in `data/exercise-guides.json`. Main channel: Renaissance Periodization (25 of 36), with gaps filled from OPEX Fitness (5), PureGym (4), Rob Morgan (1) and VIVEHealthandFitness (1).
+
+**How they were chosen (25 Dec 2026):** by title, channel, length, view count, HD and whether embedding is allowed, plus three still frames from each. **None was watched in full.** Views are as of that date.
+
+| Exercise | Video | Channel | Length | Views |
+|---|---|---|---|---|
+| Lat Pulldown | [Normal Grip Pulldown](https://www.youtube.com/watch?v=EUIri47Epcg) | Renaissance Periodization | 14 s | 427,239 |
+| Single-Arm Cable Lat Pulldown | [Single Arm Cable Lat Pulldown Machine](https://www.youtube.com/watch?v=HBC5s98wXko) | OPEX Fitness | 13 s | 343,287 |
+| Chest-Supported Dumbbell Row | [How To Do An Incline Dumbbell Row](https://www.youtube.com/watch?v=Nx0TzjgsI-0) | PureGym | 15 s | 85,190 |
+| Straight-Arm Pulldown | [Straight Arm Pulldown](https://www.youtube.com/watch?v=G9uNaXGTJ4w) | Renaissance Periodization | 12 s | 977,954 |
+| Machine Reverse Fly | [Machine Reverse Flye](https://www.youtube.com/watch?v=5YK4bgzXDp0) | Renaissance Periodization | 13 s | 447,743 |
+| Incline Dumbbell Curl | [Incline Dumbbell Curl](https://www.youtube.com/watch?v=aTYlqC_JacQ) | Renaissance Periodization | 16 s | 727,236 |
+| Dumbbell Hammer Curl | [Hammer Curl](https://www.youtube.com/watch?v=XOEL4MgekYE) | Renaissance Periodization | 13 s | 229,848 |
+| Cable Rope Face Pull | [Cable Rope Facepull](https://www.youtube.com/watch?v=-MODnZdnmAQ) | Renaissance Periodization | 11 s | 498,750 |
+| High Cable Kneeling Crunch | [Rope Crunch](https://www.youtube.com/watch?v=6GMKPQVERzw) | Renaissance Periodization | 10 s | 536,378 |
+| Dumbbell Incline Bench Press | [Incline Dumbbell Press](https://www.youtube.com/watch?v=5CECBjd7HLQ) | Renaissance Periodization | 12 s | 788,175 |
+| Machine Chest Press | [Machine Chest Press](https://www.youtube.com/watch?v=NwzUje3z0qY) | Renaissance Periodization | 11 s | 432,478 |
+| Pec Deck Fly | [Pec Deck Flye](https://www.youtube.com/watch?v=O-OBCfyh9Fw) | Renaissance Periodization | 12 s | 163,540 |
+| Cable Lateral Raise | [Leaning Cable Lateral Raise](https://www.youtube.com/watch?v=lq7eLC30b9w) | Renaissance Periodization | 10 s | 823,641 |
+| Cable Rope Triceps Pushdown | [Rope Pushdown](https://www.youtube.com/watch?v=-xa-6cQaZKY) | Renaissance Periodization | 12 s | 956,376 |
+| Cable Overhead Triceps Extension | [Cable Overhead Triceps Extension](https://www.youtube.com/watch?v=1u18yJELsh0) | Renaissance Periodization | 12 s | 1,067,372 |
+| Low-to-High Cable Fly | [Cable Underhand Flye](https://www.youtube.com/watch?v=e_8HLu59-to) | Renaissance Periodization | 13 s | 173,515 |
+| Hanging Leg Raises | [Hanging Straight Leg Raise](https://www.youtube.com/watch?v=7FwGZ8qY5OU) | Renaissance Periodization | 9 s | 194,789 |
+| Machine Hack Squat | [Hack Squat](https://www.youtube.com/watch?v=rYgNArpwE7E) | Renaissance Periodization | 14 s | 807,001 |
+| Leg Press | [Leg Press](https://www.youtube.com/watch?v=yZmx_Ac3880) | Renaissance Periodization | 11 s | 469,410 |
+| Smith Machine Hip Thrust | [Smith Machine Hip Thrust](https://www.youtube.com/watch?v=BakGsAociA4) | OPEX Fitness | 10 s | 26,682 |
+| Seated Leg Extension | [Leg Extension](https://www.youtube.com/watch?v=m0FOpMEgero) | Renaissance Periodization | 11 s | 558,897 |
+| Lying Leg Curl | [Lying Leg Curl](https://www.youtube.com/watch?v=n5WDXD_mpVY) | Renaissance Periodization | 13 s | 275,405 |
+| Machine Seated Calf Raise | [Seated Calf Raise Machine](https://www.youtube.com/watch?v=2Q-HQ3mnePg) | OPEX Fitness | 12 s | 228,435 |
+| Machine Hip Abduction (Seated) | [How To Use The Seated Hip Abductor (Outer Thigh)](https://www.youtube.com/watch?v=G_8LItOiZ0Q) | PureGym | 15 s | 518,216 |
+| Machine Hip Adduction (Seated) | [How To Use The Seated Thigh Adduction (Hip Adduction) Machine](https://www.youtube.com/watch?v=CjAVezAggkI) | PureGym | 15 s | 502,152 |
+| Dumbbell Standing Calf Raise | [Dumbbell Standing Calf Raise](https://www.youtube.com/watch?v=ADIDoYt_ko4) | OPEX Fitness | 13 s | 173,094 |
+| Pull-Up | [Strict Pull Up - OPEX Exercise Library](https://www.youtube.com/watch?v=jgFel4wZl3I) | OPEX Fitness | 12 s | 91,216 |
+| Cable Seated Row | [Seated Cable Row](https://www.youtube.com/watch?v=UCXxvVItLoM) | Renaissance Periodization | 17 s | 1,688,814 |
+| Cable Biceps Curl | [Cable EZ Bar Curl](https://www.youtube.com/watch?v=opFVuRi_3b8) | Renaissance Periodization | 14 s | 376,010 |
+| Machine Shoulder Press | [Machine Shoulder Press](https://www.youtube.com/watch?v=WvLMauqrnK8) | Renaissance Periodization | 13 s | 1,420,769 |
+| Machine Lateral Raise | [Machine Lateral Raise](https://www.youtube.com/watch?v=0o07iGKUarI) | Renaissance Periodization | 12 s | 343,837 |
+| Dumbbell Shrugs | [Dumbbell Shrug](https://www.youtube.com/watch?v=_t3lrPI6Ns4) | Renaissance Periodization | 10 s | 466,190 |
+| Preacher Curl (EZ Bar) | [EZ Bar Preacher Curl](https://www.youtube.com/watch?v=sxA__DoLsgo) | Renaissance Periodization | 14 s | 250,377 |
+| Dumbbell Concentration Curls | [How To Do Concentration Curls](https://www.youtube.com/watch?v=llD6MImgqe8) | PureGym | 22 s | 23,078 |
+| Cable Wood Chop | [Cable Woodchop (High to Low) / Best Exercise for Core / Rotational Movement Patterns](https://www.youtube.com/watch?v=gcGNypjIQDo) | Rob Morgan | 35 s | 285,032 |
+| Treadmill Incline Walk | [How to properly walk on incline on a treadmill](https://www.youtube.com/watch?v=9ccVxEvWtpA) | VIVEHealthandFitness | 44 s | 98,298 |

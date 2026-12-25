@@ -23,7 +23,7 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 - **Register the Watch on a borrowed Mac (once). Open; waiting for a Mac to borrow.** Until this is done, the Watch app can't go on the real Watch and spec §8's first check can't pass. Steps and the real-Watch checklist are in `docs/slices/slice-4-handoff.md`. Watch embedding stays off in `project.yml` until then. Two things to settle once it's registered:
   - whether the work Mac, which can't see the Watch, can install the Watch app through the iPhone (untested assumption);
   - phone → Watch updates, which the simulator couldn't test.
-- **Choose the 36 YouTube videos.** YouTube is blocked on this Mac by company policy (still blocked with the VPN off, 2026-12-25), so none are chosen yet. The slice 5 brief has the rules for choosing. The tips are done.
+- **Check the 36 YouTube videos** (part of slice 5). All are chosen and listed in `DATA_SOURCES.md`, but from their details and still frames, not watched in full. Each needs one play-through on the iPhone. YouTube access on this Mac comes and goes (company policy).
 - **Finish the slice 2b checks on the iPhone** (unticked in the README's slice 2b list): edit a day while its workout is open; import a Muse plan after hand edits; open a Muse file while the editor is open; VoiceOver and the largest text size.
 
 ## Standing decisions (the user's; don't re-open without asking)
