@@ -30,7 +30,7 @@ A comes first: it is smaller, and the user has asked for it twice. Part A must r
 
 ## What exists
 
-- **Baseline (on `cfbe475`):** `swift test` in `Packages/WorkoutCore` passes, 528 tests. The slice 5 hand-off lists the UI test runs.
+- **Baseline (on `7bad733`):** `swift test` in `Packages/WorkoutCore` passes, 528 tests. The slice 5 hand-off lists the UI test runs.
 - **Rest:** `RestController` (WorkoutCore) holds the one running `RestTimer`: start, ±15, skip, clear, and restore after a relaunch. `onChange` runs after every change except `restore()`, but it is a single closure already used by `WatchLink`. `App/Workout/RestNotifications.swift` sends "Rest over"; `App/Workout/RestBar.swift` draws the bar.
 - **Watch ticks** can wake the phone app in the background and start a rest there (`App/Watch/WatchLink.swift`).
 - **Progress tab:** `PlaceholderTab` in `App/RootView.swift`.

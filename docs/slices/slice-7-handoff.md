@@ -5,7 +5,7 @@ Written 2026-12-25 for the coordinator session. **Part A (Lock Screen rest timer
 ## Part A: Lock Screen rest timer
 
 Design: `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`. Plan: `docs/superpowers/plans/2026-12-25-slice-7a-lock-screen-timer.md`.
-Merged to `main`: `19f0bad`.
+Merged to `main`: `a2fb213`.
 
 ### What shipped
 
@@ -25,7 +25,7 @@ Merged to `main`: `19f0bad`.
 
 ### Checked
 
-- 567 unit tests pass (565 at the merge, 2 more with the rest-end fix below). All 16 UI tests passed on the iPhone 17e simulator at `5d0d746`.
+- 567 unit tests pass (565 at the merge, 2 more with the rest-end fix below). All 16 UI tests passed on the iPhone 17e simulator at `12e0ff1`.
 - **iPhone 13 (by the user):** installed over the existing app, and the user reports it works. Skip works on the locked phone and on the
   Watch, and "Rest over" arrives. Not tried with Apple's Workout app running.
 - **Before the build,** with a throwaway version: the countdown ran on the locked iPhone and on the Watch. At zero both stayed on 0:00.

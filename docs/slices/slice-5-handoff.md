@@ -1,6 +1,6 @@
 # Slice 5 hand-off: Exercise demos
 
-Written 2026-12-25 for the coordinator session. Merged to `main`: `5690cd8` (demos) and `46f07d3` (one exercise open at a time).
+Written 2026-12-25 for the coordinator session. Merged to `main`: `d7d489d` (demos) and `8d7253b` (one exercise open at a time).
 Designs: `docs/superpowers/specs/2026-12-25-slice-5-demos-design.md`, `docs/superpowers/specs/2026-12-25-one-open-exercise-design.md`.
 Plan: `docs/superpowers/plans/2026-12-25-slice-5-demos.md`.
 
@@ -23,7 +23,7 @@ Plan: `docs/superpowers/plans/2026-12-25-slice-5-demos.md`.
 ## Checked
 
 - 528 unit tests pass on the merged code, and it compiles.
-- **iPhone 17e simulator:** all 16 UI tests passed at `65192c2`. Two small fixes followed (`5099c22`: the list could shift sideways at large
+- **iPhone 17e simulator:** all 16 UI tests passed at `e295507`. Two small fixes followed (`7c47233`: the list could shift sideways at large
   text; deleted sets could be counted in set numbers). After them only the two one-open-exercise UI tests were rerun, and passed.
 - **iPhone 13 (by the user):** the ticked items in README, "Manual test — slice 5" and "Manual test — one open exercise".
 - **Memory on the iPhone 13** (spec §8), Instruments' Activity Monitor during an active workout, 17 videos rather than 20:
@@ -52,4 +52,4 @@ Plan: `docs/superpowers/plans/2026-12-25-slice-5-demos.md`.
 - The video area scrolls fully into view when Play is tapped, because YouTube requires a visible player of at least 200 × 200 points.
 - The demo sheet shows error alerts itself, instead of a new app-wide alert system.
 - Play mark and one-open-exercise were built directly rather than by subagents, then reviewed independently together. The final fixes in
-  `5099c22` had tests but no separate review.
+  `7c47233` had tests but no separate review.

@@ -28,7 +28,7 @@ The tips are stored in the app and work offline. Only the video needs internet.
 
 ## What exists
 
-- **Baseline (on `19a0220`):** `swift test` in `Packages/WorkoutCore` passes, 501 tests. The 2b hand-off reports 10 of 10 UI tests passing.
+- **Baseline (on `128aa9c`):** `swift test` in `Packages/WorkoutCore` passes, 501 tests. The 2b hand-off reports 10 of 10 UI tests passing.
 - **Tips: done.** `data/exercise-guides.json` has 2 "do" and 2 "avoid" tips for all 36 plan exercises. They were written from web research on 2026-12-25, mostly fitness sites, with general coaching knowledge filling gaps (for example, no source covered twisting in the single-arm pulldown). The file isn't bundled or read by the app yet.
 - **Videos: chosen for all 36** (`youtubeVideoID` in the same file). See "The chosen videos" below.
 - **Existing form cues:** `Exercise.formCues` holds 2 cues per plan exercise, from Muse, and plan imports can change them. Suggested rule: show the guide file's tips when the exercise is in it; otherwise show `formCues` under "Do this" and leave out "Avoid this". Two of Muse's cues were replaced in the guide because the research disagreed: "Squeeze shoulder blades" (Machine Reverse Fly) and "Hips mostly still" (Cable Wood Chop).

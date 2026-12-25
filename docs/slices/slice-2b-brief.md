@@ -14,7 +14,7 @@ None. It doesn't need the Watch registration, which stays an open follow-up in t
 
 **Do this first:** re-run the 3 UI tests on `main` before changing anything. They haven't been run since slice 4's last change (bigger rest bar buttons). Agree a simulator time with the user first (see Constraints).
 
-## What exists (checked against the code on `f2067eb`)
+## What exists (checked against the code on `191f4e0`)
 
 - **Baseline:** `swift test` in `Packages/WorkoutCore` passes, 469 tests.
 - **Models** (`Packages/WorkoutCore/Sources/WorkoutCore/Models/`):

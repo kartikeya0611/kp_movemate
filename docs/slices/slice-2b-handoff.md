@@ -1,6 +1,6 @@
 # Slice 2b hand-off: Plan editor
 
-Written 2026-12-25 for the coordinator session. Merged to `main` as `113000c` (branch `slice-2b-plan-editor`).
+Written 2026-12-25 for the coordinator session. Merged to `main` as `6380875` (branch `slice-2b-plan-editor`).
 Design: `docs/superpowers/specs/2026-12-25-slice-2b-plan-editor-design.md`. Plan: `docs/superpowers/plans/2026-12-25-slice-2b-plan-editor.md`.
 
 ## What shipped
@@ -15,7 +15,7 @@ Design: `docs/superpowers/specs/2026-12-25-slice-2b-plan-editor-design.md`. Plan
 ## Checked
 
 - **Unit tests:** 501 pass on the merged `main` (469 before).
-- **UI tests:** 10 of 10 passed on `feaaaf4`, the last code change, on an iPhone 17 simulator. Seven are new, in `UITests/PlanEditorUITests.swift`.
+- **UI tests:** 10 of 10 passed on `3a12163`, the last code change, on an iPhone 17 simulator. Seven are new, in `UITests/PlanEditorUITests.swift`.
 - **The re-run asked for before starting:** on `main`, 2 of the 3 old UI tests passed and the import test failed once, then passed 3 times in a row with no code change. The app had been given text that wasn't the plan. The likely cause is the Mac's clipboard being shared with the simulator; this isn't proven. It has passed in both runs since. Don't copy anything on the Mac while it runs.
 - **iPhone 13 (by the user):** plan and history kept; add, rename, reorder and delete a day; edit numbers in airplane mode and reopen; train from a new day; remove every exercise. Ticked in the README.
 

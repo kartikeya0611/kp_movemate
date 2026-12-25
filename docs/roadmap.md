@@ -9,11 +9,11 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | # | Slice | Status | Design / plan | Merge |
 |---|-------|--------|---------------|-------|
 | 1 | Skeleton + seed data | Done, on iPhone | `docs/superpowers/specs/2026-12-22-slice-1-skeleton-design.md` | 2026-12-22 |
-| 2 | Logging (+ polish) | Done, on iPhone | `docs/superpowers/specs/2026-12-22-slice-2-logging-design.md` | `433308e` |
-| 2b | Plan editor (by hand) | Done, on iPhone (a few checks unticked, see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-2b-plan-editor-design.md` | `113000c` |
-| 3 | Muse import (paste, file, Open in) | Done, on iPhone | `docs/superpowers/specs/2026-12-23-slice-3-import-design.md` | `75a8e55` |
-| 4 | Rest timer + Watch | Merged. iPhone part on iPhone; Watch app run in simulators only. **Real-Watch check pending registration** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-4-rest-watch-design.md` | `597913f` |
-| 5 | Demos (YouTube video, tips) + one exercise open at a time | Done, on iPhone (a few checks open, see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-5-demos-design.md` | `5690cd8`, `46f07d3` |
+| 2 | Logging (+ polish) | Done, on iPhone | `docs/superpowers/specs/2026-12-22-slice-2-logging-design.md` | `525f9fc` |
+| 2b | Plan editor (by hand) | Done, on iPhone (a few checks unticked, see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-2b-plan-editor-design.md` | `6380875` |
+| 3 | Muse import (paste, file, Open in) | Done, on iPhone | `docs/superpowers/specs/2026-12-23-slice-3-import-design.md` | `647fb76` |
+| 4 | Rest timer + Watch | Merged. iPhone part on iPhone; Watch app run in simulators only. **Real-Watch check pending registration** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-4-rest-watch-design.md` | `118ab3c` |
+| 5 | Demos (YouTube video, tips) + one exercise open at a time | Done, on iPhone (a few checks open, see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-5-demos-design.md` | `d7d489d`, `8d7253b` |
 | 6 | HealthKit write | **Parked** by the user (2026-12-25, see Standing decisions) | n/a | n/a |
 | 7 | Lock Screen rest timer (Live Activity), then progress screens and body metrics | **Next.** Brief: `docs/slices/slice-7-brief.md` | n/a | n/a |
 | 8 | Direct Muse connector (free-tier cloud inbox) | Waiting | n/a | n/a |

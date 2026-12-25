@@ -30,7 +30,7 @@ Don't suggest getting around Kaspersky or the MDM, third-party sideloaders, or a
 - **Watch target:** `Watch/WorkoutWatchApp.swift` is a placeholder screen. The `WorkoutWatch` scheme runs on its own in the Watch simulator (`WKRunsIndependentlyOfCompanionApp: YES`). It isn't embedded in the iPhone app yet.
 - **The Watch target doesn't link WorkoutCore yet.** Add the package dependency to `WorkoutWatch` in `project.yml`. The package already lists watchOS as a platform.
 - **No WatchConnectivity code exists yet.**
-- **Baseline (checked 2026-12-25 on `ed1fc40`):** `swift test` in `Packages/WorkoutCore` passes, 242 tests. The UI tests and app builds were not re-run.
+- **Baseline (checked 2026-12-25 on `3f84006`):** `swift test` in `Packages/WorkoutCore` passes, 242 tests. The UI tests and app builds were not re-run.
 - **Simulators:** Apple Watch SE 3 (40 mm and 44 mm) simulators exist but aren't paired with a phone. The existing pairs use Series 12 and Ultra 4. iPhone 17e isn't in any pair, so `xcrun simctl pair <SE 3 id> <iPhone 17e id>` is the natural choice. There is no iPhone 13 simulator.
 - All workout data lives in SwiftData on the phone. The Watch has no store.
 
