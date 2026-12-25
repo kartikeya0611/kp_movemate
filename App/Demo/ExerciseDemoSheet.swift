@@ -47,6 +47,8 @@ struct ExerciseDemoSheet: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+        // The screens below can't show an alert over a sheet, so the sheet shows its own.
+        .workoutErrorAlert()
     }
 
     private var header: some View {
@@ -97,6 +99,7 @@ extension View {
 
 #Preview("With a guide") {
     ExerciseDemoSheet(demo: ExerciseGuides.demo(for: PreviewPlan.day(named: "Pull").sortedExercises[1].exercise!))
+        .environment(AppState())
 }
 
 #Preview("Without a guide") {
@@ -104,9 +107,11 @@ extension View {
         exercise: PreviewPlan.day(named: "Pull").sortedExercises[0].exercise!,
         library: .empty
     ))
+    .environment(AppState())
 }
 
 #Preview("Largest text") {
     ExerciseDemoSheet(demo: ExerciseGuides.demo(for: PreviewPlan.day(named: "Pull").sortedExercises[1].exercise!))
         .dynamicTypeSize(.accessibility5)
+        .environment(AppState())
 }

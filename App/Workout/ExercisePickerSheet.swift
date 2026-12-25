@@ -61,4 +61,5 @@ struct ExercisePickerSheet: View {
 #Preview {
     ExercisePickerSheet(title: "Add Exercise") { _ in }
         .modelContainer(PreviewPlan.container)
+        .environment(AppState())
 }

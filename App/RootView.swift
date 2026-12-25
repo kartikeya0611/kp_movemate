@@ -44,8 +44,8 @@ struct RootView: View {
         } message: {
             Text(appState.importMessage ?? "")
         }
-        // A covering screen (live workout, History edit, Import or the plan editor) shows the alert itself.
-        // An exercise demo doesn't: the alert waits until it closes.
+        // A covering screen (live workout, History edit, Import, the plan editor or an exercise demo) shows the
+        // alert itself.
         .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil
             && appState.importRequest == nil && appState.planEditor == nil && appState.demo == nil)
         .environment(appState)

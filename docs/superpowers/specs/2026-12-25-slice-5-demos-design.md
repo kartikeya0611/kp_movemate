@@ -78,7 +78,7 @@ An exercise that was deleted from the library has no sheet. Each ⓘ has a Voice
 
 ## Privacy
 
-YouTube receives the video ID and what any web page sees, such as the IP address. No workout data is sent.
+YouTube receives the video ID and what any web page sees, such as the IP address. "Find on YouTube" sends the exercise's name, as a YouTube search. No workout data is sent.
 
 YouTube also requires the app to identify itself, and its documented format is the app's bundle ID. Ours is `io.github.kartikeya0611.workout`, which contains the user's GitHub username. The user approved sending it (2026-12-25).
 

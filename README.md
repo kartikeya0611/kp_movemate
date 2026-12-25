@@ -91,7 +91,7 @@ Do these on the iPhone 13 (tick each box). Edit Plan is the pencil button on the
 ## Exercise demos
 
 Tap an exercise (or its ⓘ) to see how to do it: 2 "Do this" tips, 2 "Avoid this" tips, a YouTube video and "Find on YouTube".
-The tips are in the app and work offline. The video needs internet, and nothing is downloaded or kept.
+The tips are in the app and work offline. The video needs internet, and is streamed: nothing is saved on the phone.
 An exercise with no guide shows Muse's form cues instead, with no video.
 
 ### Adding an exercise's tips and video
@@ -117,9 +117,13 @@ Do these on the iPhone 13.
 - [ ] Open the sheet during a rest: "Rest over" still arrives, and the rest bar is right after closing.
 - [ ] "Find on YouTube" opens the right search, also for an exercise with no guide.
 - [ ] The YouTube logo on a playing video opens that video in YouTube.
+  **Known issue, being looked into:** YouTube opens, but not always on that video.
 - [ ] Scroll until less than half of the video area shows, then tap Play video: it moves fully into view.
 - [ ] Open a Muse file from Files while the sheet is open on a day: the sheet closes and the import preview appears.
-- [ ] Open, play and close 20 times: memory in Xcode doesn't keep growing.
+- [ ] Memory: in Xcode choose Open Developer Tool → Instruments → **Activity Monitor**, pick the iPhone and press Record.
+  Watch **Workout** and the **com.apple.WebKit.WebContent** processes while you open, play and close a video 20 times.
+  After closing, the number of WebContent processes and the memory of both level off instead of growing each time.
+  (Xcode's own memory gauge isn't enough: it shows only Workout, and the video plays in the WebContent processes.)
 - [ ] VoiceOver and the largest text size work on the sheet and the ⓘ buttons.
 
 ## Apple Watch

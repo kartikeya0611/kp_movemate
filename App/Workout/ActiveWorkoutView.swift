@@ -101,7 +101,7 @@ struct ActiveWorkoutView: View {
                 Text("Tick at least one set to finish. Discarding deletes this workout.")
             }
         }
-        // An alert can't appear over the demo sheet, so it waits until that closes.
+        // While the demo sheet is open, it shows the alert itself.
         .workoutErrorAlert(isActive: demo == nil)
         .onChange(of: scenePhase) { _, phase in
             // Typed values are already in the model; make sure they reach the disk before a possible kill.

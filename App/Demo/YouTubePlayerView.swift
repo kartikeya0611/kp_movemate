@@ -24,7 +24,7 @@ struct YouTubePlayerView: UIViewRepresentable {
         configuration.allowsPictureInPictureMediaPlayback = false
         // Keeps cookies and files in memory only, gone with the player.
         configuration.websiteDataStore = .nonPersistent()
-        // A page can only ask for a new window in answer to a tap. The coordinator relies on this.
+        // The page's scripts can only open a window in answer to a tap. `createWebViewWith` below relies on this.
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         configuration.userContentController.add(
             WeakMessageHandler(target: context.coordinator),
@@ -49,6 +49,8 @@ struct YouTubePlayerView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {}
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
+        // Full-screen video is shown outside the sheet, so it is closed explicitly.
+        webView.closeAllMediaPresentations(completionHandler: nil)
         webView.configuration.userContentController.removeScriptMessageHandler(forName: YouTubePlayerPage.messageHandler)
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
@@ -84,9 +86,17 @@ struct YouTubePlayerView: UIViewRepresentable {
             decidePolicyFor navigationAction: WKNavigationAction,
             decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
         ) {
-            // No target frame means a new window: let it through to `createWebViewWith` below, which never makes one.
+            guard let frame = navigationAction.targetFrame else {
+                // No target frame means a new window. A tapped web link is opened here and cancelled: if it were
+                // allowed, WebKit could try to open the matching app itself, as well as `createWebViewWith` below.
+                // Anything else, such as a window opened by a script, goes on to `createWebViewWith`.
+                let isOpened = navigationAction.navigationType == .linkActivated
+                    && openOutside(navigationAction.request.url)
+                decisionHandler(isOpened ? .cancel : .allow)
+                return
+            }
             // Frames inside the page are YouTube's own player.
-            guard let frame = navigationAction.targetFrame, frame.isMainFrame else {
+            guard frame.isMainFrame else {
                 decisionHandler(.allow)
                 return
             }
@@ -99,7 +109,8 @@ struct YouTubePlayerView: UIViewRepresentable {
             }
         }
 
-        /// The page wants a new window, for example after a tap on the YouTube logo.
+        /// A script on the page wants a new window after a tap. It is opened outside the app; no web view is made.
+        /// Tapped web links don't get here: `decidePolicyFor` has already opened and cancelled them.
         func webView(
             _ webView: WKWebView,
             createWebViewWith configuration: WKWebViewConfiguration,
@@ -115,10 +126,12 @@ struct YouTubePlayerView: UIViewRepresentable {
             onProblem(.cantPlay)
         }
 
-        /// Opens a web link in the YouTube app or Safari.
-        private func openOutside(_ url: URL?) {
-            guard let url, ["http", "https"].contains(url.scheme?.lowercased()) else { return }
+        /// Opens a web link in the YouTube app or Safari. Returns false, and does nothing, for any other link.
+        @discardableResult
+        private func openOutside(_ url: URL?) -> Bool {
+            guard let url, ["http", "https"].contains(url.scheme?.lowercased()) else { return false }
             UIApplication.shared.open(url)
+            return true
         }
     }
 }

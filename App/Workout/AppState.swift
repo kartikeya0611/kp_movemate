@@ -96,6 +96,8 @@ final class AppState {
             demo = nil
             return
         }
+        // This file is newer than one still held while a demo slides away, which would otherwise replace it.
+        pendingImportData = nil
         selectedTab = .plan
         planPath = []
         importRequest = ImportRequest(data: data)
