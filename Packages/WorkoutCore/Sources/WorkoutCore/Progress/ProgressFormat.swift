@@ -1,6 +1,6 @@
 import Foundation
 
-/// Dates as Progress and History show and speak them, in the user's locale.
+/// Dates as Progress, History and Import show and speak them, in the user's locale.
 /// A date outside the current calendar year also gets its year.
 /// `now` has no default: a view must be given it, or its text wouldn't be redrawn when the year changes.
 public enum ProgressFormat {

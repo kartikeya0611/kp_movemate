@@ -51,10 +51,10 @@ struct ImportStartView: View {
         .scrollContentBackground(.hidden)
     }
 
-    /// "Last import: 3 workouts on 23 Dec"
+    /// "Last import: 3 workouts on 23 Dec", with the year when it isn't this year. `now` is read as the sheet opens.
     private func summary(of record: ImportUndoRecord) -> String {
         let count = record.workoutIDs.count
-        let day = record.date.formatted(.dateTime.day().month(.abbreviated))
+        let day = ProgressFormat.day(record.date, now: .now)
         return "Last import: \(count) \(count == 1 ? "workout" : "workouts") on \(day)"
     }
 
