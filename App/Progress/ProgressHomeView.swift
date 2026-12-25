@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 import WorkoutCore
 
-/// The Progress tab: what got better, how often you train, and the way to every exercise.
+/// The Progress tab: what got better, how often you train, and the way to every exercise and your body weight.
 struct ProgressHomeView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var overview: ProgressOverview?
@@ -30,6 +30,7 @@ struct ProgressHomeView: View {
                 switch route {
                 case .exercises: ProgressExercisesView()
                 case .exercise(let id): ExerciseProgressView(exerciseID: id)
+                case .bodyWeight: BodyWeightView()
                 }
             }
         }

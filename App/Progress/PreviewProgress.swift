@@ -56,6 +56,11 @@ enum PreviewProgress {
 
     static let once = exercise("Hammer Curl", [[(14, 12), (14, 10)]])
 
+    /// Newest first.
+    static let bodyWeights = [(80.4, 85.0), (80.9, nil), (81.2, nil), (82, 86.5)].enumerated().map { index, values in
+        BodyWeightEntry(id: UUID(), date: daysAgo(1 + 7 * index), weightKg: values.0, waistCm: values.1)
+    }
+
     /// One workout a week, the last one yesterday.
     private static func exercise(_ name: String, _ workouts: [[(kg: Double, reps: Int)]]) -> ExerciseProgress {
         ExerciseProgress(exerciseID: UUID(), name: name, workouts: workouts.enumerated().map { index, sets in

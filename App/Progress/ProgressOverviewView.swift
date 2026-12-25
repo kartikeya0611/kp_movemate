@@ -15,21 +15,6 @@ struct ProgressOverviewView: View {
                     ImprovementsCard(improvements: overview.improvements)
                 }
                 WeeksChart(weeks: overview.weeks)
-                if overview.hasExercises {
-                    NavigationLink(value: ProgressRoute.exercises) {
-                        ProgressLine {
-                            Text("All exercises")
-                        } detail: {
-                            Image(systemName: "chevron.right")
-                                .foregroundStyle(.secondary)
-                                .accessibilityHidden(true)
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 4)
-                        .background(Theme.surface, in: .rect(cornerRadius: 16))
-                    }
-                    .buttonStyle(.plain)
-                }
             } else {
                 Text("Finish a workout and your progress shows up here.")
                     .foregroundStyle(.secondary)
@@ -37,8 +22,39 @@ struct ProgressOverviewView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.surface, in: .rect(cornerRadius: 16))
             }
+            VStack(spacing: 0) {
+                if overview.lastWorkout != nil, overview.hasExercises {
+                    link("All exercises", to: .exercises)
+                    Divider()
+                }
+                link("Body weight", value: bodyWeight, to: .bodyWeight)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 4)
+            .background(Theme.surface, in: .rect(cornerRadius: 16))
         }
         .padding()
+    }
+
+    /// "80.4 kg", or "Add".
+    private var bodyWeight: String {
+        overview.latestWeightKg.map { "\(WorkoutSummary.formatWeight($0)) kg" } ?? "Add"
+    }
+
+    private func link(_ title: String, value: String? = nil, to route: ProgressRoute) -> some View {
+        NavigationLink(value: route) {
+            ProgressLine {
+                Text(title)
+            } detail: {
+                HStack(spacing: 6) {
+                    if let value { Text(value) }
+                    Image(systemName: "chevron.right")
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(.secondary)
+            }
+        }
+        .buttonStyle(.plain)
     }
 }
 

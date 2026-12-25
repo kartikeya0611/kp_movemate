@@ -15,7 +15,7 @@ public enum ProgressReader {
     public static func overview(
         now: Date, calendar: Calendar = .current, in context: ModelContext
     ) throws -> ProgressOverview {
-        var latestWeight = FetchDescriptor<BodyMetric>(sortBy: [SortDescriptor(\.measuredAt, order: .reverse)])
+        var latestWeight = FetchDescriptor<BodyMetric>(sortBy: BodyWeightLog.newestFirst)
         latestWeight.fetchLimit = 1
         return ProgressOverview(
             lastWorkout: try lastWorkout(upTo: now, in: context),

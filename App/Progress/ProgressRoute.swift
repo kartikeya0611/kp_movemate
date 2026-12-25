@@ -5,4 +5,5 @@ enum ProgressRoute: Hashable {
     case exercises
     /// The exercise's id.
     case exercise(UUID)
+    case bodyWeight
 }

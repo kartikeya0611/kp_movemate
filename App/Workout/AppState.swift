@@ -18,6 +18,8 @@ final class AppState {
     var editingWorkout: Workout?
     /// Set to show the plan editor sheet; nil when it is closed.
     var planEditor: PlanEditorTarget?
+    /// Set to show the body weight form; nil when it is closed.
+    var bodyWeightForm: BodyWeightFormTarget?
     /// The exercise demo open over the day screen or History, or nil. Screens that cover those show their own.
     var demo: ExerciseDemo?
     let rest = AppState.makeRestController()
@@ -25,7 +27,7 @@ final class AppState {
     var importRequest: ImportRequest?
     /// The sentence shown after an import, like "Plan updated: 1 day changed", or nil.
     var importMessage: String?
-    /// A file opened while a workout screen, the plan editor or an exercise demo was up,
+    /// A file opened while a workout screen, the plan editor, the body weight form or an exercise demo was up,
     /// waiting for it to close; nil when none is waiting.
     private(set) var pendingImportData: Data?
     /// Where the last history import is remembered for Undo.
@@ -87,7 +89,7 @@ final class AppState {
     func openActiveWorkout(in context: ModelContext) {
         // `pendingEnd` is set while the workout screen is still sliding away after Finish or Discard.
         guard presentedWorkout == nil, editingWorkout == nil, importRequest == nil,
-              planEditor == nil, demo == nil, pendingEnd == nil,
+              planEditor == nil, bodyWeightForm == nil, demo == nil, pendingEnd == nil,
               importMessage == nil, errorMessage == nil else { return }
         do {
             presentedWorkout = try WorkoutSession.unfinished(in: context)
@@ -96,12 +98,13 @@ final class AppState {
         }
     }
 
-    /// Shows the Import sheet for a file opened from outside the app. A live workout, a History edit
-    /// or a plan edit is never interrupted: the file is held (a newer one replaces it) until that screen has closed.
+    /// Shows the Import sheet for a file opened from outside the app. A live workout, a History edit,
+    /// a plan edit or the body weight form is never interrupted: the file is held (a newer one replaces it) until that screen has closed.
     /// An exercise demo has nothing to lose, so it is closed for the user; the file is held only while it slides away.
     func openImport(_ data: Data) {
         // `pendingEnd` is set while the workout screen is still sliding away after Finish or Discard.
-        guard presentedWorkout == nil, editingWorkout == nil, planEditor == nil, pendingEnd == nil else {
+        guard presentedWorkout == nil, editingWorkout == nil, planEditor == nil, bodyWeightForm == nil,
+              pendingEnd == nil else {
             pendingImportData = data
             return
         }
@@ -117,8 +120,8 @@ final class AppState {
         importRequest = ImportRequest(data: data)
     }
 
-    /// Opens the held file, if there is one. Called when the workout screen, the History edit, the plan editor
-    /// or an exercise demo closes.
+    /// Opens the held file, if there is one. Called when the workout screen, the History edit, the plan editor,
+    /// the body weight form or an exercise demo closes.
     func openPendingImportIfAny() {
         guard let data = pendingImportData else { return }
         pendingImportData = nil

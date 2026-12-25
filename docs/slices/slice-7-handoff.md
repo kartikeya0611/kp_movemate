@@ -1,6 +1,6 @@
 # Slice 7 hand-off
 
-Written 2026-12-25 for the coordinator session. **Part A (Lock Screen rest timer) is merged. Part B (Progress) hasn't started**; its section will be added here.
+Written 2026-12-25 for the coordinator session. Part B added 2026-12-26. **Part A (Lock Screen rest timer) is merged. Part B (Progress) is built on the branch `slice-7b-progress`, not merged.**
 
 ## Part A: Lock Screen rest timer
 
@@ -68,3 +68,40 @@ All are in README, "Manual test — slice 7, Lock Screen timer". The ones that m
 ### Installing
 
 The iPhone's USB connection to the work Mac dropped several times and installs failed midway. Trying again until one went through worked.
+
+## Part B: Progress
+
+Design: `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md`. Plan: `docs/superpowers/plans/2026-12-26-slice-7b-progress.md`.
+
+### What was built
+
+- **The Progress tab:** the last workout with its new records, "Since last month", workouts per week for 8 weeks, and links to
+  "All exercises" and "Body weight".
+- **All exercises:** a chip per plan day, and each exercise's best. **One exercise:** the best, a chart with two buttons, and every time it was done.
+- **Body weight:** the latest, a chart from two entries on, and a list. Add, correct and delete, with an optional waist.
+- The numbers come from WorkoutCore (`Progress/`), as plain values. The screens hold no saved models, so a deletion elsewhere can't crash them.
+- No data-model change (`BodyMetric` was there already) and no new dependency: Swift Charts is Apple's.
+
+### The user's decisions
+
+- Clean screens, and nothing that needs explaining. The Strength line has no scale, and its estimate is never shown or spoken.
+- "Last workout first", with "Since last month" below it.
+- Dates from another year show their year (asked for while building).
+
+### Checked
+
+- 645 unit tests pass, and the app and its UI tests compile.
+
+### Not checked
+
+- **The new UI tests (`ProgressUITests`) have not been run**, and the older ones have not been run again on this branch.
+- **Nothing has been checked on the iPhone.** The list is in README, "Manual test — slice 7, Progress". The ones that matter most: the numbers
+  match History, scrolling when the drag starts on a chart, tapping a chart point, and swiping a body weight away.
+
+### Decisions made while building
+
+- "All exercises" is hidden while it would have nothing to list (no plan, and only cardio done).
+- Both charts show the latest 30 entries; the lists show all. The body weight chart can't be tapped: its values are in the list right below.
+- Labels under a chart get a year only when the chart covers a year or more.
+- A comma and a point both work as the decimal mark in the body weight form.
+- A Muse file opened, or the Lock Screen card tapped, while the body weight form is open never closes the form. The file opens afterwards.
