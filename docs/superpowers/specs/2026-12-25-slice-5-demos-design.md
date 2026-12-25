@@ -1,6 +1,6 @@
 # Slice 5 design: exercise demos
 
-Brief: `docs/slices/slice-5-brief.md`. Date: 2026-12-25.
+Brief: `docs/slices/slice-5-brief.md`. Date: 2026-12-25. Approved by the user on 2026-12-25, after seeing a mockup of the sheet and the places to tap.
 
 ## Why
 
@@ -80,7 +80,7 @@ An exercise that was deleted from the library has no sheet. Each ⓘ has a Voice
 
 YouTube receives the video ID and what any web page sees, such as the IP address. No workout data is sent.
 
-YouTube also requires the app to identify itself, and its documented format is the app's bundle ID. Ours is `io.github.kartikeya0611.workout`, which contains the user's GitHub username. **The user must approve this.** The alternative is a neutral address, which departs from YouTube's documented format and may be refused.
+YouTube also requires the app to identify itself, and its documented format is the app's bundle ID. Ours is `io.github.kartikeya0611.workout`, which contains the user's GitHub username. The user approved sending it (2026-12-25).
 
 ## Testing
 
