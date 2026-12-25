@@ -88,6 +88,40 @@ Do these on the iPhone 13 (tick each box). Edit Plan is the pencil button on the
 - [x] Remove a day's last exercise: the editor and the day screen still work, and the day screen says "No exercises yet".
 - [ ] Turn on VoiceOver, then set the largest text size: every control in the editor can be read and used.
 
+## Exercise demos
+
+Tap an exercise (or its ⓘ) to see how to do it: 2 "Do this" tips, 2 "Avoid this" tips, a YouTube video and "Find on YouTube".
+The tips are in the app and work offline. The video needs internet, and nothing is downloaded or kept.
+An exercise with no guide shows Muse's form cues instead, with no video.
+
+### Adding an exercise's tips and video
+
+1. Add an entry to `data/exercise-guides.json`:
+   - `exercise`: the exercise's name as in the plan (capitals and outer spaces don't matter)
+   - `do` and `avoid`: exactly 2 short tips each, researched rather than guessed
+   - `youtubeVideoID`: the 11 characters after `watch?v=` in the video's address
+2. Choose a video that shows the same exercise with correct form, allows embedding, is HD and short, and has healthy views.
+   Prefer the channels already used. Watch it once, and check that it agrees with the tips.
+3. Add the video to the table in `DATA_SOURCES.md`.
+4. Run `swift test` (see Tests). It checks that every exercise in `data/seed/plan.json` has 2 + 2 tips and a video ID.
+
+### Manual test — slice 5
+
+Do these on the iPhone 13.
+
+- [ ] Every video plays, shows the right exercise and agrees with its tips (all 36).
+- [ ] The sheet opens from the day screen, an open workout card, a finished (folded) exercise, Add Exercise, Replace Exercise, Edit Day and History. Each ⓘ opens only the sheet; the rest of its row still does what it did before.
+- [ ] In airplane mode the tips show and the video says it needs internet. "Try again" works once back online.
+- [ ] With music playing, open the sheet and play a video: the music keeps going.
+- [ ] The phone locks by itself after the video ends, after a pause, and after the sheet closes.
+- [ ] Open the sheet during a rest: "Rest over" still arrives, and the rest bar is right after closing.
+- [ ] "Find on YouTube" opens the right search, also for an exercise with no guide.
+- [ ] The YouTube logo on a playing video opens that video in YouTube.
+- [ ] Scroll until less than half of the video area shows, then tap Play video: it moves fully into view.
+- [ ] Open a Muse file from Files while the sheet is open on a day: the sheet closes and the import preview appears.
+- [ ] Open, play and close 20 times: memory in Xcode doesn't keep growing.
+- [ ] VoiceOver and the largest text size work on the sheet and the ⓘ buttons.
+
 ## Apple Watch
 
 The Watch app (`WorkoutWatch` scheme) shows the current set, the next set and the rest countdown. Start the workout on the iPhone,

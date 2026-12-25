@@ -127,6 +127,7 @@ An exercise that isn't in the guide file (for example one Muse has just added) s
 4. **Rest timer + Watch.** Auto-start on tick, watch countdown + haptics, −15/Skip/+15. Test with phone locked in a pocket. (Moved ahead of demos — it's the most-missed feature, and licensed clips aren't sourced yet.)
    - *Slice 4 as built (25 Dec 2026):* the Watch app has a set screen and a rest screen, and syncs both ways with the phone. The phone no longer keeps its screen on during a workout. The Watch app is not yet embedded in the iPhone app, so the first check in section 8 is **pending registration** of the Watch (steps in `docs/slices/slice-4-handoff.md`). Design: `docs/superpowers/specs/2026-12-25-slice-4-rest-watch-design.md`.
 5. **Demos.** Demo sheet on every exercise: a YouTube video, 2 + 2 tips that work offline, and "Find on YouTube" (section 6).
+   - *Slice 5 as built (25 Dec 2026):* the sheet shows the tips first; YouTube's player loads only when "Play video" is tapped, starts muted and plays once. It opens from the day screen, the workout, the exercise picker, the plan editor and History. An exercise with no guide shows its form cues and no video. Design: `docs/superpowers/specs/2026-12-25-slice-5-demos-design.md`.
 6. **HealthKit write.** Save completed workouts to Apple Health.
 7. **Progress screens** in MoveMate's style, body metrics, Lock Screen rest timer.
 8. **Optional: direct Muse connector** (free-tier cloud inbox).
