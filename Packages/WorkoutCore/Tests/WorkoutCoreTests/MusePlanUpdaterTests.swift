@@ -9,21 +9,6 @@ struct MusePlanUpdaterTests {
         PlanResult(receipt: receipt, status: status, detail: detail)
     }
 
-    /// Does what `apply` does for one plan up to the moment the app is killed: the note is written and,
-    /// when `applied`, the plan is changed, but nothing after that is recorded.
-    private func killWhileApplying(_ plan: WaitingPlan, applied: Bool, in store: MuseStore) throws {
-        let read = try MusePlan.read(plan.json)
-        let preview = try PlanImporter.preview(read.plan.file, source: read.source, context: store.ctx)
-        let before = try store.picture()
-        store.memory.unfinishedUpdate = MusePlanUpdate(
-            receivedAt: plan.receivedAt, receipts: [plan.receipt], addedDays: preview.addedDays,
-            changedDays: preview.changedDays, unchangedDays: preview.unchangedDays,
-            libraryLines: preview.libraryLines, before: before, after: before)
-        if applied {
-            try PlanImporter.apply(read.plan.file, source: read.source, removingMissingDays: false, context: store.ctx)
-        }
-    }
-
     // MARK: Applying
 
     @Test func appliesOnePlan() throws {
@@ -223,87 +208,7 @@ struct MusePlanUpdaterTests {
         #expect(try store.library().map(\.name).sorted() == ["Cable Row", "Lat Pulldown", "Leg Press", "Machine Curl"])
     }
 
-    // MARK: Cut off half way
-
-    @Test(arguments: [true, false]) func killedBeforeRecording(applied: Bool) throws {
-        let store = try MuseStore()
-        let start = try store.picture()
-        let plan = try musePlan("a", days: [("Pull", "Lat Pulldown", 5), ("Arms", "Cable Row", 2)])
-        try killWhileApplying(plan, applied: applied, in: store)
-        let lines = store.memory.unfinishedUpdate
-
-        try store.apply(plan)
-        let update = try #require(store.memory.lastUpdate)
-        #expect(update.receipts == ["a"])
-        #expect(update.changedDays == lines?.changedDays)
-        #expect(update.addedDays == lines?.addedDays)
-        #expect(update.unchangedDays.isEmpty)
-        #expect(store.memory.unreported == [result("a", .applied)])
-        #expect(store.memory.unfinishedUpdate == nil)
-        try store.undo()
-        #expect(try store.picture() == start)
-    }
-
-    @Test func killedBeforeTheLastStep() throws {
-        let store = try MuseStore()
-        let start = try store.picture()
-        let plan = try musePlan("a", days: [("Pull", "Lat Pulldown", 5)])
-        try killWhileApplying(plan, applied: true, in: store)
-        store.memory.handledReceipts = ["a"]
-        // Nothing is waiting any more, but the update still has to be finished.
-        try store.apply()
-        #expect(store.memory.lastUpdate?.before == start)
-        #expect(try store.memory.lastUpdate?.after == store.picture())
-        #expect(store.memory.unfinishedUpdate == nil)
-    }
-
-    @Test func cutOffBeforeAnyChangeKeepsTheEarlierUndo() throws {
-        let store = try MuseStore()
-        try store.apply(try musePlan("a", days: [("Pull", "Lat Pulldown", 5)]))
-        let earlier = store.memory.lastUpdate
-        try killWhileApplying(try musePlan("b", minute: 1, days: [("Pull", "Lat Pulldown", 6)]), applied: false, in: store)
-        // The inbox no longer has the plan, so nothing was changed and nothing will be.
-        try store.apply()
-        #expect(store.memory.lastUpdate == earlier)
-        #expect(store.memory.unfinishedUpdate == nil)
-    }
-
-    /// The first plan of a batch was applied and the second one can't be saved.
-    @Test func failureInTheMiddleOfABatchKeepsOneUndo() throws {
-        try withTemporaryStore { url in
-            let store = try MuseStore(context: ModelContext(try WorkoutStore.makeContainer(url: url)))
-            let start = try store.picture()
-            try killWhileApplying(try musePlan("a", days: [("Pull", "Lat Pulldown", 5)]), applied: true, in: store)
-            store.memory.handledReceipts = ["a"]
-            let second = try musePlan("b", minute: 1, days: [("Legs", "Leg Press", 6)], order: 2)
-            let readOnly = try makeReadOnlyContext(url: url)
-            #expect(throws: (any Error).self) { try MusePlanUpdater.apply([second], in: readOnly, memory: store.memory) }
-            // What was applied can be undone already.
-            #expect(store.memory.lastUpdate?.receipts == ["a"])
-            #expect(store.memory.lastUpdate?.before == start)
-            #expect(store.memory.handledReceipts == ["a"])
-
-            let again = ModelContext(try WorkoutStore.makeContainer(url: url))
-            try MusePlanUpdater.apply([second], in: again, memory: store.memory)
-            #expect(store.memory.lastUpdate?.receipts == ["a", "b"])
-            try MusePlanUpdater.undo(in: again, memory: store.memory)
-            #expect(try PlanPicture.take(in: again) == start)
-        }
-    }
-
-    @Test func undoOfTheEarlierUpdateAfterAKill() throws {
-        let store = try MuseStore()
-        let start = try store.picture()
-        try store.apply(try musePlan("a", days: [("Pull", "Lat Pulldown", 5)]))
-        let next = try musePlan("b", minute: 1, days: [("Legs", "Leg Press", 6)], order: 2)
-        try killWhileApplying(next, applied: true, in: store)
-        try store.undo()
-        #expect(try store.picture() == start)
-        #expect(store.memory.unfinishedUpdate == nil)
-        // The plan that was cut off is still waiting and is used as usual.
-        try store.apply(next)
-        #expect(store.memory.lastUpdate?.before == start)
-    }
+    // MARK: Failing saves (being closed half way is in MuseCutOffTests)
 
     @Test func failedSaveStopsAndLeavesThePlanWaiting() throws {
         try withTemporaryStore { url in
@@ -327,7 +232,7 @@ struct MusePlanUpdaterTests {
     /// `rollback()` can stop the app if rows are read after their day was changed.
     @Test func failedUndoCanBeTriedAgain() throws {
         try withTemporaryStore { url in
-            let defaults: UserDefaults
+            let defaults: InMemoryDefaults
             let before: PlanPicture
             do {
                 let store = try MuseStore(context: ModelContext(try WorkoutStore.makeContainer(url: url)))
@@ -474,24 +379,6 @@ struct MusePlanUpdaterTests {
         #expect(store.memory.unreported.suffix(2) == [result("a", .undone), result("b", .undone)])
     }
 
-    @Test func killedWhileRemoving() throws {
-        let store = try MuseStore()
-        let before = try store.picture()
-        let plan = try musePlan("a", removeDays: ["Upper"])
-        try store.apply(plan)
-        store.memory.unfinishedUpdate = MusePlanUpdate(
-            receivedAt: plan.receivedAt, receipts: ["a"], addedDays: [],
-            changedDays: [.init(name: "Upper", lines: ["Day removed"])], unchangedDays: [], libraryLines: [],
-            before: before, after: before)
-        try PlanEditor.deleteDay(try store.day("Upper"), in: store.ctx)
-        // The question is still on screen after a restart, so it gets answered again.
-        try MusePlanUpdater.answerRemoval(remove: true, in: store.ctx, memory: store.memory)
-        #expect(store.memory.lastUpdate?.changedDays == [.init(name: "Upper", lines: ["Day removed"])])
-        #expect(store.memory.unreported.map(\.status) == [.applied])
-        try store.undo()
-        #expect(try store.picture() == before)
-    }
-
     // MARK: Hand edits and pasted plans
 
     @Test func handEditsAreNoticed() throws {
@@ -509,14 +396,23 @@ struct MusePlanUpdaterTests {
         #expect(try MusePlanUpdater.hasHandEdits(in: store.ctx, memory: store.memory) == false)
     }
 
+    @Test func removingKeepsEarlierHandEditsNoticed() throws {
+        let store = try MuseStore()
+        let start = try store.picture()
+        try store.apply(try musePlan("a", days: [("Pull", "Lat Pulldown", 5)], removeDays: ["Upper"]))
+        try PlanEditor.setSets(9, for: try #require(try store.day("Legs").exercises.first), in: store.ctx)
+        try MusePlanUpdater.answerRemoval(remove: true, in: store.ctx, memory: store.memory)
+        #expect(try MusePlanUpdater.hasHandEdits(in: store.ctx, memory: store.memory))
+        try store.undo()
+        #expect(try store.picture() == start)
+    }
+
     /// The import screen calls `forgetUpdate()` after a pasted plan.
     @Test func aPastedPlanEndsTheUndo() throws {
         let store = try MuseStore()
         try store.apply(try musePlan("a", days: [("Pull", "Lat Pulldown", 5)]))
-        store.memory.unfinishedUpdate = store.memory.lastUpdate
         MuseMemory(defaults: store.defaults).forgetUpdate()
         #expect(store.memory.lastUpdate == nil)
-        #expect(store.memory.unfinishedUpdate == nil)
         let picture = try store.picture()
         try store.undo()
         #expect(try store.picture() == picture)
@@ -542,6 +438,17 @@ struct MusePlanUpdaterTests {
         let memory = MuseMemory(defaults: InMemoryDefaults())
         memory.handledReceipts = (0..<60).map(String.init)
         #expect(memory.handledReceipts == (10..<60).map(String.init))
+    }
+
+    /// The note used to be a `MusePlanUpdate`.
+    @Test func aNoteOfTheOlderShapeCountsAsAbsent() throws {
+        let store = try MuseStore()
+        try store.apply(try musePlan("a", days: [("Pull", "Lat Pulldown", 5)]))
+        let update = store.memory.lastUpdate
+        store.defaults.set(try JSONEncoder().encode(update), forKey: MuseMemory.Key.unfinishedUpdate.rawValue)
+        #expect(store.memory.unfinishedUpdate == nil)
+        try MusePlanUpdater.settleCutOff(in: store.ctx, memory: store.memory)
+        #expect(store.memory.lastUpdate == update)
     }
 
     @Test func unreadableValuesCountAsAbsent() {

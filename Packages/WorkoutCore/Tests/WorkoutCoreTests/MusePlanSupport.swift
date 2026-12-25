@@ -8,12 +8,17 @@ import Testing
 struct MuseStore {
     let ctx: ModelContext
     let memory: MuseMemory
-    let defaults: UserDefaults
+    let defaults: InMemoryDefaults
+
+    /// Opens a store that already has a plan, as after a restart.
+    init(reopening context: ModelContext, defaults: InMemoryDefaults) {
+        ctx = context
+        self.defaults = defaults
+        memory = MuseMemory(defaults: defaults)
+    }
 
     init(context: ModelContext? = nil) throws {
-        ctx = try context ?? makeContext()
-        defaults = InMemoryDefaults()
-        memory = MuseMemory(defaults: defaults)
+        self.init(reopening: try context ?? makeContext(), defaults: InMemoryDefaults())
         let pulldown = makeExercise("Lat Pulldown", muscles: ["back"], in: ctx)
         let cableRow = makeExercise("Cable Row", muscles: ["back"], in: ctx)
         let legPress = makeExercise("Leg Press", muscles: ["quads"], in: ctx)
@@ -92,4 +97,82 @@ func makeReadOnlyContext(url: URL) throws -> ModelContext {
     let schema = Schema(versionedSchema: WorkoutSchemaV2.self)
     return ModelContext(try ModelContainer(
         for: schema, configurations: ModelConfiguration(schema: schema, url: url, allowsSave: false)))
+}
+
+/// What is on disk if the app is closed at some moment: a copy of the store files and of the settings.
+@MainActor
+struct Kill {
+    let storeURL: URL
+    let defaults: InMemoryDefaults
+    /// The plan in the store at that moment.
+    let picture: PlanPicture
+
+    /// Starts the app again from this moment, with the plan step that was cut off settled as at launch.
+    func restart(settling: Bool = true) throws -> MuseStore {
+        let context = ModelContext(try WorkoutStore.makeContainer(url: storeURL))
+        let store = MuseStore(reopening: context, defaults: defaults.copy())
+        if settling { try MusePlanUpdater.settleCutOff(in: store.ctx, memory: store.memory) }
+        return store
+    }
+}
+
+/// Runs `step` and returns every moment around its writes to the settings, in order: before each write and after it.
+/// A save of the plan falls between two of them, so each side of it is there as well.
+/// `folder` is where the copies go; `store` must be on disk at `url`.
+@MainActor
+func kills(during step: () throws -> Void, of store: MuseStore, at url: URL, copiesIn folder: URL) throws -> [Kill] {
+    var kills: [Kill] = []
+    var failure: (any Error)?
+    store.defaults.onWrite = {
+        MainActor.assumeIsolated {
+            do {
+                let copy = folder.appending(path: UUID().uuidString)
+                try FileManager.default.createDirectory(at: copy, withIntermediateDirectories: true)
+                for file in try FileManager.default.contentsOfDirectory(
+                    at: url.deletingLastPathComponent(), includingPropertiesForKeys: nil
+                ) where file.lastPathComponent.hasPrefix(url.lastPathComponent) {
+                    try FileManager.default.copyItem(at: file, to: copy.appending(path: file.lastPathComponent))
+                }
+                let copyURL = copy.appending(path: url.lastPathComponent)
+                let picture = try PlanPicture.take(in: ModelContext(try WorkoutStore.makeContainer(url: copyURL)))
+                kills.append(Kill(storeURL: copyURL, defaults: store.defaults.copy(), picture: picture))
+            } catch {
+                failure = error
+            }
+        }
+    }
+    defer { store.defaults.onWrite = {} }
+    try step()
+    if let failure { throw failure }
+    return kills
+}
+
+/// Gives `body` a `MuseStore` on disk and a function that returns the moments the app could be closed during a step.
+@MainActor
+func withKillableStore(
+    _ body: (_ store: MuseStore, _ url: URL, _ kills: (_ step: () throws -> Void) throws -> [Kill]) throws -> Void
+) throws {
+    try withTemporaryStore { url in
+        let copies = url.deletingLastPathComponent().appending(path: "copies")
+        let store = try MuseStore(context: ModelContext(try WorkoutStore.makeContainer(url: url)))
+        try body(store, url) { try kills(during: $0, of: store, at: url, copiesIn: copies) }
+    }
+}
+
+extension [Kill] {
+    /// The note is written, the plan isn't changed yet.
+    @MainActor var beforeSave: Kill {
+        get throws {
+            let start = try #require(first).picture
+            return try #require(last { $0.picture == start })
+        }
+    }
+
+    /// The plan is changed, nothing about it is recorded yet.
+    @MainActor var afterSave: Kill {
+        get throws {
+            let start = try #require(first).picture
+            return try #require(first { $0.picture != start })
+        }
+    }
 }

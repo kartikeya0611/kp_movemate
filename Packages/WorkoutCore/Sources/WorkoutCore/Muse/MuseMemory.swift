@@ -88,6 +88,27 @@ public struct PlanProblem: Codable, Equatable, Sendable {
     }
 }
 
+/// Everything the user and the inbox are told about plans from Muse.
+struct MuseRecord: Codable, Equatable, Sendable {
+    var lastUpdate: MusePlanUpdate?
+    var removalQuestion: RemovalQuestion?
+    var problem: PlanProblem?
+    var lineIsSeen: Bool
+    var handledReceipts: [String]
+    var unreported: [PlanResult]
+}
+
+/// One step of `MusePlanUpdater`, written down before it is taken: how to tell whether it reached the store,
+/// and all there is to remember once it has.
+public struct MuseStep: Codable, Equatable, Sendable {
+    /// The plan just before the step. Nil when the step doesn't change the plan.
+    var planBefore: PlanPicture?
+    /// Whether `record.lastUpdate.after` is still to be taken from the store. The rows a plan adds get
+    /// their ids only when it is applied, so it can't be known before.
+    var needsPictureAfter: Bool
+    var record: MuseRecord
+}
+
 /// What the app remembers about plans from Muse, kept in `UserDefaults` like `ImportUndo`, so the database
 /// schema stays as it is. Nothing is cached, so every instance with the same defaults agrees.
 /// A stored value that can't be read any more counts as absent.
@@ -117,9 +138,9 @@ public final class MuseMemory {
         set { set(newValue, .lastUpdate) }
     }
 
-    /// The update being made: set before the first change and cleared after the last. Still being here later
-    /// means the app was closed half way, and its `before` is the plan to go back to.
-    public var unfinishedUpdate: MusePlanUpdate? {
+    /// The step being taken: set before it changes anything and cleared when all of it is done. Still being
+    /// here later means the app was closed half way; `MusePlanUpdater.settleCutOff` sorts that out.
+    public var unfinishedUpdate: MuseStep? {
         get { value(.unfinishedUpdate) }
         set { set(newValue, .unfinishedUpdate) }
     }
@@ -153,8 +174,25 @@ public final class MuseMemory {
         set { set(newValue, .unreported) }
     }
 
-    /// The user has chosen a plan of their own, so an old Undo must not wipe it. This also forgets an update
-    /// that was cut off, whose `before` would do the same.
+    /// All of it except the unfinished step.
+    var record: MuseRecord {
+        get {
+            MuseRecord(
+                lastUpdate: lastUpdate, removalQuestion: removalQuestion, problem: problem, lineIsSeen: lineIsSeen,
+                handledReceipts: handledReceipts, unreported: unreported)
+        }
+        set {
+            lastUpdate = newValue.lastUpdate
+            removalQuestion = newValue.removalQuestion
+            problem = newValue.problem
+            lineIsSeen = newValue.lineIsSeen
+            handledReceipts = newValue.handledReceipts
+            unreported = newValue.unreported
+        }
+    }
+
+    /// The user has chosen a plan of their own, so an old Undo must not wipe it. This also forgets a step
+    /// that was cut off, which would bring one back.
     public func forgetUpdate() {
         unfinishedUpdate = nil
         lastUpdate = nil

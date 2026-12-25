@@ -125,18 +125,18 @@ public struct PlanPicture: Codable, Equatable, Sendable {
 
     // MARK: Comparing
 
+    /// The picture without the workout links, which change by themselves as workouts are logged and deleted.
+    var withoutWorkouts: PlanPicture {
+        var picture = self
+        for index in picture.days.indices { picture.days[index].workoutIDs = [] }
+        return picture
+    }
+
     /// Whether the plan is the same in both, ignoring what changes by itself: workouts being logged or
     /// deleted, and exercises a history import adds or takes away.
     func hasSamePlan(as other: PlanPicture) -> Bool {
-        func withoutWorkouts(_ days: [Day]) -> [Day] {
-            days.map { day in
-                var day = day
-                day.workoutIDs = []
-                return day
-            }
-        }
         let otherExercises = Dictionary(other.exercises.map { ($0.id, $0) }) { first, _ in first }
-        return withoutWorkouts(days) == withoutWorkouts(other.days)
+        return withoutWorkouts.days == other.withoutWorkouts.days
             && exercises.allSatisfy { otherExercises[$0.id] == nil || otherExercises[$0.id] == $0 }
     }
 }

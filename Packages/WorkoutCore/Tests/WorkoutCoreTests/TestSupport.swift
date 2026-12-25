@@ -111,12 +111,27 @@ final class FakeRest: RestHolding {
 /// Settings kept in memory. A real throwaway suite leaves a file in ~/Library/Preferences for every test.
 final class InMemoryDefaults: UserDefaults, @unchecked Sendable {
     private var values: [String: Any] = [:]
+    /// Called just before and just after every write, for tests about the app being closed at that moment.
+    var onWrite: () -> Void = {}
+
+    /// The same values in a new store.
+    func copy() -> InMemoryDefaults {
+        let copy = InMemoryDefaults()
+        copy.values = values
+        return copy
+    }
+
+    private func write(_ value: Any?, _ key: String) {
+        onWrite()
+        values[key] = value
+        onWrite()
+    }
 
     override func data(forKey defaultName: String) -> Data? { values[defaultName] as? Data }
     override func bool(forKey defaultName: String) -> Bool { values[defaultName] as? Bool ?? false }
-    override func set(_ value: Any?, forKey defaultName: String) { values[defaultName] = value }
-    override func set(_ value: Bool, forKey defaultName: String) { values[defaultName] = value }
-    override func removeObject(forKey defaultName: String) { values[defaultName] = nil }
+    override func set(_ value: Any?, forKey defaultName: String) { write(value, defaultName) }
+    override func set(_ value: Bool, forKey defaultName: String) { write(value, defaultName) }
+    override func removeObject(forKey defaultName: String) { write(nil, defaultName) }
 }
 
 /// Remembers which "Rest over" alerts the Watch asked for.

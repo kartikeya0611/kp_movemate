@@ -1,214 +1,186 @@
 import Foundation
 import SwiftData
 
-/// Applies plans from Muse, and undoes them. Nothing is previewed first, so what is needed to go back is
-/// written to `MuseMemory` before the plan is touched.
+/// Applies plans from Muse, and undoes them. Nothing is previewed first, so Undo must always be right.
 ///
-/// The database and the memory can't be saved in one step, so the steps are ordered so that the app can be
-/// closed between any two of them: doing the same plan again ends the same way.
+/// The plan is in the database and what is remembered about it in `MuseMemory`, and the two can't be saved
+/// together. So everything goes through `carryOut`: it writes the whole step down first, then changes the plan,
+/// then records the result. If the app is closed in between, `settleCutOff` either finishes that step or drops it.
 @MainActor
 public enum MusePlanUpdater {
+    // MARK: Steps
+
+    /// Finishes or drops a step that was cut off because the app was closed half way. Does nothing when none was.
+    /// Call it at launch, before anything can be edited: it tells from the plan whether the step reached the store,
+    /// and an edit made before it is called would look like the step. It works during an unfinished workout too.
+    ///
+    /// If it fails, the step stays written down and the next call tries again.
+    public static func settleCutOff(in context: ModelContext, memory: MuseMemory) throws {
+        guard let step = memory.unfinishedUpdate else { return }
+        guard let planBefore = step.planBefore else {
+            return try finish(step, in: context, memory: memory)
+        }
+        if try PlanPicture.take(in: context).withoutWorkouts == planBefore.withoutWorkouts {
+            memory.unfinishedUpdate = nil   // it never happened, and nothing was recorded
+        } else {
+            try finish(step, in: context, memory: memory)
+        }
+    }
+
+    /// Takes one step: `change` saves the plan once or not at all, and `record` is all there is to remember after it.
+    /// If `change` fails, nothing is recorded.
+    private static func carryOut(
+        _ record: MuseRecord, planBefore: PlanPicture? = nil, needsPictureAfter: Bool = false,
+        in context: ModelContext, memory: MuseMemory, change: () throws -> Void = {}
+    ) throws {
+        let step = MuseStep(planBefore: planBefore, needsPictureAfter: needsPictureAfter, record: record)
+        memory.unfinishedUpdate = step
+        do {
+            try change()
+        } catch {
+            memory.unfinishedUpdate = nil
+            throw error
+        }
+        try finish(step, in: context, memory: memory)
+    }
+
+    /// Records a step whose change is in the store. The step holds complete values, so doing this again is harmless.
+    private static func finish(_ step: MuseStep, in context: ModelContext, memory: MuseMemory) throws {
+        var record = step.record
+        if step.needsPictureAfter { record.lastUpdate?.after = try PlanPicture.take(in: context) }
+        memory.record = record
+        memory.unfinishedUpdate = nil
+    }
+
+    /// The plan as it is now, with edits still waiting saved, so that a failing step can't lose them.
+    private static func savedPlan(in context: ModelContext) throws -> PlanPicture {
+        if context.hasChanges { try context.save() }
+        return try PlanPicture.take(in: context)
+    }
+
+    // MARK: Applying
+
     /// Whether a plan may be applied: not while a workout is unfinished.
     public static func canApply(in context: ModelContext) throws -> Bool {
         try context.fetchCount(FetchDescriptor<Workout>(predicate: #Predicate { $0.finishedAt == nil })) == 0
     }
 
-    // MARK: Applying
-
     /// Applies the plans that weren't handled before, oldest first, as one update with one Undo.
-    /// Does nothing while a workout is unfinished. A plan that can't be used is refused and the next one goes on.
+    /// Applies nothing while a workout is unfinished. A plan that can't be used is refused and the next one goes on.
     ///
     /// Any other error (such as a failing save) stops and is thrown; that plan and the ones after it stay unhandled.
-    /// What was applied before it can be undone, and trying again continues the same update.
-    ///
-    /// Call it with no plans too: it finishes an update that was cut off.
+    /// What was applied before it can be undone. The rest becomes an update of its own next time, because the
+    /// plan may have been edited by then.
     public static func apply(_ plans: [WaitingPlan], in context: ModelContext, memory: MuseMemory) throws {
+        try settleCutOff(in: context, memory: memory)
         guard try canApply(in: context) else { return }
-        // A failed import rolls back everything unsaved, so save pending edits first.
-        if context.hasChanges { try context.save() }
 
         let oldestFirst = plans.enumerated()
             .sorted { ($0.element.receivedAt, $0.offset) < ($1.element.receivedAt, $1.offset) }
             .map(\.element)
         var batch = Batch(earlierQuestion: memory.removalQuestion, earlierProblem: memory.problem)
-        do {
-            for plan in oldestFirst where !memory.handledReceipts.contains(plan.receipt) {
-                try handle(plan, batch: &batch, in: context, memory: memory)
-            }
-        } catch {
-            // Kept as unfinished as well, so the next try still knows where the update began.
-            if let update = memory.unfinishedUpdate { try? record(update, in: context, memory: memory) }
-            throw error
-        }
-        if let update = memory.unfinishedUpdate {
-            try record(update, in: context, memory: memory)
-            memory.unfinishedUpdate = nil
+        for plan in oldestFirst where !memory.handledReceipts.contains(plan.receipt) {
+            try handle(plan, batch: &batch, in: context, memory: memory)
         }
     }
 
-    /// What was open before this call. A question or problem from this call's own plans is treated differently.
+    /// What one call of `apply` keeps between its plans.
     private struct Batch {
+        /// Open before this call. A question or problem from this call's own plans is treated differently.
         var earlierQuestion: RemovalQuestion?
         var earlierProblem: PlanProblem?
+        /// Whether `lastUpdate` is from this call, so the next plan joins it.
+        var hasUpdate = false
     }
 
     private static func handle(
         _ plan: WaitingPlan, batch: inout Batch, in context: ModelContext, memory: MuseMemory
     ) throws {
+        var record = memory.record
+        record.handledReceipts.append(plan.receipt)
+
         let read: (plan: MusePlan, source: ImportSource)
         let preview: PlanImportPreview
         do {
             read = try MusePlan.read(plan.json)
             preview = try PlanImporter.preview(read.plan.file, source: read.source, context: context)
         } catch let error as ImportError {
-            refuse(plan, error, memory: memory)
-            return
+            record.refuse(plan, error)
+            return try carryOut(record, in: context, memory: memory)
         }
 
-        // Cut off after the plan was applied but before it was handled: there is nothing left to change,
-        // but the plan did change something.
-        let wasCutOff = memory.unfinishedUpdate?.receipts.contains(plan.receipt) == true
         let hasChanges = preview.hasChanges(removingMissing: false)
+        let removals = try days(named: read.plan.removeDays, in: context).map(\.name)
         if hasChanges {
-            try change(plan, read.plan.file, read.source, preview, in: context, memory: memory)
-        }
-
-        let removals = try daysToRemove(read.plan, in: context)
-        let isWholePlan = !hasChanges && !wasCutOff
-        if !isWholePlan {
-            report(plan.receipt, .applied, memory: memory)
+            record.report(plan.receipt, .applied)
         } else if removals.isEmpty {
-            report(plan.receipt, .unchanged, memory: memory)
+            record.report(plan.receipt, .unchanged)
         }
-        updateQuestion(
-            removals.isEmpty ? nil : RemovalQuestion(
-                days: removals, receipt: plan.receipt, isWholePlan: isWholePlan, receivedAt: plan.receivedAt),
-            after: read.plan, receipt: plan.receipt, batch: &batch, memory: memory)
-        if !isWholePlan || !removals.isEmpty {
-            // Muse has sent something usable since, so the old problem no longer matters.
-            if let problem = batch.earlierProblem, memory.problem == problem { memory.problem = nil }
+        record.closeQuestion(replacedBy: read.plan, asksAgain: !removals.isEmpty, earlier: batch.earlierQuestion)
+        batch.earlierQuestion = nil
+        if !removals.isEmpty {
+            record.removalQuestion = RemovalQuestion(
+                days: removals, receipt: plan.receipt, isWholePlan: !hasChanges, receivedAt: plan.receivedAt)
+            record.lineIsSeen = false
         }
-        markHandled(plan.receipt, memory: memory)
-    }
+        // Muse has sent something usable since, so the old problem no longer matters.
+        if hasChanges || !removals.isEmpty, record.problem == batch.earlierProblem { record.problem = nil }
 
-    /// Notes what the plan will change, then changes it. On failure the note is as before.
-    private static func change(
-        _ plan: WaitingPlan, _ file: PlanFile, _ source: ImportSource, _ preview: PlanImportPreview,
-        in context: ModelContext, memory: MuseMemory
-    ) throws {
-        let previous = memory.unfinishedUpdate
-        var update = try previous ?? newUpdate(receivedAt: plan.receivedAt, in: context)
+        guard hasChanges else { return try carryOut(record, in: context, memory: memory) }
+
+        let planBefore = try savedPlan(in: context)
+        var update = (batch.hasUpdate ? record.lastUpdate : nil) ?? MusePlanUpdate(receivedAt: plan.receivedAt, plan: planBefore)
         update.add(preview)
         update.add(receipt: plan.receipt, receivedAt: plan.receivedAt)
-        memory.unfinishedUpdate = update
-        do {
-            try PlanImporter.apply(file, source: source, removingMissingDays: false, context: context)
-        } catch {
-            memory.unfinishedUpdate = previous
-            throw error
+        record.lastUpdate = update
+        record.lineIsSeen = false
+        try carryOut(record, planBefore: planBefore, needsPictureAfter: true, in: context, memory: memory) {
+            try PlanImporter.apply(read.plan.file, source: read.source, removingMissingDays: false, context: context)
         }
+        batch.hasUpdate = true
     }
 
-    private static func refuse(_ plan: WaitingPlan, _ error: ImportError, memory: MuseMemory) {
-        // The reason first, for the user; the field helps Muse find it. No quote from the plan.
-        let reason = error.field.map { "\(error.reason) (\($0))" } ?? error.reason
-        memory.problem = PlanProblem(receivedAt: plan.receivedAt, reason: reason)
-        memory.lineIsSeen = false
-        report(plan.receipt, .rejected, reason, memory: memory)
-        markHandled(plan.receipt, memory: memory)
-    }
-
-    private static func newUpdate(receivedAt: Date, in context: ModelContext) throws -> MusePlanUpdate {
-        let picture = try PlanPicture.take(in: context)
-        return MusePlanUpdate(
-            receivedAt: receivedAt, receipts: [], addedDays: [], changedDays: [], unchangedDays: [],
-            libraryLines: [], before: picture, after: picture)
-    }
-
-    /// Makes `update` the one that can be undone, with the plan as it is now. An update that was cut off before
-    /// it changed anything is dropped, so the earlier Undo stays.
-    private static func record(_ update: MusePlanUpdate, in context: ModelContext, memory: MuseMemory) throws {
-        var update = update
-        update.after = try PlanPicture.take(in: context)
-        guard update.after != update.before else { return }
-        memory.lastUpdate = update
-        memory.lineIsSeen = false
+    /// The phone's days with these names, in plan order.
+    private static func days(named names: [String], in context: ModelContext) throws -> [PlanDay] {
+        let keys = Set(names.map(NameKey.key))
+        guard !keys.isEmpty else { return [] }
+        return PlanImporter.inPlanOrder(try context.fetch(FetchDescriptor<PlanDay>()))
+            .filter { keys.contains(NameKey.key($0.name)) }
     }
 
     // MARK: Removing days
 
-    /// The days on the phone that the plan wants gone, as the phone spells them.
-    private static func daysToRemove(_ plan: MusePlan, in context: ModelContext) throws -> [String] {
-        let keys = Set(plan.removeDays.map(NameKey.key))
-        guard !keys.isEmpty else { return [] }
-        return PlanImporter.inPlanOrder(try context.fetch(FetchDescriptor<PlanDay>()))
-            .map(\.name)
-            .filter { keys.contains(NameKey.key($0)) }
-    }
-
-    /// Puts up `new`, and closes the question that was open when a newer plan replaces it: always one from before
-    /// this batch, and one from this batch when the plan brings its own question or contains all its days.
-    private static func updateQuestion(
-        _ new: RemovalQuestion?, after plan: MusePlan, receipt: String, batch: inout Batch, memory: MuseMemory
-    ) {
-        if var open = memory.removalQuestion, open.receipt != receipt {
-            let planDays = Set(plan.file.planDays.map { NameKey.key($0.name) })
-            open.days.removeAll { planDays.contains(NameKey.key($0)) }
-            let isEarlier = memory.removalQuestion == batch.earlierQuestion
-            if isEarlier || new != nil || open.days.isEmpty {
-                if open.isWholePlan { report(open.receipt, .rejected, "Replaced by a newer plan", memory: memory) }
-                memory.removalQuestion = nil
-            } else {
-                memory.removalQuestion = open
-            }
-        }
-        batch.earlierQuestion = nil
-        if let new {
-            memory.removalQuestion = new
-            memory.lineIsSeen = false
-        }
-    }
-
     /// Answers the open question. Removing belongs to the update the question came with, so one Undo reverses both;
     /// when the plan contained only removals, it becomes an update of its own.
     public static func answerRemoval(remove: Bool, in context: ModelContext, memory: MuseMemory) throws {
-        guard let question = memory.removalQuestion else { return }
-        if remove { try removeDays(of: question, in: context, memory: memory) }
+        try settleCutOff(in: context, memory: memory)
+        var record = memory.record
+        guard let question = record.removalQuestion else { return }
+        record.removalQuestion = nil
         if question.isWholePlan {
             let kept = question.days.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
-            report(question.receipt, .applied, remove ? "" : "The user kept \(kept).", memory: memory)
+            record.report(question.receipt, .applied, remove ? "" : "The user kept \(kept).")
         }
-        markHandled(question.receipt, memory: memory)
-        memory.removalQuestion = nil
-    }
 
-    private static func removeDays(of question: RemovalQuestion, in context: ModelContext, memory: MuseMemory) throws {
-        if context.hasChanges { try context.save() }
-        let keys = Set(question.days.map(NameKey.key))
-        let days = PlanImporter.inPlanOrder(try context.fetch(FetchDescriptor<PlanDay>()))
-            .filter { keys.contains(NameKey.key($0.name)) }
+        let days = remove ? try days(named: question.days, in: context) : []
+        // Nothing to change: kept, or the user already deleted them.
+        guard !days.isEmpty else { return try carryOut(record, in: context, memory: memory) }
+
+        let planBefore = try savedPlan(in: context)
         let workouts = try context.fetch(FetchDescriptor<Workout>())
-
-        // An unfinished update means the app was closed half way, maybe while removing these same days.
-        let previous = memory.unfinishedUpdate
-        guard previous != nil || !days.isEmpty else { return }   // the user already deleted them
-        let ownUpdate = question.isWholePlan ? nil : memory.lastUpdate
-        var update = try previous ?? ownUpdate ?? newUpdate(receivedAt: question.receivedAt, in: context)
+        var update = (question.isWholePlan ? nil : record.lastUpdate)
+            ?? MusePlanUpdate(receivedAt: question.receivedAt, plan: planBefore)
         for day in days { update.addChanges(to: day.name, lines: ["Day removed"]) }
         update.add(receipt: question.receipt, receivedAt: question.receivedAt)
-        memory.unfinishedUpdate = update
-        do {
+        // Only the removed days are taken out, so edits made by hand since the update still count as such.
+        let removedIDs = Set(days.map(\.id))
+        update.after.days.removeAll { removedIDs.contains($0.id) }
+        record.lastUpdate = update
+        try carryOut(record, planBefore: planBefore, in: context, memory: memory) {
             try PlanEditor.saveOrRollback(in: context) {
                 for day in days { PlanEditor.removeDay(day, workouts: workouts, in: context) }
             }
-        } catch {
-            memory.unfinishedUpdate = previous
-            throw error
         }
-        let wasSeen = memory.lineIsSeen
-        try record(update, in: context, memory: memory)
-        memory.lineIsSeen = wasSeen   // the user is looking at it
-        memory.unfinishedUpdate = nil
     }
 
     // MARK: Undo
@@ -222,43 +194,62 @@ public enum MusePlanUpdater {
     /// Puts the plan and the library back as they were before the last update. Does nothing without one.
     /// If it fails, nothing has changed and it can be tried again.
     public static func undo(in context: ModelContext, memory: MuseMemory) throws {
-        guard let update = memory.lastUpdate else { return }
-        try update.before.restore(in: context)
-
-        var receipts = update.receipts
-        // Restoring also undid what a later update did before it was cut off. A plan of it that wasn't handled
-        // yet is still waiting, and will be used as usual.
-        let handled = memory.handledReceipts
-        receipts += (memory.unfinishedUpdate?.receipts ?? []).filter { handled.contains($0) && !receipts.contains($0) }
-        // An open question goes too, and its plan has no other result.
-        if let question = memory.removalQuestion, question.isWholePlan, !receipts.contains(question.receipt) {
-            receipts.append(question.receipt)
+        try settleCutOff(in: context, memory: memory)
+        var record = memory.record
+        guard let update = record.lastUpdate else { return }
+        for receipt in update.receipts { record.report(receipt, .undone) }
+        // An open question goes too, and a plan that contained nothing else has no other result.
+        if let question = record.removalQuestion, question.isWholePlan { record.report(question.receipt, .undone) }
+        record.removalQuestion = nil
+        record.lastUpdate = nil
+        try carryOut(record, planBefore: try savedPlan(in: context), in: context, memory: memory) {
+            try update.before.restore(in: context)
         }
-        for receipt in receipts { report(receipt, .undone, memory: memory) }
-        memory.removalQuestion = nil
-        memory.unfinishedUpdate = nil
-        memory.lastUpdate = nil
+    }
+}
+
+// MARK: Recording
+
+private extension MuseRecord {
+    mutating func report(_ receipt: String, _ status: PlanResult.Status, _ detail: String = "") {
+        unreported.append(PlanResult(receipt: receipt, status: status, detail: detail))
     }
 
-    // MARK: Helpers
-
-    /// Queues a result for the inbox. Repeating a step that was cut off doesn't queue it twice.
-    private static func report(
-        _ receipt: String, _ status: PlanResult.Status, _ detail: String = "", memory: MuseMemory
-    ) {
-        let result = PlanResult(receipt: receipt, status: status, detail: detail)
-        if !memory.unreported.contains(result) { memory.unreported.append(result) }
+    mutating func refuse(_ plan: WaitingPlan, _ error: ImportError) {
+        // The reason first, for the user; the field helps Muse find it. No quote from the plan.
+        let reason = error.field.map { "\(error.reason) (\($0))" } ?? error.reason
+        problem = PlanProblem(receivedAt: plan.receivedAt, reason: reason)
+        lineIsSeen = false
+        report(plan.receipt, .rejected, reason)
     }
 
-    private static func markHandled(_ receipt: String, memory: MuseMemory) {
-        if !memory.handledReceipts.contains(receipt) { memory.handledReceipts.append(receipt) }
+    /// Closes the open question when a newer plan replaces it: always the one from before this batch (`earlier`),
+    /// and one from this batch when the plan asks its own question or contains all its days.
+    mutating func closeQuestion(replacedBy plan: MusePlan, asksAgain: Bool, earlier: RemovalQuestion?) {
+        guard var question = removalQuestion else { return }
+        let planDays = Set(plan.file.planDays.map { NameKey.key($0.name) })
+        let isReplaced = question == earlier || asksAgain
+        question.days.removeAll { planDays.contains(NameKey.key($0)) }
+        guard isReplaced || question.days.isEmpty else {
+            removalQuestion = question
+            return
+        }
+        if question.isWholePlan { report(question.receipt, .rejected, "Replaced by a newer plan") }
+        removalQuestion = nil
     }
 }
 
 // MARK: Collecting what changed
 
-/// Adding the same thing twice changes nothing, because a plan that was cut off is gone through again.
+/// Several plans can be collected in one update; the same line isn't listed twice for a day.
 private extension MusePlanUpdate {
+    /// An update that hasn't changed `plan` yet.
+    init(receivedAt: Date, plan: PlanPicture) {
+        self.init(
+            receivedAt: receivedAt, receipts: [], addedDays: [], changedDays: [], unchangedDays: [],
+            libraryLines: [], before: plan, after: plan)
+    }
+
     mutating func add(receipt: String, receivedAt: Date) {
         if !receipts.contains(receipt) { receipts.append(receipt) }
         self.receivedAt = max(self.receivedAt, receivedAt)
