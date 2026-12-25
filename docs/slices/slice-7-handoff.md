@@ -90,12 +90,13 @@ Design: `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md`. Plan: `
 
 ### Checked
 
-- 646 unit tests pass, and the app and its UI tests compile.
+- 646 unit tests pass.
+- All 18 UI tests pass on an iPhone 17e simulator (iOS 27.3, 26 Dec 2026), two of them new for Progress.
+- Installed on the iPhone 13 on 26 Dec 2026, over the earlier version.
 
 ### Not checked
 
-- **The new UI tests (`ProgressUITests`) have not been run**, and the older ones have not been run again on this branch.
-- **Nothing has been checked on the iPhone.** The list is in README, "Manual test — slice 7, Progress". The ones that matter most: the numbers
+- **The user hasn't checked the screens on the iPhone yet.** The list is in README, "Manual test — slice 7, Progress". The ones that matter most: the numbers
   match History, scrolling when the drag starts on a chart, tapping a chart point, and swiping a body weight away.
 
 ### Decisions made while building
