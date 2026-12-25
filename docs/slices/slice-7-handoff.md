@@ -108,3 +108,21 @@ Merged to `main`: `d756125`.
 - Labels under a chart get a year only when the chart covers a year or more.
 - A comma and a point both work as the decimal mark in the body weight form.
 - A Muse file opened, or the Lock Screen card tapped, while the body weight form is open never closes the form. The file opens afterwards.
+
+## After the merge (26 Dec 2026)
+
+- **Import's "Last import" date** shows its year when it isn't this year, like Progress and History.
+- **Renewing the app's 7-day signing** is now a project skill, `renewing-the-iphone-app`: the user says "renew the app". A plain reinstall keeps
+  the old expiry date. Used for two real renewals; signing now lasts until 2 January 2027, about 1:40 am India time.
+- **The user hasn't started using the app for real workouts yet**; they will once everything is done. The iPhone checks above are still open.
+
+### Suggested next: a backup (not yet approved)
+
+The user asked for their workouts to survive a change of phone. Today the only copy is inside the app on the iPhone.
+Suggested as a small slice, before they start logging real workouts:
+
+- After every finished workout the app saves a full backup file to a folder the user picked once in iCloud Drive, and keeps the last few.
+  "Restore from backup" brings back workouts, plan and body weight on a new phone.
+- iCloud sync (CloudKit) needs the paid developer account, so it's out. A folder picked in the Files picker needs no such capability; saving to one
+  has not been tried on the iPhone yet. Google Drive's folder support is untested.
+- Mockup first. The test that matters most: restore into an empty app and compare everything.
