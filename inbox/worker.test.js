@@ -1,71 +1,11 @@
 // Run from the repo root: node --test "inbox/*.test.js"
-// All data and keys here are made up.
+// The app's door, and what both doors share. Muse's door is tested in mcp.test.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { timingSafeEqual } from "node:crypto";
-import worker from "./worker.js";
-import { makeD1 } from "./fake-d1.js";
-
-// Cloudflare has this comparison built in; Node keeps it in another place.
-crypto.subtle.timingSafeEqual ??= timingSafeEqual;
-
-// Keep what the inbox logs, so it stays out of the test output and can be checked.
-const logged = [];
-console.log = (...parts) => logged.push(parts.join(" "));
-
-const APP_KEY = "app-key-for-tests-0000000000000000";
-const MUSE_KEY = "muse-key-for-tests-000000000000000";
-const NOW = Date.UTC(2026, 0, 9, 10, 30);
-
-function makeEnv(extra = {}) {
-  return { DB: makeD1(), APP_KEY, MUSE_KEY, now: () => NOW, ...extra };
-}
-
-// Sends one request. `body` is turned into JSON unless it is already text.
-async function send(env, path, body, { method = "POST", key = APP_KEY, headers = {} } = {}) {
-  const request = new Request(`https://inbox.example${path}`, {
-    method,
-    headers: { ...(key && { Authorization: `Bearer ${key}` }), ...headers },
-    body: method === "GET" ? undefined : typeof body === "string" ? body : JSON.stringify(body ?? {}),
-  });
-  const response = await worker.fetch(request, env);
-  return { status: response.status, body: await response.json() };
-}
-
-const workout = (id, fingerprint = "f1") => ({
-  id,
-  startedAt: 1767600000,
-  fingerprint,
-  json: JSON.stringify({ title: `Made-up workout ${id}` }),
-});
-const document = (name, fingerprint = "f1") => ({ name, fingerprint, json: `{"made":"up ${name}"}` });
-const checklist = (workouts, documents = { plan: "f1", body: "f1" }) => ({
-  workouts: workouts.map(({ id, fingerprint }) => ({ id, fingerprint })),
-  documents,
-});
-
-async function rows(env, sql) {
-  return (await env.DB.prepare(sql).all()).results;
-}
-const storedWorkouts = (env) => rows(env, "SELECT * FROM workouts ORDER BY id");
-const storedDocuments = (env) => rows(env, "SELECT * FROM documents ORDER BY name");
-const lastSynced = async (env) =>
-  (await rows(env, "SELECT value FROM state WHERE key = 'last_synced_at'"))[0]?.value;
-
-// An env that already holds workouts w1 and w2 and both documents.
-async function filledEnv() {
-  const env = makeEnv();
-  const items = { workouts: [workout("w1"), workout("w2")], documents: [document("plan"), document("body")] };
-  assert.equal((await send(env, "/app/items", items)).status, 200);
-  return env;
-}
-
-async function addPlan(env, receipt, { receivedAt = "2026-01-09T08:00:00.000Z", status = "waiting" } = {}) {
-  await send(env, "/app/sync", checklist([])); // makes the tables
-  await env.DB.prepare("INSERT INTO plans VALUES (?, ?, 'hash', ?, ?, '')")
-    .bind(receipt, receivedAt, `{"made":"up ${receipt}"}`, status)
-    .run();
-}
+import {
+  APP_KEY, MUSE_KEY, NOW, addPlan, checklist, document, filledEnv, lastSynced, logged,
+  makeEnv, rows, send, storedDocuments, storedWorkouts, workout,
+} from "./test-helpers.js";
 
 test("setup: missing or weak settings are reported", async () => {
   const broken = [
@@ -95,8 +35,8 @@ test("keys: only the app's key opens the app's door", async () => {
   assert.equal((await send(env, "/app/nothing", body)).status, 404);
   assert.equal((await send(env, "/nothing", body)).status, 404);
   assert.equal((await send(env, "/nothing", body, { key: null })).status, 401);
-  // Muse's door: its own key only. Nothing is behind it yet.
-  assert.equal((await send(env, "/mcp", body, { key: MUSE_KEY })).status, 404);
+  // Muse's door: its own key only.
+  assert.equal((await send(env, "/mcp", body, { key: MUSE_KEY, method: "GET" })).status, 405);
   assert.equal((await send(env, "/mcp", body)).status, 401);
 });
 
@@ -159,7 +99,14 @@ test("a well-formed empty list empties workouts", async () => {
 
 test("a broken sync request is refused and deletes nothing", async () => {
   const env = await filledEnv();
-  const before = await storedWorkouts(env);
+  await send(env, "/app/sync", checklist([workout("w1"), workout("w2")])); // sets last_synced_at
+  env.now = () => NOW + 60_000;
+  const everything = async () => [
+    await storedWorkouts(env),
+    await storedDocuments(env),
+    await rows(env, "SELECT * FROM state"),
+  ];
+  const before = await everything();
   const documents = { plan: "f1", body: "f1" };
   const broken = [
     {},
@@ -180,7 +127,7 @@ test("a broken sync request is refused and deletes nothing", async () => {
   for (const body of broken) {
     assert.equal((await send(env, "/app/sync", body)).status, 400, JSON.stringify(body));
   }
-  assert.deepEqual(await storedWorkouts(env), before);
+  assert.deepEqual(await everything(), before);
 });
 
 test("items twice stores one row, with the newest content", async () => {
@@ -201,6 +148,8 @@ test("bad or oversized items are refused and nothing is stored", async () => {
     [413, { workouts: many, documents: [] }],
     [413, { workouts: [huge], documents: [] }],
     [400, { workouts: [good], documents: [document("notes")] }],
+    [400, { workouts: [good], documents: [document("plan"), document("plan", "f2")] }],
+    [400, { workouts: [good], documents: [document("plan"), document("body"), document("plan")] }],
     [400, { workouts: [good] }],
     [400, { documents: [] }],
     [400, { workouts: [good, { ...good, id: undefined }], documents: [] }],
@@ -258,21 +207,53 @@ test("plans/result refuses an unknown receipt or status", async () => {
   assert.deepEqual(await rows(env, "SELECT status FROM plans"), [{ status: "waiting" }]);
 });
 
+test("a failing database gives a plain 500, still logged, with no details", async () => {
+  const broken = () => {
+    throw new Error("secret-database-detail");
+  };
+  const env = makeEnv({ DB: { prepare: broken, batch: broken } });
+  logged.length = 0;
+
+  const reply = await send(env, "/app/sync", checklist([]));
+  assert.deepEqual(reply, { status: 500, body: { error: "Something went wrong in the inbox." } });
+  assert.deepEqual(logged.map((line) => JSON.parse(line)), [{ httpMethod: "POST", path: "/app/sync", status: 500 }]);
+});
+
 test("logs: no key or content is written", async () => {
   const env = makeEnv();
   await addPlan(env, "secret-receipt");
   logged.length = 0;
 
   const item = { ...workout("secret-id"), json: '{"title":"secret-title","note":"secret-note"}' };
-  await send(env, "/app/items", { workouts: [item], documents: [{ ...document("plan"), json: '"secret-json"' }] });
-  await send(env, "/app/sync", checklist([item]));
-  await send(env, "/app/sync", '{"note":"secret-note"');
-  await send(env, "/app/items", { workouts: [item], documents: [document("secret-name")] });
-  await send(env, "/app/plans/result", { receipt: "secret-receipt", status: "applied", detail: "secret-detail" });
-  await send(env, "/app/sync", checklist([]), { key: "secret-wrong-key" });
-  await send(env, `/app/${APP_KEY}`, {});
+  const call = (name, args) => ({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
+  const muse = { key: MUSE_KEY };
+  const foreign = { headers: { Origin: "https://secret-origin.example" } };
+  const requests = [
+    [200, env, "/app/items", { workouts: [item], documents: [{ ...document("plan"), json: '"secret-json"' }] }],
+    [200, env, "/app/sync", checklist([item])],
+    [400, env, "/app/sync", '{"note":"secret-note"'],
+    [400, env, "/app/items", { workouts: [item], documents: [document("secret-name")] }],
+    [200, env, "/app/plans/result", { receipt: "secret-receipt", status: "applied", detail: "secret-detail" }],
+    [401, env, "/app/sync", checklist([]), { key: "secret-wrong-key" }],
+    [404, env, `/app/${APP_KEY}`, {}],
+    [500, makeEnv({ MUSE_KEY: "secret-short" }), "/app/sync", checklist([item])],
+    [403, env, "/app/sync", checklist([item]), foreign],
+    [405, env, "/app/sync", undefined, { method: "GET" }],
+    [413, env, "/app/items", "secret".repeat(200_000)],
+    [200, env, "/mcp", call("get_workouts", {}), muse],
+    [200, env, "/mcp", call("send_plan", { version: 1, note: "secret-note" }), muse],
+    [200, env, "/mcp", call("secret-tool", {}), muse],
+    [400, env, "/mcp", '{"note":"secret-note"', muse],
+    [401, env, "/mcp", call("get_plan", {}), { key: APP_KEY }],
+    [403, env, "/mcp", call("get_plan", {}), { ...muse, ...foreign }],
+    [405, env, "/mcp", undefined, { ...muse, method: "GET" }],
+    [413, env, "/mcp", "secret".repeat(200_000), muse],
+  ];
+  for (const [status, target, path, body, options] of requests) {
+    assert.equal((await send(target, path, body, options)).status, status, `${path} ${status}`);
+  }
 
-  assert.equal(logged.length, 7);
+  assert.equal(logged.length, requests.length);
   const all = logged.join("\n");
   for (const secret of ["secret", APP_KEY, MUSE_KEY, "Made-up", "f1"]) {
     assert.ok(!all.includes(secret), `the log contains ${secret}`);
