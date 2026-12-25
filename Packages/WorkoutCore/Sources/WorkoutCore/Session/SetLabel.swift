@@ -24,7 +24,7 @@ extension WorkoutSession {
         guard let siblings = set.workoutExercise?.sets else { return set.setIndex + 1 }
         let earlierNormal = Set(
             siblings
-                .filter { $0.setType == .normal && $0.setIndex < set.setIndex }
+                .filter { $0.isAlive && $0.setType == .normal && $0.setIndex < set.setIndex }
                 .map(\.setIndex)
         )
         return earlierNormal.count + 1

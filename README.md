@@ -67,7 +67,7 @@ Do these on the iPhone 13 (tick each box):
 - [ ] During a workout the phone auto-locks as usual, even with the workout screen open (this saves battery).
 - [ ] ⋯ → Add Note on an exercise: the note shows under its name for today only; the plan day is unchanged.
 - [ ] Mark set 2 of a 3-set exercise as a drop set: labels read "1, D, 2", and after ticking set 1 the rest bar says "next: Drop set · …".
-- [ ] Finish one exercise (it folds), then use Move Up/Down on another: it always moves past the next unfinished exercise.
+- [ ] Finish one exercise (it closes and the next opens), then use Move Up/Down on another: it always moves past the next unfinished exercise.
 
 **Focus modes:** a free Apple account can't use "time-sensitive" notifications, so a Focus (Sleep, Work…) can hold back
 "Rest over". To let it through: Settings → Focus → your Focus → Apps → Add → Workout.
@@ -109,15 +109,16 @@ An exercise with no guide shows Muse's form cues instead, with no video.
 
 Do these on the iPhone 13.
 
-- [ ] Every video plays, shows the right exercise and agrees with its tips (all 36).
-- [ ] The sheet opens from the day screen, an open workout card, a finished (folded) exercise, Add Exercise, Replace Exercise, Edit Day and History. The picture with the play mark opens only the sheet; the rest of its row still does what it did before.
-- [ ] In airplane mode the tips show and the video says it needs internet. "Try again" works once back online.
+- [x] Every video plays, shows the right exercise and agrees with its tips (all 37).
+- [x] The sheet opens from the day screen, an open workout card, a closed exercise, Add Exercise, Replace Exercise, Edit Day and History. The picture with the play mark opens only the sheet; the rest of its row still does what it did before.
+- [x] In airplane mode the tips show and the video says it needs internet. "Try again" works once back online.
 - [ ] With music playing, open the sheet and play a video: the music keeps going.
-- [ ] The phone locks by itself after the video ends, after a pause, and after the sheet closes.
-- [ ] Open the sheet during a rest: "Rest over" still arrives, and the rest bar is right after closing.
-- [ ] "Find on YouTube" opens the right search, also for an exercise with no guide.
-- [ ] The YouTube logo on a playing video opens that video in YouTube.
-  **Known issue, being looked into:** YouTube opens, but not always on that video.
+- [x] The phone locks by itself after the video ends.
+- [ ] It also does after a pause, and after the sheet closes.
+- [x] Open the sheet during a rest: "Rest over" still arrives, and the rest bar is right after closing.
+- [x] "Find on YouTube" opens the right search.
+- [ ] It does so for an exercise with no guide too.
+- [x] The YouTube logo on a playing video opens that video in YouTube.
 - [ ] Scroll until less than half of the video area shows, then tap Play video: it moves fully into view.
 - [ ] Open a Muse file from Files while the sheet is open on a day: the sheet closes and the import preview appears.
 - [ ] Memory: in Xcode choose Open Developer Tool → Instruments → **Activity Monitor**, pick the iPhone and press Record.
@@ -125,6 +126,14 @@ Do these on the iPhone 13.
   After closing, the number of WebContent processes and the memory of both level off instead of growing each time.
   (Xcode's own memory gauge isn't enough: it shows only Workout, and the video plays in the WebContent processes.)
 - [ ] VoiceOver and the largest text size work on the sheet and the exercise pictures.
+
+### Manual test — one open exercise
+
+- [x] Starting a workout opens only the first exercise. Ticking its last set closes it and opens the next.
+- [x] Tapping a closed exercise opens it and closes the other; what you typed and ticked is still there.
+- [x] Close the workout screen mid-exercise and resume: the exercise you were doing is open.
+- [x] Remove, Replace, Move Up/Down and Add Exercise behave with one exercise open.
+- [ ] Editing a finished workout from History shows every exercise open.
 
 ## Apple Watch
 

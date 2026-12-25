@@ -40,7 +40,7 @@ final class ExerciseDemoUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Next"].exists, "the keyboard has closed")
     }
 
-    func testFoldedRowPicture() throws {
+    func testFinishedExerciseClosesAndNextOpens() throws {
         let app = launchApp()
         startPull(app)
         // A fresh store has no history, so every box is blank: fill in Lat Pulldown's 3 sets, then tick them.
@@ -57,21 +57,47 @@ final class ExerciseDemoUITests: XCTestCase {
         }
 
         let options = app.buttons["Options for Lat Pulldown"]
-        XCTAssertTrue(options.waitForNonExistence(timeout: 5), "the finished exercise folds")
-        let info = app.buttons["How to do Lat Pulldown"]
-        // Folding scrolls on to the next exercise, which can leave the folded row under the stats header.
-        scrollBelowHeader(info, in: app)
-        tap(info, "the folded row has a demo picture")
+        XCTAssertTrue(options.waitForNonExistence(timeout: 5), "the finished exercise closes")
+        let nextOptions = app.buttons["Options for Single-Arm Cable Lat Pulldown"]
+        XCTAssertTrue(nextOptions.waitForExistence(timeout: 5), "the next exercise opens")
+
+        let picture = app.buttons["How to do Lat Pulldown"]
+        scrollBelowHeader(picture, in: app)
+        tap(picture, "the closed row has a demo picture")
         expectDemo(app)
         closeDemo(app)
-        XCTAssertFalse(options.exists, "the row is still folded")
+        XCTAssertFalse(options.exists, "the row is still closed")
 
-        let row = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH 'Lat Pulldown' AND label CONTAINS '3/3'")).firstMatch
-        // Known issue: opening the sheet right after a fold can scroll the list back by one row.
+        let row = closedRow("Lat Pulldown", setsDone: "3 of 3", in: app)
         scrollBelowHeader(row, in: app)
-        tap(row, "the folded row is a button")
-        XCTAssertTrue(options.waitForExistence(timeout: 5), "tapping the row still unfolds it")
+        tap(row, "the closed row is a button")
+        XCTAssertTrue(options.waitForExistence(timeout: 5), "tapping the row opens it again")
+        XCTAssertTrue(nextOptions.waitForNonExistence(timeout: 5), "and closes the other one")
+    }
+
+    func testOnlyOneExerciseIsOpen() throws {
+        let app = launchApp()
+        startPull(app)
+        let lat = app.buttons["Options for Lat Pulldown"]
+        XCTAssertTrue(lat.waitForExistence(timeout: 5), "the first exercise is open")
+        XCTAssertFalse(app.buttons["Options for Single-Arm Cable Lat Pulldown"].exists, "the second is closed")
+        XCTAssertFalse(app.buttons["Options for Chest-Supported Dumbbell Row"].exists, "the third is closed")
+
+        let weight = app.textFields["Kilograms, set 1"].firstMatch
+        tap(weight, "the first set has a weight box")
+        weight.typeText("70")
+        // The keyboard stays up on purpose: switching exercises must keep what was typed.
+
+        tap(closedRow("Chest-Supported Dumbbell Row", setsDone: "0 of 2", in: app), "a closed exercise is a button")
+        XCTAssertTrue(app.buttons["Options for Chest-Supported Dumbbell Row"].waitForExistence(timeout: 5),
+                      "tapping it opens it")
+        XCTAssertTrue(lat.waitForNonExistence(timeout: 5), "and closes the first")
+
+        let latRow = closedRow("Lat Pulldown", setsDone: "0 of 3", in: app)
+        scrollBelowHeader(latRow, in: app)
+        tap(latRow, "the first exercise is now a closed row")
+        XCTAssertTrue(lat.waitForExistence(timeout: 5), "it opens again")
+        XCTAssertEqual(weight.value as? String, "70", "with the typed weight still there")
     }
 
     func testPickerPictureDoesNotPick() throws {
@@ -166,6 +192,10 @@ final class ExerciseDemoUITests: XCTestCase {
 
     private func dayOneCard(_ app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Day 1'")).firstMatch
+    }
+
+    private func closedRow(_ name: String, setsDone: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@ AND value == %@", name, "\(setsDone) sets done")).firstMatch
     }
 
     /// Lat Pulldown's row in Edit Day. Only lists are searched: the day screen behind the sheet has a similar row.

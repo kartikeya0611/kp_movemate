@@ -57,7 +57,7 @@ Regenerate the images and this table with `scripts/fetch-exercise-images.sh`.
 
 ## Exercise videos
 
-Streamed from YouTube in its embedded player; never downloaded or stored. The IDs live in `data/exercise-guides.json`. Main channel: Renaissance Periodization (25 of 36), with gaps filled from OPEX Fitness (5), PureGym (4), Rob Morgan (1) and VIVEHealthandFitness (1).
+Streamed from YouTube in its embedded player; never downloaded or stored. The IDs live in `data/exercise-guides.json`. Main channel: Renaissance Periodization (25 of 37), with gaps filled from OPEX Fitness (5), PureGym (4), Rob Morgan (1), VIVEHealthandFitness (1) and FIT.nl (1).
 
 **How they were chosen (25 Dec 2026):** by title, channel, length, view count, HD and whether embedding is allowed, plus three still frames from each. **None was watched in full.** Views are as of that date.
 
@@ -99,3 +99,4 @@ Streamed from YouTube in its embedded player; never downloaded or stored. The ID
 | Dumbbell Concentration Curls | [How To Do Concentration Curls](https://www.youtube.com/watch?v=llD6MImgqe8) | PureGym | 22 s | 23,078 |
 | Cable Wood Chop | [Cable Woodchop (High to Low) / Best Exercise for Core / Rotational Movement Patterns](https://www.youtube.com/watch?v=gcGNypjIQDo) | Rob Morgan | 35 s | 285,032 |
 | Treadmill Incline Walk | [How to properly walk on incline on a treadmill](https://www.youtube.com/watch?v=9ccVxEvWtpA) | VIVEHealthandFitness | 44 s | 98,298 |
+| Incline Press Machine (not in the seed plan) | [Incline machine chest press: train your upper chest \| technique and tips](https://www.youtube.com/watch?v=LiDArz1R2NU) | FIT.nl | 20 s | 10,584 |
