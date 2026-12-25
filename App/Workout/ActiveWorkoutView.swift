@@ -43,6 +43,13 @@ struct ActiveWorkoutView: View {
     @State private var showingNothingLogged = false
     @FocusState private var focus: SetFieldFocus?
 
+    init(workout: Workout, mode: Mode) {
+        self.workout = workout
+        self.mode = mode
+        // Set before the first frame, so the open exercise doesn't pop open. SwiftUI keeps only the first value.
+        _openID = State(initialValue: mode == .live && workout.isAlive ? OpenExercise.current(in: workout) : nil)
+    }
+
     var body: some View {
         let ordered = orderedExercises
         NavigationStack {
@@ -66,14 +73,14 @@ struct ActiveWorkoutView: View {
                 .onChange(of: progress) { old, new in
                     progressChanged(old: old, new: new)
                 }
-                .onChange(of: openID) { _, id in
-                    guard let id else { return }
-                    // Scrolls only as far as needed to show the whole open exercise.
-                    withAnimation { proxy.scrollTo(id) }
+                .onAppear {
+                    if let openID { proxy.scrollTo(openID) }
                 }
-            }
-            .onAppear {
-                if mode == .live, openID == nil { openID = OpenExercise.current(in: workout) }
+                .onChange(of: openPlace) { _, place in
+                    guard let place else { return }
+                    // Scrolls only as far as needed to show the whole open exercise.
+                    withAnimation { proxy.scrollTo(place.id) }
+                }
             }
             .background(Theme.background)
             .safeAreaInset(edge: .bottom) {
@@ -210,6 +217,17 @@ struct ActiveWorkoutView: View {
         return Progress(all: Set(items.map(\.id)), completed: Set(items.filter(WorkoutSummary.isComplete).map(\.id)))
     }
 
+    /// The open exercise and where it is in the list. It can move while open: finished exercises go to the top.
+    private struct OpenPlace: Equatable {
+        var id: UUID
+        var index: Int
+    }
+
+    private var openPlace: OpenPlace? {
+        guard let openID, let index = orderedExercises.firstIndex(where: { $0.id == openID }) else { return nil }
+        return OpenPlace(id: openID, index: index)
+    }
+
     private var firstSetID: UUID? {
         workout.sortedExercises.first(where: \.isAlive)?.sortedSets.first(where: \.isAlive)?.id
     }
@@ -238,10 +256,10 @@ struct ActiveWorkoutView: View {
         demo = ExerciseGuides.demo(for: exercise)
     }
 
-    /// Opens an exercise the user tapped; the one that was open closes. Closes the keyboard first, which also
-    /// saves what was typed.
+    /// Opens an exercise the user tapped; the one that was open closes. What was typed there is saved
+    /// first, because its boxes disappear before they could do it themselves.
     private func open(_ item: WorkoutExercise) {
-        focus = nil
+        saveTypedValues()
         withAnimation { openID = item.id }
     }
 

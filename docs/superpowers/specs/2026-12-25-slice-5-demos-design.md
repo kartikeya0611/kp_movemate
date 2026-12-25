@@ -48,7 +48,7 @@ What it shows when something is missing:
 |---|---|
 | Day screen | Anywhere on the exercise's row (nothing else there is tappable) |
 | Workout, open card (also when editing a past workout) | The picture or name |
-| Workout, finished folded row | The picture; the rest of the row still folds and unfolds |
+| Workout, closed row | The picture; the rest of the row opens the exercise |
 | Add / Replace Exercise list | The picture; the row still picks the exercise |
 | Plan editor, Edit Day list | The picture (new in this list); the row still opens sets and rest |
 | History, a finished workout | The picture (new here) or the name |

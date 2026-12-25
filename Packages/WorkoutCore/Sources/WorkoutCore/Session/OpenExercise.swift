@@ -14,7 +14,7 @@ public enum OpenExercise {
     /// - Parameter justCompleted: The exercises whose last unticked set was ticked in this change.
     public static func afterChange(open: UUID?, justCompleted: Set<UUID>, in workout: Workout) -> UUID? {
         // A deleted exercise can still be listed for a moment, and its properties must not be read.
-        let living = workout.exercises.filter { !$0.isDeleted && $0.modelContext != nil }
+        let living = workout.exercises.filter(\.isAlive)
         if let open, !justCompleted.contains(open), living.contains(where: { $0.id == open }) {
             return open
         }

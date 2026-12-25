@@ -4,6 +4,8 @@ import WorkoutCore
 /// An exercise closed to one line on the live workout screen: "Lat Pulldown 0/3", or "3/3 ✓" once finished.
 /// Tap it to open the exercise; tap its picture to see how to do it.
 struct ClosedExerciseRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let item: WorkoutExercise
     let open: () -> Void
     let showDemo: (Exercise) -> Void
@@ -32,8 +34,8 @@ struct ClosedExerciseRow: View {
                 Text(name)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(isComplete ? .secondary : .primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text("\(counts.done)/\(counts.total)")
                     .font(.subheadline.monospacedDigit())
@@ -54,7 +56,8 @@ struct ClosedExerciseRow: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(name), \(counts.done)/\(counts.total)")
+            .accessibilityLabel(name)
+            .accessibilityValue("\(counts.done) of \(counts.total) sets done")
             .accessibilityHint("Shows the sets")
         }
     }
