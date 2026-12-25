@@ -13,15 +13,10 @@ struct WatchRootView: View {
         let now = max(redrawnAt, .now)
         NavigationStack {
             screen(at: now)
-                .toolbar {
-                    if store.isOffline(at: now) {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Label("Phone not connected", systemImage: "iphone.slash")
-                                .labelStyle(.iconOnly)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
+                .navigationTitle {
+                    title(at: now)
                 }
+                .navigationBarTitleDisplayMode(.inline)
         }
         .task(id: store.nextChange(after: now)) {
             await redraw(at: store.nextChange(after: now))
@@ -32,6 +27,26 @@ struct WatchRootView: View {
         }
     }
 
+    /// The line beside the clock. The offline icon is part of it and not a toolbar button,
+    /// which would take the room that "Set 2 of 3 · L" needs on the 40 mm Watch.
+    private func title(at date: Date) -> some View {
+        HStack(spacing: 4) {
+            if store.isOffline(at: date) {
+                Image(systemName: "iphone.slash")
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Phone not connected")
+            }
+            switch store.screen(at: date) {
+            case .set(let current, next: _): Text(current.title)
+            case .rest: Text("Rest")
+            case .noWorkout, .allDone: EmptyView()
+            }
+        }
+        .font(.footnote)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+    }
+
     @ViewBuilder
     private func screen(at date: Date) -> some View {
         switch store.screen(at: date) {
@@ -39,10 +54,11 @@ struct WatchRootView: View {
             message("Start a workout on your iPhone", systemImage: "dumbbell.fill")
         case .allDone:
             message("All sets done. Finish on your iPhone.", systemImage: "checkmark.circle.fill")
-        case .set(let current, next: _):
-            placeholder(current.title, for: current)
+        case .set(let current, let next):
+            SetScreen(store: store, current: current, next: next)
+                .id(current.row.id)
         case .rest(_, let next):
-            placeholder("Rest", for: next)
+            restPlaceholder(for: next)
         }
     }
 
@@ -58,11 +74,9 @@ struct WatchRootView: View {
         }
     }
 
-    /// Stands in for the set and rest screens until they are built.
-    private func placeholder(_ title: String, for queued: QueuedSet?) -> some View {
+    /// Stands in for the rest screen until it is built.
+    private func restPlaceholder(for queued: QueuedSet?) -> some View {
         VStack {
-            Text(title)
-                .font(.headline)
             if let queued {
                 Text(queued.slot.name)
                 Text(queued.valuesText)
@@ -95,6 +109,6 @@ struct WatchRootView: View {
     }
 }
 
-#Preview("Set") {
-    WatchRootView(store: SampleWorkout.makeStore(.set))
+#Preview("Rest") {
+    WatchRootView(store: SampleWorkout.makeStore(.rest))
 }

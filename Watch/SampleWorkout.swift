@@ -9,8 +9,14 @@ enum SampleStart: String, CaseIterable {
     case rest = "-sampleRest"
     /// The left side of the first one-sided set.
     case oneSided = "-sampleOneSided"
-    /// The walk at the end.
+    /// The first of the two walks at the end.
     case cardio = "-sampleCardio"
+    /// A bodyweight set with no reps yet, so it can't be ticked.
+    case bodyweight = "-sampleBodyweight"
+    /// The only set left, at 102.5 kg.
+    case lastSet = "-sampleLastSet"
+    /// The same as `set`, with the phone out of reach.
+    case offline = "-sampleOffline"
 
     /// The one asked for at launch, or nil for the real app.
     static var requested: SampleStart? {
@@ -24,7 +30,8 @@ enum SampleWorkout {
     static func makeStore(_ start: SampleStart) -> WatchStore {
         // A new file each time, so every launch starts the same and the real one is never touched.
         let file = URL.temporaryDirectory.appending(path: "sample-\(UUID().uuidString).json")
-        let store = WatchStore(fileURL: file, sender: SilentSender(), alerts: SilentAlerts())
+        let sender = SilentSender(isPhoneReachable: start != .offline)
+        let store = WatchStore(fileURL: file, sender: sender, alerts: SilentAlerts())
         store.receive(snapshot(start, at: .now), now: .now)
         return store
     }
@@ -43,23 +50,42 @@ enum SampleWorkout {
                 ]
             }
         )
-        let walk = slot("Incline Walk", kind: .cardio, order: 2, reps: nil, restSeconds: 0, rows: [
+        var walk = slot("Incline Walk", kind: .cardio, order: 2, reps: nil, restSeconds: 0, rows: [
             row(
                 set: 0, of: 1, order: 0,
                 values: SetValues(durationMinutes: 15, speedKmh: 5.5, inclinePercent: 6), rest: nil
+            ),
+        ])
+        var coolDown = slot("Cool-Down Walk", kind: .cardio, order: 3, reps: nil, restSeconds: 0, rows: [
+            row(
+                set: 0, of: 1, order: 0,
+                values: SetValues(durationMinutes: 5, speedKmh: 4, inclinePercent: 0), rest: nil
             ),
         ])
 
         // Tick everything before the starting point.
         let lastTick = date.addingTimeInterval(-40)
         switch start {
-        case .set, .rest:
+        case .set, .rest, .offline:
             pulldown.rows[0].completedAt = lastTick
         case .oneSided:
             tickAll(&pulldown, at: lastTick)
         case .cardio:
             tickAll(&pulldown, at: lastTick.addingTimeInterval(-600))
             tickAll(&oneSided, at: lastTick)
+        case .bodyweight:
+            pulldown.name = "Pull-Up"
+            for index in pulldown.rows.indices {
+                pulldown.rows[index].values = .empty
+            }
+        case .lastSet:
+            let earlier = lastTick.addingTimeInterval(-600)
+            tickAll(&oneSided, at: earlier)
+            tickAll(&walk, at: earlier)
+            tickAll(&coolDown, at: earlier)
+            tickAll(&pulldown, at: lastTick)
+            pulldown.rows[2].completedAt = nil
+            pulldown.rows[2].values = SetValues(weightKg: 102.5, reps: 12)
         }
 
         let rest = RestTimer(
@@ -70,7 +96,7 @@ enum SampleWorkout {
             revision: 1,
             workout: WorkoutSnapshot.Info(
                 id: UUID(), title: "Pull", planDayID: nil, startedAt: date.addingTimeInterval(-1200),
-                exercises: [pulldown, oneSided, walk]
+                exercises: [pulldown, oneSided, walk, coolDown]
             ),
             rest: start == .rest ? rest : nil
         )
@@ -106,7 +132,12 @@ enum SampleWorkout {
 
 /// Sends nothing.
 private final class SilentSender: CommandSending {
-    let isPhoneReachable = true
+    let isPhoneReachable: Bool
+
+    init(isPhoneReachable: Bool) {
+        self.isPhoneReachable = isPhoneReachable
+    }
+
     func send(_ commands: [WatchCommand]) {}
 }
 
