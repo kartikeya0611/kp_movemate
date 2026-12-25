@@ -1,30 +1,31 @@
 # Step 1 results: can Muse use a small web inbox?
 
-**Decided by the user, 2026-12-26: MCP only**, so other AI apps can be connected later.
-`worker.js` is now an MCP test server. Muse has not been tested with it yet; the results
-below are from the plain web API version (commit `6234846`).
-
 Tested 2026-12-26 with `worker.js` (made-up data, nothing stored) on Cloudflare's free plan.
+**Decided by the user: MCP only**, so other AI apps can be connected later.
 
-| Check | Result |
-|---|---|
-| Muse reads a workout (plain web API, bearer key) | Works. Every set correct, including left/right and bodyweight |
-| Muse sends a plan (`POST /plan`) | Works. Status 201 in Cloudflare's logs, in our plan format |
-| New chat, no setup repeated | Works, as reported by the user |
-| iPhone reaches the inbox | Works in Safari, on home Wi-Fi and on mobile data |
-| MCP server | Not tested yet |
-| Scheduled tasks in Muse, WhatsApp | Not tested |
+| Check | MCP server (chosen) | Plain web API (tested first, commit `6234846`) |
+|---|---|---|
+| Muse reads a workout | Works, every set correct | Works, every set correct |
+| Muse sends a plan | Works, receipt code matched the logs | Works, status 201 in the logs |
+| New chat, no setup repeated | Works, seen in the logs | Works, as reported by the user |
 
-## How Muse was connected
+The iPhone reaches the inbox in Safari, on home Wi-Fi and on mobile data.
+Not tested: Muse's scheduled tasks, and Muse in WhatsApp.
 
-1. In the Muse app, the user sent the hostname, the auth type (`api_key`, placement
-   `bearer_header`), and a short description of the two operations.
-2. The message asked Muse to start its Secure Vault setup, so the key stays out of the chat.
-3. Muse saved the connector as "Workout Inbox" and checked the key with a read.
+## How Muse was connected (MCP)
+
+1. In the Muse app, the user sent the server URL (ending in `/mcp`), the transport
+   (Streamable HTTP) and the auth type (`api_key`, placement `bearer_header`).
+2. The key is entered in Muse's Secure Vault prompt, never in the chat. When the connector was
+   switched from the API to MCP, Muse reused the stored key without asking again.
+3. Muse listed the two tools, then read the workout.
 
 ## Worth knowing
 
-- Muse sends its own user agent, `Muse-Workout-Inbox/1.0`. Cloudflare did not block it.
-- Muse says it re-reads before retrying an uncertain send, and asks for sends that are safe
-  to repeat. The same plan arriving twice must count as one.
+- Muse speaks the older MCP style: version `2025-11-25`, with an `initialize` call. The
+  July 2026 style (`2026-07-28`) passes local checks but no real AI app has used it here.
+- Muse sends the user agent `Muse-Workout-Inbox/1.0`. Cloudflare did not block it.
+- Muse sent the plan in our plan format, including the `exercises` list.
+- Muse says it re-reads before retrying an uncertain send. The same plan arriving twice must
+  count as one.
 - In Cloudflare, add the key as type **Secret**. As **Text**, the value stays readable there.
