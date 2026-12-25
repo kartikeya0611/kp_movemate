@@ -152,7 +152,7 @@ struct ExerciseBlockView: View {
                 noteDraft = item.notes
                 editingNote = true
             }
-            // A finished exercise sits folded at the top in the live workout, so moving it means nothing there.
+            // Finished exercises sit at the top in the live workout, so moving it means nothing there.
             if !(mode == .live && WorkoutSummary.isComplete(item)) {
                 Button("Move Up", systemImage: "arrow.up") { move(by: -1) }
                     .disabled(!canMove(by: -1))
@@ -208,7 +208,7 @@ struct ExerciseBlockView: View {
         PlanSummary.displayNotes(item.notes)
     }
 
-    /// In the live workout, finished exercises are folded at the top, so Move skips them: the exercise always
+    /// In the live workout, finished exercises are at the top, so Move skips them: the exercise always
     /// visibly moves among the unfinished ones. Editing a finished workout shows everything in plan order.
     private func skipsInMove(_ other: WorkoutExercise) -> Bool {
         mode == .live && WorkoutSummary.isComplete(other)

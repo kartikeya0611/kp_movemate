@@ -5,7 +5,7 @@ import WorkoutCore
 /// One row of the set table: set label (tap for Normal / Warm-up / Drop), last time's values,
 /// the number boxes (kg + reps, or min + km/h + incline for cardio) and the ✓ button. Swipe left to delete.
 ///
-/// Each keystroke that forms a valid number is written to the model straight away (so a row that folds
+/// Each keystroke that forms a valid number is written to the model straight away (so a row that closes
 /// or disappears never loses it), but the context is saved only when the row loses focus, on Return,
 /// on ✓, and when the workout screen closes or the app leaves the foreground.
 /// A row can be ticked only once it has reps (strength) or minutes (cardio).

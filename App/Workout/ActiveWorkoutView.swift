@@ -2,14 +2,14 @@ import SwiftData
 import SwiftUI
 import WorkoutCore
 
-/// The gym screen: one scrolling list of exercises with their set tables. Finished exercises fold to
-/// one line at the top (live mode), so what's left to do is always near the top.
+/// The gym screen: one scrolling list of exercises. In live mode only one is open with its set table; the others
+/// are closed to one line, finished ones at the top. Finishing the open exercise opens the next.
 /// Every change saves straight away (the session survives the app being killed).
 struct ActiveWorkoutView: View {
     enum Mode {
         /// The workout in progress.
         case live
-        /// Editing a finished workout from History (no folding, no rest timer, no unticking).
+        /// Editing a finished workout from History (every exercise open, no rest timer, no unticking).
         case edit
     }
 
@@ -34,10 +34,10 @@ struct ActiveWorkoutView: View {
     let workout: Workout
     let mode: Mode
 
-    /// Finished exercises the user tapped open again.
-    @State private var expanded: Set<UUID> = []
+    /// The one open exercise in live mode, or nil when every set is ticked.
+    @State private var openID: UUID?
     @State private var pickerTarget: PickerTarget?
-    /// The exercise demo open over this screen, or nil. Kept here, not in a row: a row can fold while it is open.
+    /// The exercise demo open over this screen, or nil. Kept here, not in a row: a row can close while it is open.
     @State private var demo: ExerciseDemo?
     @State private var confirmingFinish = false
     @State private var showingNothingLogged = false
@@ -63,9 +63,17 @@ struct ActiveWorkoutView: View {
                 }
                 .swipeActionsContainer()
                 .scrollDismissesKeyboard(.interactively)
-                .onChange(of: completedIDs) { old, new in
-                    exercisesCompleted(old: old, new: new, proxy: proxy)
+                .onChange(of: progress) { old, new in
+                    progressChanged(old: old, new: new)
                 }
+                .onChange(of: openID) { _, id in
+                    guard let id else { return }
+                    // Scrolls only as far as needed to show the whole open exercise.
+                    withAnimation { proxy.scrollTo(id) }
+                }
+            }
+            .onAppear {
+                if mode == .live, openID == nil { openID = OpenExercise.current(in: workout) }
             }
             .background(Theme.background)
             .safeAreaInset(edge: .bottom) {
@@ -115,21 +123,10 @@ struct ActiveWorkoutView: View {
 
     @ViewBuilder
     private func exerciseView(_ item: WorkoutExercise) -> some View {
-        if isFolded(item) {
-            let isOpen = expanded.contains(item.id)
-            VStack(spacing: 8) {
-                FoldedExerciseRow(
-                    item: item,
-                    isExpanded: isOpen,
-                    toggle: { withAnimation { toggleExpanded(item) } },
-                    showDemo: showDemo
-                )
-                if isOpen {
-                    block(item)
-                }
-            }
-        } else {
+        if isOpen(item) {
             block(item)
+        } else {
+            ClosedExerciseRow(item: item, open: { open(item) }, showDemo: showDemo)
         }
     }
 
@@ -194,7 +191,7 @@ struct ActiveWorkoutView: View {
 
     // MARK: - Derived
 
-    /// Live mode: finished exercises first (they fold), then the rest in workout order. Edit mode: workout order.
+    /// Live mode: finished exercises first, then the rest in workout order. Edit mode: workout order.
     private var orderedExercises: [WorkoutExercise] {
         // Skips an exercise removed a moment ago that the relationship may still list.
         let items = workout.sortedExercises.filter(\.isAlive)
@@ -202,8 +199,15 @@ struct ActiveWorkoutView: View {
         return items.filter(WorkoutSummary.isComplete) + items.filter { !WorkoutSummary.isComplete($0) }
     }
 
-    private var completedIDs: Set<UUID> {
-        Set(workout.exercises.filter { $0.isAlive && WorkoutSummary.isComplete($0) }.map(\.id))
+    /// What decides which exercise is open: the exercises there are, and which of them are finished.
+    private struct Progress: Equatable {
+        var all: Set<UUID>
+        var completed: Set<UUID>
+    }
+
+    private var progress: Progress {
+        let items = workout.exercises.filter(\.isAlive)
+        return Progress(all: Set(items.map(\.id)), completed: Set(items.filter(WorkoutSummary.isComplete).map(\.id)))
     }
 
     private var firstSetID: UUID? {
@@ -215,8 +219,8 @@ struct ActiveWorkoutView: View {
         workout.sets.contains(where: \.isCompleted)
     }
 
-    private func isFolded(_ item: WorkoutExercise) -> Bool {
-        mode == .live && WorkoutSummary.isComplete(item)
+    private func isOpen(_ item: WorkoutExercise) -> Bool {
+        mode == .edit || item.id == openID
     }
 
     private var finishMessage: Text {
@@ -234,31 +238,26 @@ struct ActiveWorkoutView: View {
         demo = ExerciseGuides.demo(for: exercise)
     }
 
-    private func toggleExpanded(_ item: WorkoutExercise) {
-        if expanded.contains(item.id) {
-            expanded.remove(item.id)
-        } else {
-            expanded.insert(item.id)
-        }
+    /// Opens an exercise the user tapped; the one that was open closes. Closes the keyboard first, which also
+    /// saves what was typed.
+    private func open(_ item: WorkoutExercise) {
+        focus = nil
+        withAnimation { openID = item.id }
     }
 
-    /// When a tick completes an exercise it folds; scroll to the first exercise still to do.
-    private func exercisesCompleted(old: Set<UUID>, new: Set<UUID>, proxy: ScrollViewProxy) {
-        let justCompleted = new.subtracting(old)
-        // Only finished exercises can be open-after-folding; a newly finished one starts folded.
-        expanded = expanded.intersection(new).subtracting(justCompleted)
-        guard mode == .live, !justCompleted.isEmpty,
-              let next = orderedExercises.first(where: { !WorkoutSummary.isComplete($0) }) else { return }
-        withAnimation {
-            proxy.scrollTo(next.id, anchor: .top)
-        }
+    /// Opens the next exercise when the open one is finished (here or on the Watch) or removed.
+    private func progressChanged(old: Progress, new: Progress) {
+        guard mode == .live else { return }
+        let justCompleted = new.completed.subtracting(old.completed)
+        withAnimation { openID = OpenExercise.afterChange(open: openID, justCompleted: justCompleted, in: workout) }
     }
 
-    /// "Next" on the keyboard: kg → reps → the next row's kg, across exercises; past the last box it closes the keyboard.
+    /// "Next" on the keyboard: kg → reps → the next row's kg, through the open exercises; past the last box it
+    /// closes the keyboard.
     private func focusNextField() {
         guard let current = focus else { return }
         let order = orderedExercises
-            .filter { !isFolded($0) || expanded.contains($0.id) }
+            .filter(isOpen)
             .flatMap { item in
                 let fields = SetField.fields(for: item.exercise?.kind ?? .strength)
                 return item.sortedSets.filter(\.isAlive).flatMap { set in fields.map { SetFieldFocus(setID: set.id, field: $0) } }
@@ -322,8 +321,7 @@ struct ActiveWorkoutView: View {
     private func add(_ exercise: Exercise) {
         let completedAt = mode == .edit ? workout.startedAt : nil
         do {
-            let item = try WorkoutSession.addExercise(exercise, to: workout, completedAt: completedAt, in: modelContext)
-            expanded.remove(item.id)
+            try WorkoutSession.addExercise(exercise, to: workout, completedAt: completedAt, in: modelContext)
         } catch {
             appState.report(error, while: "add the exercise")
         }

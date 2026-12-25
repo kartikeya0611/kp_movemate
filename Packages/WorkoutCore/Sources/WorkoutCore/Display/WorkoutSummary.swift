@@ -14,7 +14,16 @@ public enum WorkoutSummary {
 
     /// Ticked sets out of all sets, warm-ups included. A left/right pair counts as one set (its right row).
     public static func setCounts(_ workout: Workout) -> (done: Int, total: Int) {
-        let rows = workout.sets.filter { $0.side != .left }
+        setCounts(workout.sets)
+    }
+
+    /// Ticked sets out of all sets of one exercise, counted the same way.
+    public static func setCounts(_ item: WorkoutExercise) -> (done: Int, total: Int) {
+        setCounts(item.sets)
+    }
+
+    private static func setCounts(_ sets: [WorkoutSet]) -> (done: Int, total: Int) {
+        let rows = sets.filter { $0.side != .left }
         return (rows.filter(\.isCompleted).count, rows.count)
     }
 
