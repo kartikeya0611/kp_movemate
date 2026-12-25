@@ -26,10 +26,12 @@ Plan: `docs/superpowers/plans/2026-12-25-slice-5-demos.md`.
 - **iPhone 17e simulator:** all 16 UI tests passed at `65192c2`. Two small fixes followed (`5099c22`: the list could shift sideways at large
   text; deleted sets could be counted in set numbers). After them only the two one-open-exercise UI tests were rerun, and passed.
 - **iPhone 13 (by the user):** the ticked items in README, "Manual test — slice 5" and "Manual test — one open exercise".
+- **Memory on the iPhone 13** (spec §8), Instruments' Activity Monitor during an active workout, 17 videos rather than 20:
+  - Each video started its own WebContent process (peak 145-195 MiB) and GPU process (27-48 MiB). All 17 of each ended when the video closed.
+  - Workout itself: 48 MiB before the first video, about 54 after the 5th, about 55 after the 17th, never above 57.
 
 ## Not checked
 
-- **Memory over 20 opens and closes** (spec §8). It needs Instruments, with the phone connected.
 - Music while a video plays: worked on an early test build, not rechecked on the final one.
 - Auto-lock after pausing a video or closing the sheet; "Find on YouTube" for an exercise with no guide; Play with the video less than half
   in view; opening a Muse file with the sheet open; editing a finished workout with the new layout; VoiceOver.

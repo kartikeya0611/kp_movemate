@@ -121,7 +121,7 @@ Do these on the iPhone 13.
 - [x] The YouTube logo on a playing video opens that video in YouTube.
 - [ ] Scroll until less than half of the video area shows, then tap Play video: it moves fully into view.
 - [ ] Open a Muse file from Files while the sheet is open on a day: the sheet closes and the import preview appears.
-- [ ] Memory: in Xcode choose Open Developer Tool → Instruments → **Activity Monitor**, pick the iPhone and press Record.
+- [x] Memory (25 Dec 2026, 17 videos: passed, numbers in `docs/slices/slice-5-handoff.md`): in Xcode choose Open Developer Tool → Instruments → **Activity Monitor**, pick the iPhone and press Record.
   Watch **Workout** and the **com.apple.WebKit.WebContent** processes while you open, play and close a video 20 times.
   After closing, the number of WebContent processes and the memory of both level off instead of growing each time.
   (Xcode's own memory gauge isn't enough: it shows only Workout, and the video plays in the WebContent processes.)
