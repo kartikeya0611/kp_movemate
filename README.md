@@ -135,6 +135,31 @@ Do these on the iPhone 13.
 - [x] Remove, Replace, Move Up/Down and Add Exercise behave with one exercise open.
 - [ ] Editing a finished workout from History shows every exercise open.
 
+## Lock Screen rest timer
+
+During a workout a live card on the Lock Screen shows the rest countdown, the next set and a Skip button. It also appears in the
+Watch's Smart Stack, without our Watch app. If it doesn't appear, check that Live Activities are on for Workout in the iPhone's Settings.
+iOS lets you swipe it away; the app puts it back the next time you open it. The "Rest over" alert doesn't depend on it.
+
+### Manual test — slice 7, Lock Screen timer
+
+- [ ] Installing over the existing app keeps the plan and history.
+- [x] Tick a set and lock the phone: the card shows the countdown and the right next set.
+- [ ] Tap Skip on the locked phone: it changes to "Next" at once, the app doesn't open, and no "Rest over" comes later.
+      Note whether Face ID has to unlock the phone first.
+- [ ] Let a rest run out with the phone locked: 0:00 with the next set, and exactly one "Rest over" that you hear or feel.
+      Try it with the Watch on, with the Watch off, and with Apple's Workout app running on the Watch.
+- [ ] −15 and +15 in the app move the card's countdown.
+- [ ] Tap the card (not Skip): the workout opens. With the plan editor open, the editor stays.
+- [ ] Swipe the card away mid-workout, then open the app: it is back, with the right time.
+- [ ] Finish a workout, discard one, and use "Finish … and start …": the old card goes each time.
+- [ ] Force-quit the app mid-rest and reopen it: one card, with the right time.
+- [ ] Turn Live Activities off for Workout in Settings: the workout works as before. Turn them on again afterwards.
+- [ ] In airplane mode the card still works.
+- [ ] On the Watch: the countdown and next set are readable and match the phone; Skip works; changes made on the phone arrive;
+      the card doesn't keep taking the screen from Apple's Workout app.
+- [ ] VoiceOver reads the card and the Skip button.
+
 ## Apple Watch
 
 The Watch app (`WorkoutWatch` scheme) shows the current set, the next set and the rest countdown. Start the workout on the iPhone,

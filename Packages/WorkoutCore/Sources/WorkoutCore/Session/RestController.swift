@@ -15,8 +15,8 @@ public final class RestController: RestHolding {
 
     public private(set) var timer: RestTimer?
 
-    /// Runs after every change of the rest. Set by `WatchLink`, to pass the change on to the Watch.
-    @ObservationIgnored public var onChange: (() -> Void)?
+    /// Run after every change of the rest, in the order added.
+    @ObservationIgnored private var changeListeners: [() -> Void] = []
     /// Whether the Watch can be told about a change right now. Set by `WatchLink`.
     @ObservationIgnored public var isWatchReachable: () -> Bool = { true }
 
@@ -31,6 +31,12 @@ public final class RestController: RestHolding {
     public init(defaults: UserDefaults = .standard, notifications: any RestNotifying) {
         self.defaults = defaults
         self.notifications = notifications
+    }
+
+    /// Runs `listener` after every change of the rest, for as long as this controller lives.
+    /// The Watch link and the Lock Screen card both follow the rest this way.
+    public func addChangeListener(_ listener: @escaping () -> Void) {
+        changeListeners.append(listener)
     }
 
     /// Starts (or restarts) a rest of `seconds` after the set `setID`; `label` says what comes next.
@@ -61,7 +67,7 @@ public final class RestController: RestHolding {
         forgetTimeChange()
         store(nil)
         notifications.cancel()
-        onChange?()
+        tellListeners()
     }
 
     /// Clears a rest that has run out, without touching its "Rest over" notification: that one is due now
@@ -70,7 +76,18 @@ public final class RestController: RestHolding {
         guard let current = timer, current.isFinished(at: .now) else { return }
         forgetTimeChange()
         store(nil)
-        onChange?()
+        tellListeners()
+    }
+
+    /// The Lock Screen card's Skip. The card can still offer it after the rest has run out, and then
+    /// the "Rest over" notification must stay (see `clearEnded`).
+    public func skipFromCard() {
+        guard let timer else { return }
+        if timer.isFinished(at: .now) {
+            clearEnded()
+        } else {
+            skip()
+        }
     }
 
     /// The Watch now hears of the current rest from `WatchLink`, so it announces its own rest again and
@@ -108,6 +125,10 @@ public final class RestController: RestHolding {
 
     // MARK: - Private
 
+    private func tellListeners() {
+        for listener in changeListeners { listener() }
+    }
+
     private func forgetTimeChange() {
         wasMovedHere = false
         hasUnconfirmedTimeChange = false
@@ -118,7 +139,7 @@ public final class RestController: RestHolding {
         let old = timer
         store(newTimer)
         updateNotification(replacing: old)
-        onChange?()
+        tellListeners()
     }
 
     /// Keeps `newTimer` in memory and for the next launch.

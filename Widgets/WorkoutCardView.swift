@@ -1,0 +1,143 @@
+import SwiftUI
+import WidgetKit
+import WorkoutCore
+
+/// The card: the countdown and Skip while resting, and what comes next.
+struct WorkoutCardView: View {
+    let card: WorkoutCard
+    /// True once the rest has run out without the app updating the card.
+    let isStale: Bool
+
+    @Environment(\.activityFamily) private var family
+
+    var body: some View {
+        Group {
+            if family == .small {
+                WatchCard(card: card, isStale: isStale)
+            } else {
+                LockScreenCard(card: card, isStale: isStale)
+            }
+        }
+        .foregroundStyle(.white)
+    }
+}
+
+private struct LockScreenCard: View {
+    let card: WorkoutCard
+    let isStale: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                if let rest = card.rest {
+                    RestCountdown(rest: rest)
+                        .font(.largeTitle.bold().monospacedDigit())
+                }
+                CardMessage(card: card)
+            }
+            if card.rest != nil, !isStale {
+                SkipRestButton()
+            }
+        }
+        .padding()
+    }
+}
+
+/// The same content for the Watch's Smart Stack, which gives it as little as 152 × 69.5 points (40 mm).
+/// The space never grows, so the text sizes are fixed: the tallest state needs 66 points.
+private struct WatchCard: View {
+    let card: WorkoutCard
+    let isStale: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let rest = card.rest {
+                HStack(spacing: 6) {
+                    RestCountdown(rest: rest)
+                        .font(.system(size: 23, weight: .bold).monospacedDigit())
+                    if !isStale {
+                        SkipRestButton(fontSize: 13, height: 28, sidePadding: 11)
+                    }
+                }
+            }
+            CardMessage(
+                card: card, nextFont: .system(size: 11),
+                valuesFont: .system(size: 13, weight: .semibold), labelFont: .system(size: 11)
+            )
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+    }
+}
+
+/// The time left, "1:24". It counts down by itself and stops at 0:00.
+struct RestCountdown: View {
+    let rest: WorkoutCard.Rest
+
+    var body: some View {
+        // It takes all the width it gets, so the digits are kept to the left.
+        Text(timerInterval: rest.interval, countsDown: true)
+            .multilineTextAlignment(.leading)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(Theme.lime)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// What to do next, or that everything is done. "Next" is only written out when no countdown is above it.
+struct CardMessage: View {
+    let card: WorkoutCard
+    var nextFont = Font.caption
+    var valuesFont = Font.headline
+    var labelFont = Font.subheadline
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            switch card.message {
+            case .next(let values, let label):
+                if card.rest == nil {
+                    Text("Next")
+                        .font(nextFont)
+                        .foregroundStyle(.secondary)
+                }
+                Text(values)
+                    .font(valuesFont)
+                Text(label)
+                    .font(labelFont)
+                    .foregroundStyle(.secondary)
+            case .allDone:
+                Text("All sets done")
+                    .font(valuesFont)
+            case .noExercises(let title):
+                Text(title)
+                    .font(valuesFont)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Ends the rest without opening the app.
+struct SkipRestButton: View {
+    var fontSize: CGFloat?
+    var height: CGFloat = 44
+    var sidePadding: CGFloat = 18
+
+    var body: some View {
+        Button(intent: SkipRestIntent()) {
+            Text("Skip")
+                .font(fontSize.map { .system(size: $0, weight: .semibold) } ?? .headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, sidePadding)
+                .frame(minHeight: height)
+                .background(.white.opacity(0.12), in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Skip rest")
+    }
+}
