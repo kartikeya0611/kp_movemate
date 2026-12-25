@@ -1,6 +1,6 @@
 # Slice 7b, Progress: design
 
-Waiting for the user's approval. On 2026-12-26 the user chose "last workout first" with MoveMate's "You vs you" added, and the exercise screen
+Approved by the user on 2026-12-26. They chose "last workout first" with MoveMate's "You vs you" added, and the exercise screen
 with buttons, after comparing ideas from Hevy, Strong, Fitbod, Gravl and MoveMate. They asked for a clean screen that is easy to understand.
 
 ## Why
@@ -70,6 +70,7 @@ each with its record or "Not done yet". A last chip, "Other", appears only if ex
 - **Difference:** in kg if the weight changed ("+2.5 kg"), otherwise in reps ("+2 reps").
 - **Treadmill and other cardio:** counted in workouts per week, but not listed and without records.
 - **Since last month:** the best of the last 30 days against the best of the 30 days before. Both must exist and the newer must be better.
+  Whether an exercise counts as done with weight is judged from these 60 days, so no older history is read.
   Sorted by the relative gain in strength (without weight: in total reps).
 - **Strength** is weight × (1 + reps ÷ 30), the common Epley formula, of the set where it is highest that day. It draws a line and sorts; it never
   decides a record. A record can therefore come with a small dip in the line (55 × 10 after 52.5 × 12).
