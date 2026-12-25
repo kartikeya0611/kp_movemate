@@ -207,4 +207,31 @@ struct PlanEditorDayTests {
         try LaunchSetup.seedPlanIfNeeded(context: ctx, defaults: defaults, planData: seedPlanData())
         #expect(try days(ctx).map(\.name) == ["Core"])
     }
+
+    // MARK: Failing saves
+
+    /// The "save failed … Code=513" line this prints in the test log is expected.
+    @Test func failedSaveRollsBack() throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "test.store")
+        let writable = ModelContext(try WorkoutStore.makeContainer(url: url))
+        try PlanImporter.seedIfEmpty(context: writable, planData: seedPlanData())
+        let expected = try days(writable).map(\.name)
+
+        // The same store opened read-only, so that every save fails.
+        let schema = Schema(versionedSchema: WorkoutSchemaV2.self)
+        let readOnly = ModelContext(try ModelContainer(
+            for: schema, configurations: ModelConfiguration(schema: schema, url: url, allowsSave: false)
+        ))
+        let pull = try day("Pull", readOnly)
+
+        #expect(throws: (any Error).self) { try PlanEditor.rename(pull, to: "Back", in: readOnly) }
+        #expect(throws: (any Error).self) { try PlanEditor.deleteDay(pull, in: readOnly) }
+
+        #expect(readOnly.hasChanges == false)
+        #expect(try days(readOnly).map(\.name) == expected)
+        #expect(try days(readOnly).map(\.sortOrder) == [1, 2, 3, 4, 5])
+    }
 }
