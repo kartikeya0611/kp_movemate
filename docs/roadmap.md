@@ -16,7 +16,8 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 5 | Demos (YouTube video, tips) + one exercise open at a time | Done, on iPhone (a few checks open, see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-5-demos-design.md` | `d7d489d`, `8d7253b` |
 | 6 | HealthKit write | **Parked** by the user (2026-12-25, see Standing decisions) | n/a | n/a |
 | 7 | Lock Screen rest timer (Live Activity), then progress screens and body weight | Done, installed on iPhone. **Most iPhone checks still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`, `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md` | `a2fb213`, `d756125` |
-| 8 | Direct Muse connector (free-tier cloud inbox) | **Next.** The user wants it before starting real workouts (2026-12-26). Brief: `docs/slices/slice-8-brief.md` | n/a | n/a |
+| 8 | Direct Muse connector (free-tier cloud inbox) | Done, live on Cloudflare, on iPhone, used with real data. **Part of the manual test still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-26-slice-8-muse-connector-design.md` | `d1caa36` |
+| 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **Next.** Mockups before anything is built. Brief: `docs/slices/slice-9-brief.md` | n/a | n/a |
 
 ## Open follow-ups
 
@@ -25,13 +26,19 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
   - phone → Watch updates, which the simulator couldn't test.
   - Skip on the Lock Screen card may reach the Watch late, so it could buzz for a skipped rest; and whether the card should still show on the Watch next to our own app (slice 7 hand-off);
   - whether the rest buzz arrives while Apple's Workout app is running on the Watch. The user starts it at every session.
+- **Finish the slice 8 checks on the iPhone** (unticked in the README, "Manual test — slice 8"). Connecting, Muse reading the plan and last workout, the history import, a plan change applying by itself, and Undo passed on 2026-12-26. The ones that matter most:
+  - finish a real workout and lock the phone at once: Muse knows it without the app being opened again;
+  - finish a workout in airplane mode, then come back online;
+  - a plan arriving during a workout;
+  - removing a day, with both Remove and Keep.
+- **Check Cloudflare's computing time again in mid to late January 2027** (Worker → Metrics → CPU time). On day one 99% of requests stayed under 7.3 ms of the 10 ms allowed; it may rise as the history grows. What to do if it climbs: `docs/slices/slice-8-handoff.md`.
 - **Do the slice 7 checks on the iPhone.** Open because the user hasn't started real workouts yet (2026-12-26). Full lists in the README, "Manual test — slice 7". The ones that matter most:
   - exactly one "Rest over" with the Watch on, with it off, and with Apple's Workout app running;
   - no "Rest over" after tapping Skip on the locked phone;
   - the card on the Watch: readable, up to date, and not taking the screen from Apple's Workout app;
   - finishing, discarding or force-quitting leaves no old card behind;
   - Progress matches History, also after a workout is edited or deleted; charts scroll and can be tapped; body weight can be added, corrected and deleted.
-- **Renew the app's signing before 2 January 2027, about 1:40 am India time,** then weekly. The user says "renew the app" (skill `renewing-the-iphone-app`).
+- **Renew the app's signing before 2 January 2027, about 11:36 am India time,** then weekly. The user says "renew the app" (skill `renewing-the-iphone-app`).
 - **Finish the slice 5 checks on the iPhone** (unticked in the README's slice 5 lists). Memory passed on 2026-12-25 (17 videos). Still open: music while a video plays; auto-lock after a pause and after closing the sheet; "Find on YouTube" for an exercise with no guide; Play with the video half off screen; a Muse file opened over the tips; editing a finished workout; VoiceOver.
 - **Finish the slice 2b checks on the iPhone** (unticked in the README's slice 2b list): edit a day while its workout is open; import a Muse plan after hand edits; open a Muse file while the editor is open; VoiceOver and the largest text size.
 
@@ -43,7 +50,9 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 - Plan editor (2b): each change saves at once, with no Cancel or undo. Exercises can't be renamed or created in the app. The editor's limits don't apply to Muse files, and imports don't warn about hand edits (2026-12-25).
 - Lock Screen card: shown for the whole workout, put back if swiped away, and Skip is its only button. It adds no alert: "Rest over" is the one signal, and every rest's end must be heard or felt (2026-12-25).
 - Progress: clean screens and nothing that needs explaining. No estimated strength number is shown or spoken. Dates from another year show their year (2026-12-26).
-- Plan imports: days missing from a file are kept unless "Also remove these days" is on (off by default). Undo exists only for the last history import; plan imports have no undo.
+- **Muse's plans apply by themselves**, never during a workout, with one Undo for the last update. Removing a day asks first. This replaced "always preview" from the slice 8 brief (2026-12-26).
+- Muse connects over MCP only, so other AI apps can be added later. It may read workouts, notes, plan, body weight and waist, and can't change the history. Switching sharing off only pauses it; the inbox keeps its data (2026-12-26).
+- Plans pasted or opened as a file keep the preview. Days missing from a file are kept unless "Also remove these days" is on (off by default). Undo exists only for the last history import; these plan imports have no undo.
 - **No "Copy for Muse" export.** Muse reads progress only through the direct connection in slice 8 (decided 2026-12-24).
 - **The phone auto-locks during a workout.** The keep-awake was removed in slice 4; don't bring it back (2026-12-25).
 - The user's Watch is the **40 mm** SE 3: check Watch layouts at that size first.
@@ -51,13 +60,21 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 - **Apple Health (slice 6) is parked.** The user starts Apple's Workout app on the Watch for the whole session, so saving a second workout would duplicate it (2026-12-25).
 - **Demo videos stream from YouTube** (ads accepted); nothing is stored in the app. Each exercise has 2 "do" and 2 "avoid" tips that work offline, and a "Find on YouTube" button. We choose the videos (views, length, one channel if possible) without waiting for the user's approval (2026-12-25).
 - **Adding an exercise in a new app version:** we research it and add its tips and video. More exercises come after all 8 slices.
-- Simulators slow this Mac down: agree a time with the user before booting them, and shut them down straight after.
+- Simulators slow this Mac down: boot them only for a specific check and shut them down straight after. No need to ask first (2026-12-26).
 
 ## Backlog (picked up only when the user says so)
 
-**Remaining work: cloud backup of workouts.** The user wants it, but later: **don't start it until they ask** (2026-12-26). Until then the only copy of their data is inside the app on the iPhone.
+**Remaining work: cloud backup of workouts.** The user wants it, but later: **don't start it until they ask** (2026-12-26). Until then the only full copy of their data is inside the app on the iPhone; the Muse inbox follows the phone and isn't a backup.
 - Idea: after every finished workout, save a full backup file to a folder the user picks once in iCloud Drive, and keep the last few. "Restore from backup" brings back workouts, plan and body weight on a new phone.
 - iCloud sync (CloudKit) needs the paid account. Saving to a picked folder hasn't been tried on the iPhone. Details in `docs/slices/slice-7-handoff.md`, "Suggested next".
+
+From slice 8 (rarer cases are under "Known limits" in its hand-off):
+- Undo goes back one Muse update only.
+- Undoing a history import, importing it again and then undoing a Muse update can leave an exercise in the library twice. No sets are lost.
+- Importing history brings no notes, start times, warm-up or drop marks, or body measurements.
+- A connect failure isn't shown if the Muse screen is closed while connecting.
+- Never tried: Muse's scheduled tasks, and Muse in WhatsApp.
+- The UI test `testRefusedDayNameAsksAgain` fails now and then; it did before slice 8.
 
 From slice 7:
 - If a rest ends with the phone locked, the card stays on 0:00.
