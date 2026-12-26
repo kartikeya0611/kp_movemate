@@ -21,7 +21,8 @@ entitlement) and made-up 320 KB files. The Workout app and its data weren't touc
 - `ubiquitousItemIsUploadedKey`, `ubiquitousItemIsUploadingKey` and `ubiquitousItemUploadingErrorKey` all work for a picked folder.
 - Being offline shows up as an upload error (`NSCocoaErrorDomain` 4355, then `NSFileProviderErrorDomain` -1004) and clears by itself.
   It must not be shown as "backups stopped".
-- An upload can still be running 20 s after the write, so "saved" and "in iCloud" are two different states.
+- Uploads can lag. The first 7 files went up within seconds, but files written after the restart were still "uploading" more than
+  2 minutes later, online and with no error. So "saved" and "in iCloud" are two different states. **Open:** did they arrive?
 
 ## Not tried
 
