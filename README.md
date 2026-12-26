@@ -106,7 +106,7 @@ When `inbox/worker.js` changes later, do these five steps again. The data and th
 >   Muse can read at most 50 at a time, so it may take several files. We haven't tried this yet: check the number of workouts in the preview.
 > - It brings back each workout's date, title, length and sets. Notes, start times and the marks for warm-up and drop sets are lost.
 > - Body weight and waist can't be imported. Ask Muse for the list and keep it; you would have to type it in again.
-> - Import your plan by hand too, if the one in the app isn't your latest.
+> - Import your plan by hand first, then the history. That way the workouts are linked to their plan days, and the exercises keep their details.
 
 1. On the iPhone, open **Workout** and go to the **Plan** tab.
 2. Tap the speech bubble at the top right. The **Muse** screen opens.
