@@ -38,6 +38,9 @@ const MAX_REPS = 200;
 const MAX_REST_SECONDS = 1800;
 
 const MAX_WAITING_PLANS = 20; // also how many plans are kept
+// /app/sync sends all waiting plans in one answer. More than this could take over 10 ms of
+// computing: Cloudflare would stop every sync, and the phone could never fetch them.
+const MAX_WAITING_BYTES = 500_000;
 const REPEAT_WINDOW_MS = 10 * 60_000;
 
 const APP_ROUTES = {
@@ -317,7 +320,8 @@ const TOOLS = {
     title: "Get the current plan",
     description:
       "The user's current plan, with the whole exercise library in `exercises`, and what happened to " +
-      "the last plans you sent. Weights are in kg. Read this before send_plan.",
+      "the last plans you sent. Weights are in kg. Read this before send_plan. A plan that only suggests " +
+      "removing days stays `waiting` until the user has answered, so don't send it again.",
     properties: {},
   },
   get_body_measurements: {
@@ -335,7 +339,11 @@ const TOOLS = {
       "Drops off a workout plan. The app applies it when the user next opens the app. Read get_plan " +
       "first. Each day you send replaces that whole day, so send all of its exercises; days you leave " +
       "out stay as they are. Reuse exercise names from the library and list new ones in `exercises` " +
-      "(it may be empty). removeDays only asks the user whether to remove those days. Weights are in kg.",
+      "(it may be empty). removeDays only asks the user whether to remove those days. Weights are in kg. " +
+      `Limits: 1 to ${MAX_DAYS} days (none if removeDays names one), 1 to ${MAX_EXERCISES_PER_DAY} exercises a day, ` +
+      `names up to ${MAX_NAME_LENGTH} characters, notes and form cues up to ${MAX_TEXT_LENGTH}, ` +
+      `sets 1 to ${MAX_SETS}, reps 1 to ${MAX_REPS}, rest 0 to ${MAX_REST_SECONDS} seconds, ` +
+      `${MAX_PLAN_BYTES / 1000} KB in all.`,
     properties: {
       version: { type: "integer", const: 1 },
       exercises: {
@@ -487,7 +495,8 @@ async function sendPlan(args, env) {
   if (JSON.stringify(args).length > MAX_SENT_PLAN_LENGTH) refuseTooLarge();
   const plan = cleanPlan(args);
   const text = JSON.stringify(plan);
-  if (new TextEncoder().encode(text).length > MAX_PLAN_BYTES) refuseTooLarge();
+  const size = new TextEncoder().encode(text).length;
+  if (size > MAX_PLAN_BYTES) refuseTooLarge();
   const now = env.now?.() ?? Date.now();
   const contentHash = hex(await sha256(text));
   const note =
@@ -506,9 +515,15 @@ async function sendPlan(args, env) {
 
   await checkExercisesAreKnown(plan, env);
 
-  const waiting = await env.DB.prepare("SELECT count(*) AS count FROM plans WHERE status = 'waiting'").first();
+  const waiting = await env.DB.prepare(
+    `SELECT count(*) AS count, ifnull(sum(length(CAST(json AS BLOB))), 0) AS bytes
+     FROM plans WHERE status = 'waiting'`).first();
   if (waiting.count >= MAX_WAITING_PLANS) {
     refuse("plan", `${MAX_WAITING_PLANS} plans are already waiting. Ask the user to open the app, then send again.`);
+  }
+  if (waiting.bytes + size > MAX_WAITING_BYTES) {
+    refuse("plan", "too large to add to the plans already waiting. The phone must fetch them first: " +
+      "ask the user to open the app, then send again.");
   }
 
   const receipt = crypto.randomUUID().slice(0, 8);
@@ -698,9 +713,10 @@ function isLongerThan(text, max) {
   return false;
 }
 
-// How names are compared, the same as in the app.
+// How names are compared, the same as in the app. An accent can be part of its letter or a
+// character of its own; NFC makes both the same, as Swift's == does.
 function nameKey(name) {
-  return name.trim().toLowerCase();
+  return name.trim().toLowerCase().normalize("NFC");
 }
 
 // Whether a stored value is a name that matches the key.

@@ -108,7 +108,7 @@ struct MuseSyncTests {
         #expect(await inbox.paths == [Self.sync, Self.items, Self.sync])
         try await expectInboxIsUpToDate()
         #expect(memory.lastSentAt == clock.now)
-        #expect(memory.unsentSince == nil)
+        #expect(memory.failingSince == nil)
         #expect(try await memory.lastSentFingerprint == exporter.checklist().overall)
     }
 
@@ -146,7 +146,7 @@ struct MuseSyncTests {
         #expect(await sync.sync(.opened) == false)
         #expect(await sync.sync(.changed))
         #expect(await inbox.requests.count == 5)
-        #expect(memory.unsentSince == nil)
+        #expect(memory.failingSince == nil)
     }
 
     @Test func editsDeletesAndAdditionsReachTheInbox() async throws {
@@ -189,7 +189,7 @@ struct MuseSyncTests {
         #expect(await inbox.workouts.count == 2)
         #expect(await inbox.workouts[big.id.uuidString] == nil)
         #expect(await inbox.documents.count == 2)
-        #expect(memory.unsentSince == clock.now)
+        #expect(memory.failingSince == clock.now)
         #expect(memory.lastSentFingerprint == nil)
     }
 
@@ -205,18 +205,18 @@ struct MuseSyncTests {
         let first = clock.now
         #expect(await sync.sync(.opened) == false)
         #expect(await inbox.requests.count == step + 1)
-        #expect(memory.unsentSince == first)
+        #expect(memory.failingSince == first)
         #expect(memory.lastSentAt == nil)
         #expect(!memory.keyIsRefused)
 
         await inbox.fail(request: step + 1, with: .unavailable)
         clock.now += 60
         #expect(await sync.sync(.opened) == false)
-        #expect(memory.unsentSince == first)
+        #expect(memory.failingSince == first)
 
         clock.now += 60
         #expect(await sync.sync(.opened))
-        #expect(memory.unsentSince == nil)
+        #expect(memory.failingSince == nil)
         #expect(memory.lastSentAt == clock.now)
         #expect(memory.unreported.isEmpty)
         #expect(await inbox.plans.map(\.status) == ["applied"])
@@ -241,7 +241,7 @@ struct MuseSyncTests {
         await inbox.answer(Self.sync, with: reply)
         #expect(await sync.sync(.opened) == false)
         #expect(await inbox.requests.count == 1)
-        #expect(memory.unsentSince == clock.now)
+        #expect(memory.failingSince == clock.now)
         #expect(sync.waitingPlans.isEmpty)
     }
 
@@ -267,13 +267,116 @@ struct MuseSyncTests {
         let batches = try await sentItems()
         #expect(batches.first?.sent.workouts.compactMap(\.id) == [id])
         #expect(batches.first?.sent.documents.compactMap(\.name) == ["plan"])
-        #expect(memory.unsentSince == clock.now)
+        #expect(memory.failingSince == clock.now)
     }
 
     @Test func onlyUnknownThingsAskedForSendsNoItems() async {
         await inbox.answer(Self.sync, with: #"{"needWorkouts":["x"],"needDocuments":["photos"],"plans":[]}"#)
         #expect(await sync.sync(.opened) == false)
         #expect(await inbox.paths == [Self.sync, Self.sync])
+    }
+
+    // MARK: Something unsent
+
+    private static let day: TimeInterval = 86_400
+
+    /// Fails every request from now on, as without a connection.
+    private func goOffline() async {
+        let next = await inbox.requests.count
+        for request in next..<(next + 50) { await inbox.fail(request: request, with: .unavailable) }
+    }
+
+    private func goOnline() async {
+        for request in 0..<200 { await inbox.stopFailing(request: request) }
+    }
+
+    @Test func offlineForDaysWithNothingToSendIsNoProblem() async throws {
+        try addWorkout(1)
+        await sync.sync(.opened)
+        await goOffline()
+        for _ in 1...4 {
+            clock.now += Self.day
+            #expect(await sync.sync(.opened) == false)
+            #expect(memory.sendingProblem(at: clock.now) == nil)
+            #expect(memory.shouldRetry)
+        }
+    }
+
+    @Test func aWorkoutFinishedOfflineIsAProblemAfterADayUntilItIsSent() async throws {
+        try addWorkout(1)
+        await sync.sync(.opened)
+        await goOffline()
+        clock.now += 3 * Self.day
+        #expect(await sync.sync(.opened) == false)
+
+        // The day counts from the workout, not from when the connection went.
+        clock.now += 60
+        let finished = clock.now
+        try addWorkout(2)
+        #expect(await sync.sync(.changed) == false)
+        #expect(memory.sendingProblem(at: clock.now) == nil)
+        clock.now += Self.day + 60
+        #expect(await sync.sync(.opened) == false)
+        #expect(memory.sendingProblem(at: clock.now) == .notSent(since: finished))
+
+        await goOnline()
+        #expect(await sync.sync(.changed))
+        #expect(memory.sendingProblem(at: clock.now + 10 * Self.day) == nil)
+        #expect(memory.unsentSince == nil)
+        try await expectInboxIsUpToDate()
+    }
+
+    @Test func aChangeTakenBackOfflineIsNoProblem() async throws {
+        let workout = try addWorkout(1)
+        await sync.sync(.opened)
+        await goOffline()
+        workout.notes = "Typo"
+        try ctx.save()
+        #expect(await sync.sync(.changed) == false)
+        #expect(memory.unsentSince == clock.now)
+        workout.notes = nil
+        try ctx.save()
+        #expect(await sync.sync(.changed) == false)
+        #expect(memory.unsentSince == nil)
+        #expect(memory.shouldRetry)
+    }
+
+    @Test func anUnreportedResultIsSomethingUnsent() async throws {
+        await inbox.add(plan("a"))
+        await sync.sync(.opened)
+        await goOffline()
+        memory.unreported = [PlanResult(receipt: "a", status: .unchanged)]
+        let since = clock.now
+        #expect(await sync.sync(.changed) == false)
+        clock.now += Self.day
+        #expect(memory.sendingProblem(at: clock.now) == .notSent(since: since))
+        await goOnline()
+        #expect(await sync.sync(.changed))
+        #expect(memory.sendingProblem(at: clock.now) == nil)
+    }
+
+    /// Nothing changed on the phone, but the inbox lost its copy and can't be filled again.
+    @Test func whatTheInboxLostIsUnsent() async throws {
+        try addWorkout(1)
+        await sync.sync(.opened)
+        await inbox.empty()
+        await inbox.fail(request: await inbox.requests.count + 1, with: .unavailable)
+        #expect(await sync.sync(.opened) == false)
+        #expect(memory.unsentSince == clock.now)
+        #expect(await sync.sync(.changed))
+        #expect(memory.unsentSince == nil)
+        try await expectInboxIsUpToDate()
+    }
+
+    /// The older version stored one date for any failure. It still means trying again, but not that something is unsent.
+    @Test func theOlderVersionsFailureIsStillRetried() async throws {
+        let defaults = InMemoryDefaults()
+        defaults.set(try JSONEncoder().encode(clock.now - 5 * Self.day), forKey: "museUnsentSince")
+        defaults.set(true, forKey: "museIsOn")
+        let memory = MuseMemory(defaults: defaults)
+        #expect(memory.failingSince == clock.now - 5 * Self.day)
+        #expect(memory.shouldRetry)
+        #expect(memory.sendingProblem(at: clock.now) == nil)
     }
 
     // MARK: Results and plans
@@ -342,18 +445,20 @@ struct MuseSyncTests {
         let defaults = InMemoryDefaults()
         let memory = MuseMemory(defaults: defaults)
         #expect(!memory.isOn && !memory.keyIsRefused)
-        #expect(memory.lastSentAt == nil && memory.unsentSince == nil && memory.lastSentFingerprint == nil)
+        #expect(memory.lastSentAt == nil && memory.failingSince == nil && memory.lastSentFingerprint == nil)
 
         memory.isOn = true
         memory.keyIsRefused = true
         memory.lastSentAt = clock.now
-        memory.unsentSince = clock.now + 60
+        memory.failingSince = clock.now + 60
+        memory.unsentSince = clock.now + 90
         memory.lastSentFingerprint = "abc"
         memory.isOn = false
 
         let again = MuseMemory(defaults: defaults)
         #expect(!again.isOn && again.keyIsRefused)
-        #expect(again.lastSentAt == clock.now && again.unsentSince == clock.now + 60)
+        #expect(again.lastSentAt == clock.now && again.failingSince == clock.now + 60)
+        #expect(again.unsentSince == clock.now + 90)
         #expect(again.lastSentFingerprint == "abc")
     }
 
@@ -363,7 +468,7 @@ struct MuseSyncTests {
         memory.unreported = [PlanResult(receipt: "a", status: .applied)]
         #expect(await sync.sync(reason))
         #expect(await inbox.requests.isEmpty)
-        #expect(memory.unsentSince == nil)
+        #expect(memory.failingSince == nil)
         #expect(memory.unreported.count == 1)
     }
 
@@ -371,7 +476,7 @@ struct MuseSyncTests {
         sync.transport = nil
         #expect(await sync.sync(.opened))
         #expect(await inbox.requests.isEmpty)
-        #expect(memory.unsentSince == nil)
+        #expect(memory.failingSince == nil)
     }
 
     /// The four requests of a first sync with a result to report.
@@ -387,7 +492,7 @@ struct MuseSyncTests {
         await inbox.release(request: step)
         #expect(await run.value)
         #expect(await inbox.requests.count == step + 1)
-        #expect(memory.unsentSince == nil)
+        #expect(memory.failingSince == nil)
         #expect(memory.unreported.isEmpty)
     }
 
@@ -424,7 +529,7 @@ struct MuseSyncTests {
         try await expectInboxIsUpToDate()
         let oneSync = [Self.sync, Self.items, Self.sync]
         #expect(await inbox.paths == oneSync + oneSync)
-        #expect(memory.unsentSince == nil)
+        #expect(memory.failingSince == nil)
     }
 
     @Test func fiveCallsAtOnceMakeAtMostTwoSyncs() async {
@@ -466,7 +571,7 @@ struct MuseSyncTests {
         await inbox.release(request: 0)
         #expect(await run.value)
         try await expectInboxIsUpToDate()
-        #expect(memory.unsentSince == nil)
+        #expect(memory.failingSince == nil)
     }
 
     /// The call that joins must not be lost with the one that was cancelled while both waited.
@@ -485,7 +590,7 @@ struct MuseSyncTests {
         #expect(await joining.value)
         #expect(await cancelled.value)
         try await expectInboxIsUpToDate()
-        #expect(memory.unsentSince == nil)
+        #expect(memory.failingSince == nil)
     }
 
     // MARK: Off or replaced while a request is being encoded
@@ -507,7 +612,7 @@ struct MuseSyncTests {
         #expect(succeeded)
         #expect(await inbox.requests.isEmpty)
         #expect(await other.requests.isEmpty)
-        #expect(memory.unsentSince == nil)
+        #expect(memory.failingSince == nil)
     }
 
     // MARK: Answers that are lost
@@ -520,12 +625,12 @@ struct MuseSyncTests {
         memory.unreported = [PlanResult(receipt: "a", status: .applied)]
         await inbox.loseAnswer(to: step)
         #expect(await sync.sync(.opened) == false)
-        #expect(memory.unsentSince == clock.now)
+        #expect(memory.failingSince == clock.now)
         #expect(memory.lastSentFingerprint == nil)
         #expect(memory.unreported.count == (step == 0 ? 1 : 0))
 
         #expect(await sync.sync(.changed))
-        #expect(memory.unsentSince == nil)
+        #expect(memory.failingSince == nil)
         #expect(memory.unreported.isEmpty)
         #expect(await inbox.plans.map(\.status) == ["applied"])
         try await expectInboxIsUpToDate()
@@ -568,7 +673,7 @@ struct MuseSyncTests {
         #expect(sync.waitingPlans == waiting)
         #expect(memory.lastSentAt == nil)
         #expect(memory.lastSentFingerprint == nil)
-        #expect(memory.unsentSince == nil)
+        #expect(memory.failingSince == nil)
         #expect(!memory.keyIsRefused)
 
         #expect(await sync.sync(.changed))

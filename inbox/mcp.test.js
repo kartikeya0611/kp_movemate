@@ -205,6 +205,17 @@ test("tools/list: four tools, only send_plan writes", async () => {
   for (const t of tools) assert.equal(t.inputSchema.type, "object", t.name);
 });
 
+test("the descriptions tell Muse what it can't know otherwise", async () => {
+  const { tools } = (await mcp(makeEnv(), rpc("tools/list"))).body.result;
+  const about = (name) => tools.find((t) => t.name === name).description;
+  assert.match(about("get_plan"), /only suggests removing days stays `waiting` until the user has answered.*don't send it again/);
+  // The limits themselves are tested below, under send_plan.
+  for (const limit of [
+    "1 to 14 days", "1 to 30 exercises a day", "names up to 100 characters", "notes and form cues up to 1000",
+    "sets 1 to 20", "reps 1 to 200", "rest 0 to 1800 seconds", "200 KB",
+  ]) assert.ok(about("send_plan").includes(limit), limit);
+});
+
 test("the log names known tools and a cleaned-up client name", async () => {
   const env = makeEnv();
   const lastLine = () => JSON.parse(logged.at(-1));
@@ -549,6 +560,22 @@ test("a known exercise may be written with other capitals and spaces", async () 
   await refused(waiting, { ...usesIt, planDays: [{ ...usesIt.planDays[0], sortOrder: 2 }] });
 });
 
+test("a name matches however its accents are encoded", async () => {
+  const composed = "Élévation".normalize("NFC");
+  const split = composed.normalize("NFD");
+  assert.notEqual(composed, split);
+  for (const [listed, used] of [[composed, split], [split, composed]]) {
+    const env = makeEnv();
+    await sent(env, plan({ exercises: [exercise(listed)], planDays: [day("Pull", { exercises: [row(used)] })] }));
+    const twice = await refused(env, plan({ planDays: [day(listed), day(used)] }));
+    assert.ok(twice.startsWith("planDays[1].name: "), twice);
+
+    await upload(env, { workouts: [{ ...onDay(1), json: JSON.stringify({ date: "2026-01-01", sets: [{ exercise: listed }] }) }] });
+    const { workouts } = await read(env, "get_workouts", { exercise: used });
+    assert.deepEqual(workouts.map((w) => w.sets), [[{ exercise: listed }]]);
+  }
+});
+
 test("the same plan sent again within 10 minutes counts once", async () => {
   for (const status of ["waiting", "applied", "unchanged"]) {
     const env = makeEnv();
@@ -593,6 +620,40 @@ test("with 20 plans waiting another is refused, but a repeat still answers", asy
   assert.match(error, /20 plans are already waiting/);
   assert.equal((await storedPlans(env)).length, 20);
   assert.equal((await sent(env, plan({ planDays: [day("Day 19")] }))).receipt, last.receipt);
+});
+
+// The phone gets all waiting plans in one answer, which has to stay small enough for 10 ms of computing.
+test("waiting plans take up 500 KB at most, and a repeat still answers", async () => {
+  const env = makeEnv();
+  // Three bytes a letter, so counting letters instead of bytes would let too much in.
+  const cues = Array.from({ length: 65 }, () => "ก".repeat(1000));
+  const big = (name) => plan({ exercises: [exercise("Lat Pulldown", { formCues: cues })], planDays: [day(name)] });
+  await sent(env, big("Pull"));
+  const second = await sent(env, big("Legs"));
+
+  const error = await refused(env, big("Upper"));
+  assert.match(error, /^plan: .*already waiting.*the phone must fetch them first.*open the app, then send again/i);
+  assert.equal((await storedPlans(env)).length, 2);
+  assert.equal((await sent(env, big("Legs"))).receipt, second.receipt);
+  await sent(env, plan({ planDays: [day("Small")] })); // there is still room for a small one
+
+  // Only waiting plans count.
+  await env.DB.prepare("UPDATE plans SET status = 'applied'").run();
+  await sent(env, big("Upper"));
+});
+
+test("waiting plans may fill the 500 KB exactly", async () => {
+  for (const [size, fits] of [[1, true], [2, false]]) {
+    const env = makeEnv();
+    const next = plan({ planDays: [day("Legs")] });
+    const probe = makeEnv();
+    await sent(probe, next);
+    const [{ bytes }] = await rows(probe, "SELECT length(CAST(json AS BLOB)) AS bytes FROM plans");
+    await addPlan(env, "filler");
+    await env.DB.prepare("UPDATE plans SET json = ?").bind("x".repeat(500_000 - bytes - 1 + size)).run();
+    if (fits) await sent(env, next);
+    else assert.match(await refused(env, next), /already waiting/);
+  }
 });
 
 test("only 20 plans are kept, and a waiting one is never dropped", async () => {

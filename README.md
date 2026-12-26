@@ -99,6 +99,15 @@ When `inbox/worker.js` changes later, do these five steps again. The data and th
 
 ### Connect the app
 
+> **After reinstalling the app, or on a new phone: get your history back before you connect.**
+> Connecting makes the inbox match the phone, even an almost empty one, so the old workouts, plan and body measurements in the inbox are deleted or replaced.
+>
+> - The only way back is a history file, see "Importing from Muse by hand". Before connecting, ask Muse for all your workouts as JSON in the app's history format.
+>   Muse can read at most 50 at a time, so it may take several files. We haven't tried this yet: check the number of workouts in the preview.
+> - It brings back each workout's date, title, length and sets. Notes, start times and the marks for warm-up and drop sets are lost.
+> - Body weight and waist can't be imported. Ask Muse for the list and keep it; you would have to type it in again.
+> - Import your plan by hand too, if the one in the app isn't your latest.
+
 1. On the iPhone, open **Workout** and go to the **Plan** tab.
 2. Tap the speech bubble at the top right. The **Muse** screen opens.
 3. In **Address**, type `https://YOUR-ADDRESS`. (With `/mcp` at the end it works too.)
@@ -241,7 +250,7 @@ On the Muse screen:
 | Message | What to do |
 |---|---|
 | The inbox refused the key. Replace it under Address and key. | `APP_KEY` in Cloudflare isn't the key in the app. Paste the right one under **Address and key**. |
-| Nothing sent since Monday. The app keeps trying while it is open. | It shows after a day without success. Check your internet, then open the address in Safari as above. If the free daily limit is used up, it works again the next day. |
+| Nothing sent since Monday. The app keeps trying while it is open. | It shows when something has been waiting to be sent for more than a day. Check your internet, then open the address in Safari as above. If the free daily limit is used up, it works again the next day. |
 | Last sent: Not yet | Nothing has been sent yet. Keep the app open for a minute. |
 | Muse's plan couldn't be used | The reason is below it. Tell Muse the reason and ask for the plan again. |
 | Your plan is unchanged. Ask Muse to send it again. | As it says. Without the first sentence, another plan that came with it was applied. |

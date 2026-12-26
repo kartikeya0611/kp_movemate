@@ -131,7 +131,9 @@ public final class MuseMemory {
         case wasConnected = "museWasConnected"
         case isOn = "museIsOn"
         case lastSentAt = "museLastSentAt"
-        case unsentSince = "museUnsentSince"
+        // The older name, from when any failure counted as something unsent.
+        case failingSince = "museUnsentSince"
+        case unsentSince = "museChangesUnsentSince"
         case keyIsRefused = "museKeyIsRefused"
         case lastSentFingerprint = "museLastSentFingerprint"
     }
@@ -215,7 +217,14 @@ public final class MuseMemory {
         set { set(newValue, .lastSentAt) }
     }
 
-    /// When the first sync since then failed.
+    /// When the first sync since then failed. While it is set, syncing is tried again.
+    public var failingSince: Date? {
+        get { value(.failingSince) }
+        set { set(newValue, .failingSince) }
+    }
+
+    /// Since when something is known to be unsent: a failed sync found that the inbox doesn't have everything, or
+    /// there were results to report. Nil when only the connection fails.
     public var unsentSince: Date? {
         get { value(.unsentSince) }
         set { set(newValue, .unsentSince) }
@@ -227,7 +236,7 @@ public final class MuseMemory {
         set { defaults.set(newValue, forKey: Key.keyIsRefused.rawValue) }
     }
 
-    /// `ShareChecklist.overall` of what the inbox last confirmed it has.
+    /// `ShareChecklist.overall` of what the inbox last confirmed it has. Nil when it lacks something.
     public var lastSentFingerprint: String? {
         get { value(.lastSentFingerprint) }
         set { set(newValue, .lastSentFingerprint) }

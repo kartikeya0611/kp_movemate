@@ -46,12 +46,19 @@ struct MuseConnectionTests {
         #expect(memory.sendingProblem(at: now) == .keyRefused)
     }
 
-    @Test func otherFailuresAreAProblemAfterADay() {
+    @Test func anythingUnsentIsAProblemAfterADay() {
         memory.isOn = true
         #expect(memory.sendingProblem(at: now) == nil)
         memory.unsentSince = now
         #expect(memory.sendingProblem(at: now + 86_399) == nil)
         #expect(memory.sendingProblem(at: now + 86_400) == .notSent(since: now))
+    }
+
+    /// Everything was sent, so there is nothing to tell the user however long the inbox can't be reached.
+    @Test func failingWithNothingUnsentIsNoProblem() {
+        memory.isOn = true
+        memory.failingSince = now
+        #expect(memory.sendingProblem(at: now + 1_000_000) == nil)
     }
 
     @Test func nothingIsAProblemWhileOff() {
@@ -66,20 +73,20 @@ struct MuseConnectionTests {
         memory.isOn = true
         #expect(memory.sendsChanges)
         #expect(!memory.shouldRetry)
-        memory.unsentSince = now
+        memory.failingSince = now
         #expect(memory.shouldRetry)
     }
 
     @Test func aRefusedKeyWaitsForTheUser() {
         memory.isOn = true
-        memory.unsentSince = now
+        memory.failingSince = now
         memory.keyIsRefused = true
         #expect(!memory.sendsChanges)
         #expect(!memory.shouldRetry)
     }
 
     @Test func nothingIsRetriedWhileOff() {
-        memory.unsentSince = now
+        memory.failingSince = now
         #expect(!memory.sendsChanges)
         #expect(!memory.shouldRetry)
     }

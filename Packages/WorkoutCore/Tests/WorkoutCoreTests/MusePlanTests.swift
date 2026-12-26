@@ -71,10 +71,20 @@ struct MusePlanTests {
         #expect(try MusePlan.read(try json { $0["removeDays"] = NSNull() }).plan.removeDays.isEmpty)
     }
 
-    @Test func fencesAndChatDoNoHarm() throws {
+    /// The reader of pasted text would take what stands between the fences for the plan. It needs a line break
+    /// to see a fence, and JSON may contain some kinds as they are.
+    @Test(arguments: ["\n", "\u{2028}", "\u{2029}", "\u{85}"])
+    func codeFencesInANoteAreJustText(lineBreak: String) throws {
+        let note = "Tempo:\(lineBreak)```\(lineBreak)3-1-1 {slow}\(lineBreak)```\(lineBreak)Then rest"
+        let plan = try MusePlan.read(try planJSON(row: ["notes": note])).plan
+        #expect(plan.file.planDays[0].exercises[0].notes == note)
+    }
+
+    /// The inbox hands over the JSON alone, so anything around it means something is wrong.
+    @Test func textAroundThePlanIsRefused() throws {
         let plan = try json()
-        #expect(try MusePlan.read("Here it is:\n```json\n\(plan)\n```\nEnjoy").plan.file.planDays.count == 1)
-        #expect(try MusePlan.read("Here it is: \(plan) Enjoy").plan.file.planDays.count == 1)
+        expectRefused("```json\n\(plan)\n```", field: nil)
+        expectRefused("Here it is: \(plan) Enjoy", field: nil)
     }
 
     @Test func edgesAreAccepted() throws {
@@ -146,6 +156,10 @@ struct MusePlanTests {
     @Test func dayNamedTwice() throws {
         expectRefused(try json { $0["planDays"] = [day(), day(["name": " PULL "])] }, field: "planDays[1].name")
         expectRefused(try json { $0["removeDays"] = ["Upper", "pull "] }, field: "removeDays[1]")
+        // The same name with its accents encoded in two ways, as in the inbox.
+        let composed = "\u{C9}paules", split = "E\u{301}paules"
+        expectRefused(
+            try json { $0["planDays"] = [day(["name": composed]), day(["name": split])] }, field: "planDays[1].name")
     }
 
     @Test func numbersTooBigForTheInbox() throws {

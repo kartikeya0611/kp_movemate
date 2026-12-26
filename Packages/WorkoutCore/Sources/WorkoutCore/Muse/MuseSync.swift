@@ -47,6 +47,9 @@ public final class MuseSync {
         return received.filter { !handled.contains($0.receipt) }
     }
 
+    /// `ShareChecklist.overall` of the newest checklist of the sync that is running. Nil until it has one.
+    private var phoneFingerprint: String?
+
     /// The newest sync that has started.
     private var running: Task<Bool, Never>?
     /// The sync that starts when `running` is done, and why.
@@ -131,6 +134,7 @@ public final class MuseSync {
         let keyIsRefused: Bool
         let lastSentFingerprint: String?
         let lastSentAt: Date?
+        let failingSince: Date?
         let unsentSince: Date?
         let unreported: [PlanResult]
 
@@ -140,6 +144,7 @@ public final class MuseSync {
             keyIsRefused = memory.keyIsRefused
             lastSentFingerprint = memory.lastSentFingerprint
             lastSentAt = memory.lastSentAt
+            failingSince = memory.failingSince
             unsentSince = memory.unsentSince
             unreported = memory.unreported
         }
@@ -150,6 +155,7 @@ public final class MuseSync {
         memory.keyIsRefused = earlier.keyIsRefused
         memory.lastSentFingerprint = earlier.lastSentFingerprint
         memory.lastSentAt = earlier.lastSentAt
+        memory.failingSince = earlier.failingSince
         memory.unsentSince = earlier.unsentSince
         // The other inbox may have taken results meant for this one, and new ones may have been added.
         let added = memory.unreported.filter { !earlier.unreported.contains($0) }
@@ -165,6 +171,7 @@ public final class MuseSync {
 
     private func attempt(_ reason: Reason) async -> Bool {
         let number = transportNumber
+        phoneFingerprint = nil
         do {
             _ = try transport(for: number)
             try await exchange(reason, number)
@@ -174,8 +181,19 @@ public final class MuseSync {
         } catch {
             guard number == transportNumber else { return true }
             if error as? InboxError == .refusedKey { memory.keyIsRefused = true }
-            if memory.unsentSince == nil { memory.unsentSince = now() }
+            noteFailure()
             return false
+        }
+    }
+
+    /// Remembers that syncing fails, and since when something is unsent. A change made without a connection
+    /// becomes known here: saving it starts a sync, which reads the store before its request fails.
+    private func noteFailure() {
+        if memory.failingSince == nil { memory.failingSince = now() }
+        if !memory.unreported.isEmpty || (phoneFingerprint != nil && phoneFingerprint != memory.lastSentFingerprint) {
+            if memory.unsentSince == nil { memory.unsentSince = now() }
+        } else if phoneFingerprint != nil {
+            memory.unsentSince = nil   // nothing was changed, or it was changed back
         }
     }
 
@@ -208,25 +226,30 @@ public final class MuseSync {
         try await sendResults(number)
 
         var checklist = try await exporter.checklist()
-        if reason == .changed, !hadResults, memory.unsentSince == nil,
-           checklist.overall == memory.lastSentFingerprint {
+        phoneFingerprint = checklist.overall
+        if reason == .changed, !hadResults, memory.failingSince == nil,
+           phoneFingerprint == memory.lastSentFingerprint {
             return
         }
         for round in 1...2 {
             if round == 2 {
                 _ = try transport(for: number)   // a checklist takes a while: none for a request that won't be made
                 checklist = try await exporter.checklist()
+                phoneFingerprint = checklist.overall
             }
             let body = try await InboxClient.syncRequest(checklist)
             let answer = try await request("/app/sync", body, number, read: InboxClient.answer)
             received = answer.plans
             if answer.needsNothing {
-                memory.lastSentFingerprint = checklist.overall
+                memory.lastSentFingerprint = phoneFingerprint
                 memory.lastSentAt = now()
+                memory.failingSince = nil
                 memory.unsentSince = nil
                 memory.keyIsRefused = false
                 return
             }
+            // It lacks something, so it isn't up to date any more, even if nothing changed here since.
+            memory.lastSentFingerprint = nil
             if round == 1 { try await send(answer, of: checklist, number) }
         }
         throw StillIncomplete()

@@ -42,7 +42,7 @@ struct MuseConnectTests {
     /// Everything a failed attempt must leave as it was.
     private struct Remembered: Equatable {
         let isOn, wasConnected, keyIsRefused: Bool
-        let lastSentAt, unsentSince: Date?
+        let lastSentAt, failingSince, unsentSince: Date?
         let lastSentFingerprint: String?
         let unreported: [PlanResult]
 
@@ -51,6 +51,7 @@ struct MuseConnectTests {
             wasConnected = memory.wasConnected
             keyIsRefused = memory.keyIsRefused
             lastSentAt = memory.lastSentAt
+            failingSince = memory.failingSince
             unsentSince = memory.unsentSince
             lastSentFingerprint = memory.lastSentFingerprint
             unreported = memory.unreported
@@ -120,7 +121,8 @@ struct MuseConnectTests {
     func aConnectionThatFailsPutsTheEarlierOneBack(step: Int, error: InboxError) async {
         await connectToEarlier()
         memory.unreported = [PlanResult(receipt: "earlier", status: .applied)]
-        memory.unsentSince = now - 500
+        memory.failingSince = now - 500
+        memory.unsentSince = now - 400
         let before = Remembered(memory)
         // A result answered with 404 is dropped, so that alone isn't a failure: the next request fails too.
         await new.fail(request: step, with: error)

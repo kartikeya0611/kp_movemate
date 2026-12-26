@@ -29,7 +29,7 @@ extension MuseMemory {
         return (isOn ? .on : .off, false)
     }
 
-    /// The problem to show: a refused key at once, anything else after a day. None while switched off.
+    /// The problem to show: a refused key at once, and something unsent after a day. None while switched off.
     public func sendingProblem(at now: Date) -> SendingProblem? {
         guard isOn else { return nil }
         if keyIsRefused { return .keyRefused }
@@ -41,5 +41,5 @@ extension MuseMemory {
     public var sendsChanges: Bool { isOn && !keyIsRefused }
 
     /// Whether to try again by itself: the last sync failed, and not because of the key.
-    public var shouldRetry: Bool { sendsChanges && unsentSince != nil }
+    public var shouldRetry: Bool { sendsChanges && failingSince != nil }
 }

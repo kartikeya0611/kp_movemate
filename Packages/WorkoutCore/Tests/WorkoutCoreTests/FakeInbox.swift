@@ -46,6 +46,7 @@ actor FakeInbox: InboxTransport {
 
     func add(_ plan: Plan) { plans.append(plan) }
     func fail(request: Int, with error: InboxError) { failures[request] = error }
+    func stopFailing(request: Int) { failures[request] = nil }
     func answer(_ path: String, with reply: String?) { answers[path] = reply }
     func loseAnswer(to request: Int) { lost.insert(request) }
 

@@ -2,7 +2,7 @@ import Foundation
 
 /// A plan Muse sent through the inbox, read and checked. The inbox (`cleanPlan` in `inbox/worker.js`) has
 /// already checked it, but what arrives is untrusted, so everything is checked again here.
-/// The two must accept and refuse the same plans. Pasted files go through `ImportFile` and aren't held to these limits.
+/// The two must accept and refuse the same plans. Pasted files are read by `ImportFile.read(text:)` and aren't held to these limits.
 public struct MusePlan: Sendable {
     public let file: PlanFile
     /// Days Muse suggests removing, trimmed.
@@ -28,13 +28,15 @@ public struct MusePlan: Sendable {
     }
 
     /// Reads and checks a plan. Every problem comes back as an `ImportError` that names the field.
+    /// The inbox sends the JSON alone, so it is read as it is: looking for code fences, as in pasted text,
+    /// could mistake a note for one.
     public static func read(_ json: String) throws(ImportError) -> (plan: MusePlan, source: ImportSource) {
         // Checked first, so an oversized plan isn't parsed.
-        guard (ImportText.extractJSON(from: json)?.json ?? json).utf8.count <= Limit.bytes else {
+        guard json.utf8.count <= Limit.bytes else {
             throw ImportError(field: "plan", line: nil, reason: "The plan is larger than \(Limit.bytes / 1000) KB.")
         }
-        let (read, source) = try ImportFile.read(text: json)
-        guard case let .plan(file) = read else {
+        let source = ImportSource(json: json, lineOffset: 0)
+        guard case let .plan(file) = try ImportFile.read(source) else {
             throw ImportError(field: nil, line: nil, reason: "This is a workout history, not a plan.")
         }
         let plan = MusePlan(file: file, removeDays: try removeDays(in: source))
