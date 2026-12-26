@@ -143,15 +143,57 @@ The key is kept in the iPhone's Keychain, its safe for passwords. The app never 
    A day you send replaces that whole day, so send all of its exercises. Leave out days that don't change.
    To suggest removing a day, name it in removeDays; the app then asks me.
 
-   To check that it works, tell me my last workout set by set, and when my phone last sent its data.
+   My app's history may still be empty, so get_workouts may return nothing yet.
+   Keep all the workout history you have noted for me. We'll load it into the app next.
+
+   To check that it works, tell me my current plan day by day, and when my phone last sent its data.
    ```
 
 3. When Muse opens its Secure Vault prompt, paste the **MUSE** key there. If Muse already has a key for this inbox, it may not ask.
-4. Compare Muse's answer with **History** in the app.
+4. Compare Muse's answer with the **Plan** tab in the app.
+5. If Muse has past workouts that the app doesn't, bring them in now: see the next part.
 
 The address, transport and auth type in this message are what worked in our test on 26 December 2026, with a throwaway inbox and made-up data. In a new chat Muse could still use it.
 The rest of the message is new.
 Not tested: Muse in WhatsApp, and Muse's scheduled tasks.
+
+### Bring your workout history from Muse
+
+For workouts you told Muse about before you logged them in the app. The connection can't do this by itself; you copy and paste once.
+
+1. Copy this message and send it to Muse:
+
+   ```
+   Please give me all the workouts you have noted for me as one JSON code block that I can copy.
+   Use only what I really logged. Don't guess or fill in missing sets, weights or dates.
+   List anything unclear after the JSON, not in it.
+   Leave out workouts that get_workouts already returns.
+
+   Use exactly this format:
+   {"version": 1, "workouts": [
+     {"date": "2026-12-18", "title": "Pull", "planDay": "Pull", "durationMin": 60, "source": "muse", "sets": [
+       {"exercise": "Lat Pulldown", "setIndex": 0, "weightKg": 40, "reps": 10},
+       {"exercise": "Lat Pulldown", "setIndex": 1, "weightKg": 40, "reps": 8},
+       {"exercise": "Treadmill Incline Walk", "setIndex": 0, "durationMin": 15, "speedKmh": 5.5, "inclineLevel": 10}
+     ]}
+   ]}
+
+   - date is year-month-day. setIndex starts at 0 for each exercise.
+   - Weights are in kg, reps are whole numbers.
+   - Use null for weightKg if there was no weight, for durationMin of a workout if you don't know it, and for planDay if no day fits.
+   - For one-sided exercises, give each side its own set, with "side": "left" or "side": "right".
+   - For cardio, use durationMin, speedKmh and inclineLevel as in the example, without weight and reps.
+   - Use exactly the exercise and day names from get_plan where they match.
+   - If it is too long for one message, send several complete JSON blocks in this format, each with whole workouts.
+   ```
+
+2. Copy only the JSON from Muse's answer, from the first `{` to the last `}`.
+3. In the app, tap the speech bubble on the **Plan** tab, then **Paste**.
+4. In the preview, check the number of workouts, the dates and a few weights. Nothing is saved yet.
+5. Tap **Import**. If Muse sent several blocks, do steps 2 to 5 for each.
+6. Look at **History** and **Progress**. If something is wrong, tap the speech bubble, then **Undo**: it removes what the last import added.
+
+The app then sends these workouts to the inbox by itself. Workout notes can't be imported this way.
 
 ### Everyday use
 
