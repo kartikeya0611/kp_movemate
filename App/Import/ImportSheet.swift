@@ -3,8 +3,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 import WorkoutCore
 
-/// Imports a file from Muse: paste or choose it, check the preview, then Import or Cancel.
-/// Nothing is saved until Import is tapped.
+/// The Muse sheet: the connection to Muse and its last change, and importing a file by hand: paste or choose it,
+/// check the preview, then Import or Cancel. Nothing is imported until Import is tapped.
 struct ImportSheet: View {
     @Environment(AppState.self) private var appState
     @Environment(MuseConnector.self) private var museConnector: MuseConnector?
@@ -14,9 +14,12 @@ struct ImportSheet: View {
     @State private var model: ImportModel
     @State private var choosingFile = false
     private let request: ImportRequest
+    /// Only for previews; otherwise the connector's.
+    private let previewStatus: MuseStatus?
 
-    init(request: ImportRequest, model: ImportModel = ImportModel()) {
+    init(request: ImportRequest, model: ImportModel = ImportModel(), previewStatus: MuseStatus? = nil) {
         self.request = request
+        self.previewStatus = previewStatus
         _model = State(initialValue: model)
     }
 
@@ -24,8 +27,17 @@ struct ImportSheet: View {
         NavigationStack {
             content
                 .background(Theme.background)
-                .navigationTitle("Import from Muse")
+                .navigationTitle(isAtStart ? "Muse" : "Import from Muse")
                 .navigationBarTitleDisplayMode(.inline)
+                .navigationDestination(for: MuseRoute.self) { route in
+                    switch route {
+                    case .planChanges:
+                        PlanChangesView(previewStatus: previewStatus)
+                    case .address:
+                        MuseAddressView(
+                            inboxURL: museStatus?.inboxURL, isConnecting: museStatus?.isConnecting ?? false)
+                    }
+                }
         }
         .tint(Theme.lime)
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.json]) { result in
@@ -37,8 +49,17 @@ struct ImportSheet: View {
             model.loadUndoRecord(defaults: appState.importDefaults)
             if let data = request.data {
                 model.load(data: data, context: modelContext)
+            } else if museConnector?.notice == .unusable {
+                // The start screen says why.
+                museConnector?.markLineSeen()
             }
         }
+    }
+
+    private var museStatus: MuseStatus? { previewStatus ?? museConnector?.status }
+
+    private var isAtStart: Bool {
+        if case .empty = model.phase { true } else { false }
     }
 
     @ViewBuilder private var content: some View {
@@ -46,15 +67,13 @@ struct ImportSheet: View {
         switch model.phase {
         case .empty:
             ImportStartView(
+                museStatus: museStatus,
                 undoRecord: model.undoRecord,
                 undoMessage: model.undoMessage,
                 paste: { model.load(text: $0, context: modelContext) },
                 chooseFile: { choosingFile = true },
                 undo: undo
             )
-            .safeAreaBar(edge: .bottom) {
-                ImportActionBar(title: "Cancel", action: dismiss.callAsFunction)
-            }
         case .plan(let file, let preview):
             PlanPreviewList(dayCount: file.planDays.count, preview: preview, removeMissing: $model.removeMissing)
                 .safeAreaBar(edge: .bottom) {
@@ -141,7 +160,7 @@ private func emptyHistoryFile() -> HistoryFile {
     }
 }
 
-#Preview("Start with Undo") {
+#Preview("No connector, history Undo") {
     ImportSheet(
         request: ImportRequest(),
         model: ImportModel(undoRecord: ImportUndoRecord(

@@ -77,6 +77,13 @@ public struct MuseSchedule: Sendable {
             startsSync: startsSync, needsBackgroundTime: startsSync || self.workoutIsEnding || syncsUnderWay > 0)
     }
 
+    /// The app has tried to end the workout, or there is no more time to wait for it. Later saves are ordinary
+    /// ones. Returns whether no sync is running, so that the extra time can be given back.
+    public mutating func workoutEndingIsOver() -> Bool {
+        workoutIsEnding = false
+        return syncsUnderWay == 0
+    }
+
     // MARK: Syncs
 
     public mutating func syncStarted() {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The buttons pinned to the bottom of the Import sheet: the lime Import button (only on a preview) and Cancel.
+/// The buttons pinned to the bottom of the Import sheet once a file was read: the lime Import button (only on a preview) and Cancel.
 struct ImportActionBar: View {
     var canImport = false
     var importFile: (() -> Void)?

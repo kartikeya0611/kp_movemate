@@ -1,8 +1,14 @@
 import SwiftUI
 import WorkoutCore
 
-/// The Import sheet before a file is read: what to do, Paste, Choose File, and Undo for the last history import.
+/// The Muse sheet before a file is read: the connection, Muse's last change, Paste, Choose File, and Undo for the
+/// last history import.
 struct ImportStartView: View {
+    @Environment(MuseConnector.self) private var museConnector: MuseConnector?
+    @Environment(\.dismiss) private var dismiss
+
+    /// Nil when there is no connector. Then only importing by hand is offered.
+    let museStatus: MuseStatus?
     let undoRecord: ImportUndoRecord?
     let undoMessage: String?
     let paste: (String) -> Void
@@ -10,11 +16,22 @@ struct ImportStartView: View {
     let undo: () -> Void
 
     @State private var confirmingUndo = false
+    @State private var addressEntry = MuseAddressEntry()
 
     var body: some View {
         List {
+            if let museStatus {
+                if museStatus.state == .notSetUp {
+                    MuseAddressForm(
+                        entry: $addressEntry, isConnecting: museStatus.isConnecting, title: "Connect to Muse",
+                        explanation: "Muse will be able to read your workouts, notes, plan, body weight and waist. They are stored in your Cloudflare inbox, and Muse may remember them.")
+                } else {
+                    MuseConnectionSection(status: museStatus) { museConnector?.setOn($0) }
+                }
+                MuseLastChangeSection(status: museStatus)
+            }
+
             Section {
-                Text("Ask Muse for your plan or workout history, then paste its reply here or choose the .json file. You'll see what changes before anything is saved.")
                 PasteButton(payloadType: String.self) { strings in
                     // The system may call this off the main thread.
                     Task { @MainActor in
@@ -22,6 +39,10 @@ struct ImportStartView: View {
                     }
                 }
                 Button("Choose File", systemImage: "folder", action: chooseFile)
+            } header: {
+                Text("Import by hand")
+            } footer: {
+                Text("Ask Muse for your plan or workout history, then paste its reply here or choose the .json file. You'll see what changes before anything is saved.")
             }
             .listRowBackground(Theme.surface)
 
@@ -49,6 +70,12 @@ struct ImportStartView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done", action: dismiss.callAsFunction)
+            }
+        }
+        .onDisappear { addressEntry.key = "" }
     }
 
     /// "Last import: 3 workouts on 23 Dec", with the year when it isn't this year. `now` is read as the sheet opens.

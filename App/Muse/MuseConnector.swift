@@ -25,12 +25,23 @@ final class MuseConnector {
     private(set) var lineIsSeen = false
     private(set) var lastSentAt: Date?
     private(set) var sendingProblem: SendingProblem?
+    /// The connected inbox's address. The key is never kept here.
+    private(set) var inboxURL: URL?
     private var hasWaitingPlans = false
 
     /// Whether a workout is unfinished, as of the last save.
     private(set) var isWorkoutUnfinished = false
     /// True when a plan is here and an unfinished workout holds it back.
     var isWaitingForWorkout: Bool { state == .on && hasWaitingPlans && isWorkoutUnfinished }
+    /// True while `connect` tries an inbox.
+    var isConnecting: Bool { sync.isConnecting }
+
+    /// The line on the Plan tab, if there is something to say.
+    var notice: MuseNotice? {
+        MuseNotice(
+            isWaitingForWorkout: isWaitingForWorkout, removalQuestion: removalQuestion, problem: problem,
+            update: update, isSeen: lineIsSeen)
+    }
 
     private let context: ModelContext
     private let appState: AppState
@@ -78,6 +89,7 @@ final class MuseConnector {
         addressIsUnread = false
         memory.wasConnected = true
         sync.transport = fakeInbox
+        inboxURL = URL(string: "https://inbox.example")
         sync.setOn(true)
         start()
     }
@@ -105,6 +117,7 @@ final class MuseConnector {
                 try keychain.delete()
             } else if let address {
                 sync.transport = makeTransport(address)
+                inboxURL = address.url
             }
         } catch {
             log(error)
@@ -129,6 +142,7 @@ final class MuseConnector {
         let problem = await sync.connect(to: makeTransport(address)) { try save(address) }
         if problem == nil {
             addressIsUnread = false
+            inboxURL = address.url
         } else {
             loadAddress()
         }
@@ -171,9 +185,25 @@ final class MuseConnector {
         syncSoon()
     }
 
+    /// Whether Undo would also lose changes the user made since the last update.
+    /// True if that can't be read, as one warning too many does no harm.
+    func hasHandEdits() -> Bool {
+        do {
+            return try MusePlanUpdater.hasHandEdits(in: context, memory: memory)
+        } catch {
+            log(error, while: "Looking for changes made by hand")
+            return true
+        }
+    }
+
     func markLineSeen() {
         memory.lineIsSeen = true
         refresh()
+    }
+
+    /// "Plan changes" was opened. It doesn't show a plan that couldn't be used, so a line about that still comes.
+    func planChangesOpened() {
+        if problem == nil { markLineSeen() }
     }
 
     // MARK: - Opening and leaving the app
@@ -205,8 +235,14 @@ final class MuseConnector {
     private func beginBackgroundTask() {
         guard backgroundTask == .invalid else { return }
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Muse sync") { [weak self] in
+            _ = self?.schedule.workoutEndingIsOver()
             self?.endBackgroundTask()
         }
+    }
+
+    /// Call it once the app has carried out Finish or Discard, also when that failed.
+    func workoutEndingIsOver() {
+        if schedule.workoutEndingIsOver() { endBackgroundTask() }
     }
 
     private func endBackgroundTask() {
@@ -219,7 +255,9 @@ final class MuseConnector {
 
     /// Runs after every save.
     private func storeChanged() {
-        checkForUnfinishedWorkout()
+        let wasUnfinished = isWorkoutUnfinished
+        // Starting a workout, from any screen, puts the line on the Plan tab away.
+        if checkForUnfinishedWorkout(), !wasUnfinished { markLineSeen() }
         syncSoon()
     }
 
@@ -240,7 +278,10 @@ final class MuseConnector {
         switch schedule.saved(
             isOn: state == .on, sendsChanges: memory.sendsChanges, workoutIsUnfinished: isWorkoutUnfinished) {
         case .startDelay: startDelay()
-        case .syncNow: startSync(.changed)
+        case .syncNow:
+            // The app has been left. Another sync may just have ended and given the extra time back.
+            beginBackgroundTask()
+            startSync(.changed)
         case .nothing: break
         }
     }

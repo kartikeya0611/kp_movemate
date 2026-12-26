@@ -25,12 +25,14 @@ final class AppState {
     /// The exercise demo open over the day screen or History, or nil. Screens that cover those show their own.
     var demo: ExerciseDemo?
     let rest = AppState.makeRestController()
-    /// Set to show the Import sheet; nil when it is closed.
+    /// Whether "Plan changes" is open over the Plan tab. The Muse sheet shows its own.
+    var planChangesAreOpen = false
+    /// Set to show the Muse sheet; nil when it is closed.
     var importRequest: ImportRequest?
     /// The sentence shown after an import, like "Plan updated: 1 day changed", or nil.
     var importMessage: String?
-    /// A file opened while a workout screen, the plan editor, the body weight form or an exercise demo was up,
-    /// waiting for it to close; nil when none is waiting.
+    /// A file opened while a workout screen, the plan editor, the body weight form, an exercise demo or Muse's plan
+    /// changes were up, waiting for it to close; nil when none is waiting.
     private(set) var pendingImportData: Data?
     /// Where the last history import is remembered for Undo.
     let importDefaults = AppState.makeImportDefaults()
@@ -84,7 +86,7 @@ final class AppState {
     /// True while no other screen or alert is over the tabs, or still sliding away after Finish or Discard.
     private var nothingIsOpen: Bool {
         presentedWorkout == nil && editingWorkout == nil && importRequest == nil && planEditor == nil
-            && !isAddingFirstDay && bodyWeightForm == nil && demo == nil && pendingEnd == nil
+            && !isAddingFirstDay && bodyWeightForm == nil && demo == nil && !planChangesAreOpen && pendingEnd == nil
             && importMessage == nil && errorMessage == nil
     }
 
@@ -112,7 +114,8 @@ final class AppState {
 
     /// Shows the Import sheet for a file opened from outside the app. A live workout, a History edit,
     /// a plan edit or the body weight form is never interrupted: the file is held (a newer one replaces it) until that screen has closed.
-    /// An exercise demo has nothing to lose, so it is closed for the user; the file is held only while it slides away.
+    /// An exercise demo and Muse's plan changes have nothing to lose, so they are closed for the user; the file is
+    /// held only while they slide away.
     func openImport(_ data: Data) {
         // `pendingEnd` is set while the workout screen is still sliding away after Finish or Discard.
         guard presentedWorkout == nil, editingWorkout == nil, planEditor == nil, bodyWeightForm == nil,
@@ -120,12 +123,13 @@ final class AppState {
             pendingImportData = data
             return
         }
-        guard demo == nil else {
+        guard demo == nil, !planChangesAreOpen else {
             pendingImportData = data
             demo = nil
+            planChangesAreOpen = false
             return
         }
-        // This file is newer than one still held while a demo slides away, which would otherwise replace it.
+        // This file is newer than one still held while such a sheet slides away, which would otherwise replace it.
         pendingImportData = nil
         selectedTab = .plan
         planPath = []
@@ -133,7 +137,7 @@ final class AppState {
     }
 
     /// Opens the held file, if there is one. Called when the workout screen, the History edit, the plan editor,
-    /// the body weight form or an exercise demo closes.
+    /// the body weight form, an exercise demo or Muse's plan changes close.
     func openPendingImportIfAny() {
         guard let data = pendingImportData else { return }
         pendingImportData = nil

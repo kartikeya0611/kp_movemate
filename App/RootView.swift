@@ -41,17 +41,22 @@ struct RootView: View {
             PlanEditorSheet(target: target)
                 .environment(appState)
         }
+        .sheet(isPresented: $appState.planChangesAreOpen, onDismiss: appState.openPendingImportIfAny) {
+            PlanChangesSheet()
+                // In case SwiftUI hasn't reset it: nothing else would, and no plan could be applied any more.
+                .onDisappear { appState.planChangesAreOpen = false }
+        }
         .exerciseDemoSheet($appState.demo, onDismiss: appState.openPendingImportIfAny)
         .alert("Import finished", isPresented: $showingImportMessage) {
             Button("OK", role: .cancel) { appState.importMessage = nil }
         } message: {
             Text(appState.importMessage ?? "")
         }
-        // A covering screen (live workout, History edit, Import, the plan editor, the body weight form or an
-        // exercise demo) shows the alert itself.
+        // A covering screen (live workout, History edit, Import, the plan editor, the body weight form, an
+        // exercise demo or Muse's plan changes) shows the alert itself.
         .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil
             && appState.importRequest == nil && appState.planEditor == nil
-            && appState.bodyWeightForm == nil && appState.demo == nil)
+            && appState.bodyWeightForm == nil && appState.demo == nil && !appState.planChangesAreOpen)
         .environment(appState)
         // A tap on the Lock Screen card, or a .json file sent to the app from Files or the share sheet.
         .onOpenURL { url in
@@ -87,6 +92,7 @@ struct RootView: View {
     /// Finishes or discards first, so a waiting file is previewed against the up-to-date store.
     private func workoutClosed() {
         appState.completePendingEnd(in: modelContext)
+        museConnector?.workoutEndingIsOver()
         appState.openPendingImportIfAny()
     }
 

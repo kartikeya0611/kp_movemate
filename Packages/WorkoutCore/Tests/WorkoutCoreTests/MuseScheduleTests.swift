@@ -13,6 +13,7 @@ struct MuseScheduleTests {
 
         func becameActive() { schedule.becameActive() }
         func switchedOff() { schedule.switchedOff() }
+        func workoutEndingIsOver() -> Bool { schedule.workoutEndingIsOver() }
         func syncStarted() { schedule.syncStarted() }
         func syncEnded() -> Bool { schedule.syncEnded() }
         func retries(shouldRetry: Bool) -> Bool { schedule.retries(shouldRetry: shouldRetry) }
@@ -161,6 +162,22 @@ struct MuseScheduleTests {
         _ = phone.left(workoutIsUnfinished: true, workoutIsEnding: true)
         phone.switchedOff()
         #expect(phone.saved() == .nothing)
+    }
+
+    /// Finishing it failed, or iOS ran out of patience: a later save is not the one that was waited for.
+    @Test func aWorkoutThatWasNotEndedIsNoLongerWaitedFor() {
+        _ = phone.left(workoutIsUnfinished: true, workoutIsEnding: true)
+        // No sync is running, so the extra time can be given back.
+        #expect(phone.workoutEndingIsOver())
+        #expect(phone.saved() == .nothing)
+    }
+
+    @Test func aWorkoutThatWasEndedKeepsTheTimeForItsSync() {
+        _ = phone.left(workoutIsUnfinished: true, workoutIsEnding: true)
+        #expect(phone.saved() == .syncNow)
+        phone.syncStarted()
+        #expect(!phone.workoutEndingIsOver())
+        #expect(phone.syncEnded())
     }
 
     @Test func aWorkoutEndedAfterComingBackHasItsDelay() {
