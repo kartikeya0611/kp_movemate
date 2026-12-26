@@ -140,7 +140,7 @@ No name, email, device details or internal ids are shared, apart from the workou
 - **Skipping:** becoming active always asks the inbox, because a plan may be waiting. After a saved change, if the overall fingerprint equals the last successful one, nothing is sent.
 - **Leaving the app:** a running sync asks iOS for a little extra time. If it is cut off, the next activation repairs it.
 - **Failure:** silent. It retries on the next trigger, and about once a minute while the app is open.
-- **Speed:** building fingerprints must not make the screen stutter, so it runs away from the main thread, in batches, using its own `ModelContext`.
+- **Speed:** building fingerprints must not make the screen stutter. The store is read on the main actor in small slices, each with its own fresh `ModelContext`, and copied to plain values, with the main actor free between slices. JSON and hashing run off the main thread. (Reading in the background could crash: all saves and deletes are on the main actor, so only a slice there can't overlap a delete.)
 - **Network rules:** `https` only, no redirects followed, no cookies or cache, 15-second timeout.
 - UI tests and previews never create the connector.
 

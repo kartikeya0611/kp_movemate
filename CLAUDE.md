@@ -2,13 +2,21 @@
 
 Personal iOS + watchOS workout logger (SwiftUI, SwiftData), single user, iPhone 13 + Apple Watch SE 3.
 Full spec: `docs/spec.md`. Seed data from Muse: `data/seed/plan.json`, `data/seed/history.json` (also the reference examples of the import format). Headline features: one-tap exercise demos, Apple Watch rest timer,
-offline set logging, importing workouts written by Muse (Meta's AI agent — the user's coach).
+offline set logging, and a direct connection to Muse (Meta's AI agent — the user's coach), which reads workouts and sends plans.
 
 ## Hard constraints
 - **$0 running cost.** Free Apple ID signing. No paid APIs, no in-app AI service.
-- **Local-first.** Data lives on device in SwiftData; the app must work fully in airplane mode. One exception: exercise demo videos stream from YouTube (user's decision, 2026-12-25). Their written tips stay offline.
+- **Local-first.** Data lives on device in SwiftData; the app must work fully in airplane mode. Two exceptions, both the user's decision: exercise demo videos stream from YouTube (2026-12-25; their written tips stay offline), and, while "Share with Muse" is on, finished workouts, notes, the plan, body weight and waist are copied to the user's Cloudflare inbox, where Muse reads them (2026-12-26). The phone stays the master copy.
 - **Memory-light.** One demo video at a time, released when its sheet closes. No video files in the app or repo, no GIFs.
 - Apple frameworks first. Ask before adding any dependency.
+
+## Muse connector (slice 8)
+- iPhone → `/app/…` → one Cloudflare Worker with a D1 database ← `/mcp` ← Muse (MCP, bearer key). Two keys, `APP_KEY` and `MUSE_KEY`; each opens only its own door.
+- Muse can read everything shared and send plans, nothing else. Its plans apply by themselves when the app is open and nothing is in the way, never during a workout, with one Undo for the last update. Removing a day asks first. Pasted and opened files keep the preview.
+- Code: `inbox/worker.js` (one file, no packages, pasted into Cloudflare by hand), `Packages/WorkoutCore/Sources/WorkoutCore/Muse/` (export, sync, apply, Undo), `App/Muse/` (connector, Keychain, screens).
+- Every save and delete in the app must stay on the main actor: `MuseExporter` relies on it.
+- Limits for Muse's plans are in both `worker.js` and `MusePlan.swift`; change them together.
+- Inbox tests: `node --test "inbox/*.test.js"`. Tests and previews never contact the real inbox. Setup and manual test: README.
 
 ## Working rules
 - The user is new to Swift: explain decisions in plain terms; give exact steps when they must click something in Xcode.

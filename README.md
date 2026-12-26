@@ -21,18 +21,313 @@ Spec: `docs/spec.md`.
    (and turn on Developer Mode if asked). Free signing expires after 7 days. To renew it at any time, tell Claude Code "renew the app"
    (or run `python3 .claude/skills/renewing-the-iphone-app/scripts/renew.py renew`). Never delete the app: that deletes your workouts.
 
-## Importing from Muse
+## Muse connection
 
+Muse, your coach, can read your training and send you plans without copy and paste. Between the iPhone and Muse sits your **inbox**:
+a small program (a "Worker") with a database, in your own free Cloudflare account. The iPhone keeps the master copy, and the inbox holds a copy for Muse.
+Everything else in the app works without it.
+
+### What leaves the phone
+
+- **Sent:** every finished workout (date, start time, length, ticked sets, rest taken, notes), your plan with all its exercises, and every body weight and waist entry.
+- **Not sent:** your name, your email, unfinished workouts and sets you didn't tick. A name you type into a note is sent with the note.
+- **Where it is stored:** in the database in your Cloudflare account. It also keeps the last 20 plans Muse sent.
+- **Who can read it:** Muse, anyone who has one of the keys below or can sign in to your Cloudflare account, and Cloudflare itself.
+  Muse gets everything except the start times. Cloudflare's own log of requests can include your internet (IP) address for a few days; its documentation says keys are hidden there.
+- **Muse may remember what it has read**, even after you disconnect it or delete the inbox.
+- **It isn't a backup.** The inbox is made to match the phone. If the phone's workouts are gone, the next sync removes them from the inbox too.
+
+### Set up the inbox
+
+Do this once, on the Mac. Cloudflare changes its website now and then, so a button may have a slightly different name.
+Wherever you read `https://YOUR-ADDRESS`, use your own address. Never write the real one in this repo, which is public.
+
+**Account and Worker**
+
+1. Open `https://dash.cloudflare.com/sign-up`, enter an email address and a password, and select **Create Account**. The free plan is enough and needs no card.
+2. Open the email from Cloudflare and confirm your address.
+3. In the Cloudflare dashboard, open **Workers & Pages**.
+4. Select **Create application**.
+5. Choose **Start with Hello World!** (if it then shows **Get started**, select that).
+6. Type a name, for example `workout-inbox`. It becomes part of the address.
+7. Select **Deploy**.
+8. Open the Worker's **Settings** and find **Domains & Routes**. The address there that ends in `workers.dev`, with `https://` in front, is your `https://YOUR-ADDRESS`.
+
+**Database**
+
+1. Open the **D1 SQL database** page from the dashboard's menu.
+2. Select **Create Database**.
+3. Name it `workout-inbox`, and select **Create**.
+4. Go back to **Workers & Pages** and open your Worker.
+5. Open the **Bindings** tab.
+6. Select **Add binding**, then **D1 database**, then **Add binding** again.
+7. As **Variable name**, type `DB`, in capitals.
+8. Choose the database `workout-inbox` from the list.
+9. Select **Add binding** to save. You don't create any tables: the Worker does that.
+
+**Two keys**
+
+A key is a long password. The iPhone and Muse each get their own, so you can replace one without the other.
+Never put a key in a chat, a note, an email or this repo. Keep both in a password manager that you also have on the iPhone.
+
+1. On the Mac, open **Terminal**.
+2. Paste this line and press Return. It makes a new key and copies it; nothing is shown.
+
+   ```
+   openssl rand -hex 32 | tr -d '\n' | pbcopy
+   ```
+
+3. Save it in your password manager as "Workout inbox, APP key".
+4. In Cloudflare, open your Worker's **Settings**.
+5. Under **Variables and Secrets**, select **Add**.
+6. As type, choose **Secret**. With any other type the key stays readable there.
+7. As **Variable name**, type `APP_KEY`.
+8. Paste the key as **Value**.
+9. Select **Deploy**.
+10. Do steps 2 to 9 again for a **second, different** key: save it as "Workout inbox, MUSE key", and name it `MUSE_KEY` in Cloudflare.
+
+**Code**
+
+1. In Terminal, go to this project's folder and run `pbcopy < inbox/worker.js`. That copies the whole file.
+2. In Cloudflare, open your Worker and select **Edit code** (it may be only an icon, **</>**).
+3. Click in the code, press Cmd-A, then Cmd-V. The old code is gone and the new code starts with "The inbox between the iPhone and Muse".
+4. Select **Deploy**. If there is only **Save**, select that, open the Worker's **Deployments** tab and deploy the newest version from there.
+5. Open `https://YOUR-ADDRESS` in Safari. You should read "The inbox is working, but this request has no valid key."
+   If you read "Setup not finished", the rest of that sentence says what is missing.
+
+When `inbox/worker.js` changes later, do these five steps again. The data and the keys stay.
+
+### Connect the app
+
+1. On the iPhone, open **Workout** and go to the **Plan** tab.
+2. Tap the speech bubble at the top right. The **Muse** screen opens.
+3. In **Address**, type `https://YOUR-ADDRESS`. (With `/mcp` at the end it works too.)
+4. In **Key**, paste the **APP** key from your password manager, not Muse's.
+5. Tap **Connect**. The first time, "Connecting…" stays until everything has been sent.
+6. When it has worked, the screen shows **Share with Muse** switched on, and **Last sent** with the time.
+
+The key is kept in the iPhone's Keychain, its safe for passwords. The app never shows it again; you can only replace it.
+
+### Connect Muse
+
+1. Connect the app first, so that there is something to read.
+2. Copy this message, put your own address in it, and send it to Muse in the Muse app:
+
+   ```
+   Please connect to my workout inbox as a custom connector.
+   Server URL: https://YOUR-ADDRESS/mcp
+   Transport: Streamable HTTP
+   Auth type: api_key, placement: bearer_header
+   Ask me for the key in your Secure Vault prompt, never in this chat.
+   If you already have this connector, load its list of tools again.
+
+   It has four tools:
+   - get_workouts: my finished workouts, set by set
+   - get_plan: my current plan, all my exercises, and what happened to the plans you sent
+   - get_body_measurements: my body weight and waist
+   - send_plan: sends a plan to my app
+
+   Our earlier test is over. Forget its made-up workout and test plan, and the old tool get_recent_workouts.
+   From now on the data is real.
+
+   Always read get_plan before you use send_plan. The app applies your plan by itself and I can undo it.
+   A day you send replaces that whole day, so send all of its exercises. Leave out days that don't change.
+   To suggest removing a day, name it in removeDays; the app then asks me.
+
+   To check that it works, tell me my last workout set by set, and when my phone last sent its data.
+   ```
+
+3. When Muse opens its Secure Vault prompt, paste the **MUSE** key there. If Muse already has a key for this inbox, it may not ask.
+4. Compare Muse's answer with **History** in the app.
+
+The address, transport and auth type in this message are what worked in our test on 26 December 2026, with a throwaway inbox and made-up data. In a new chat Muse could still use it.
+The rest of the message is new.
+Not tested: Muse in WhatsApp, and Muse's scheduled tasks.
+
+### Everyday use
+
+**Sending**
+
+- A workout is sent a few seconds after you finish it, or when you leave the app right after. Single sets are not sent during the workout.
+- A workout you correct or delete in History, a plan edit and a new body weight also go out after a few seconds. During a workout they wait until it ends.
+- Without internet nothing is lost and no message appears. The app tries again about every minute while it is open, and each time you open it.
+
+**Plans from Muse**
+
+- A plan arrives when you open the app with internet, and is applied by itself. The app doesn't look for plans while it is closed.
+- It is never applied during a workout. The Plan tab then says "Muse's new plan is ready after this workout".
+- It also waits while a day or another screen is open. Close it, and the plan is applied.
+- Afterwards one line on the Plan tab says what happened, such as "Muse updated Pull". Tap **See changes** for the list.
+- The line goes away once you have opened it or started a workout. The list stays on the Muse screen, under **Last change from Muse**.
+
+**Undo**
+
+1. Tap the speech bubble, then **Undo** under **Last change from Muse**. (**Undo these changes** in the list does the same.)
+2. Tap **Undo Changes**.
+
+- Undo puts the whole plan and the exercise list back as they were before Muse's last update. Changes you made by hand since then go too; the app warns you first.
+- Your logged workouts stay.
+- Only the last update can be undone. Several plans that arrive together count as one. Importing a plan by hand ends the chance to undo Muse's.
+- During a workout, Undo has to wait.
+
+**Removing a day**
+
+- Muse can't remove a day by itself. The Plan tab says "Muse suggests removing Upper". Tap **Review**, then **Remove** or **Keep**. Logged workouts keep their sets either way.
+- After **Remove**, the other days keep their numbers, so you may see Day 1, Day 3. To number them again, tap the pencil on the Plan tab and move a day.
+
+**Pausing**
+
+- Switch off **Share with Muse** on the Muse screen. The app then sends nothing and takes no plans.
+- This deletes nothing: Muse can still read what is already in the inbox. Switch it on again to catch up.
+
+Pasting and choosing files still work, see "Importing from Muse by hand".
+
+### Replace a key
+
+Do this if a key may have been seen by someone else.
+
+**The app's key**
+
+1. Make a new key and save it in your password manager (steps 1 to 3 of "Two keys").
+2. In Cloudflare, open your Worker's **Settings**. Under **Variables and Secrets**, choose to edit `APP_KEY`.
+3. Paste the new key as its value. If you can't change the value, remove `APP_KEY` and add it again as a **Secret** with the same name.
+4. Select **Deploy**. The old key stops working.
+5. On the iPhone, tap the speech bubble, then **Address and key**.
+6. Paste the new key and tap **Connect**. This also switches sharing on.
+
+**Muse's key**
+
+1. Do steps 1 to 4 above with `MUSE_KEY`.
+2. Tell Muse: "The key of my workout inbox has changed. Ask me for the new one in your Secure Vault prompt." Paste it only there.
+   We haven't tried this yet. If Muse keeps using the old key, ask it to remove the connector, then send the message from "Connect Muse" again.
+
+### Delete the data
+
+The app has no button for this.
+
+1. On the iPhone, switch off **Share with Muse**. Otherwise the app sends everything again.
+2. In Cloudflare, open the **D1 SQL database** page and select `workout-inbox`.
+3. Open the **Console** tab.
+4. Paste this line and select **Execute**:
+
+   ```
+   DELETE FROM workouts; DELETE FROM documents; DELETE FROM plans; DELETE FROM state;
+   ```
+
+5. To check, execute `SELECT count(*) FROM workouts;`. It should answer 0.
+
+Nothing on the phone changes. Switching **Share with Muse** on again sends everything again.
+For 7 days, Cloudflare can still restore the database to how it was before. That needs access to your Cloudflare account.
+What Muse remembers isn't deleted by this. Ask Muse to forget it.
+
+**To stop for good:** do the steps above, ask Muse to remove the connector, then delete the Worker and the database in Cloudflare.
+We haven't checked where Cloudflare has those two buttons; look in the settings of each.
+
+### What the messages mean
+
+While connecting:
+
+| Message | What to do |
+|---|---|
+| The address must start with https://. | Correct the start of the address. |
+| That isn't a web address. Copy the inbox's address again. | Use only `https://YOUR-ADDRESS`, with nothing after it except `/mcp`. |
+| That key is too short. It has at least 32 characters. | Copy the whole key again. |
+| The inbox refused the key. Copy your app key again. | Use the APP key, not Muse's. If it is the right one, replace it (see above). |
+| The inbox didn't answer as expected. Check the address and your connection, then try again. | Open the address in Safari. If you read "Setup not finished", finish that part in Cloudflare. If the page doesn't open, check the address and your internet. |
+| The inbox answered, but your iPhone couldn't save the address and key. Try again. | Tap **Connect** again. If it stays, restart the iPhone. |
+
+On the Muse screen:
+
+| Message | What to do |
+|---|---|
+| The inbox refused the key. Replace it under Address and key. | `APP_KEY` in Cloudflare isn't the key in the app. Paste the right one under **Address and key**. |
+| Nothing sent since Monday. The app keeps trying while it is open. | It shows after a day without success. Check your internet, then open the address in Safari as above. If the free daily limit is used up, it works again the next day. |
+| Last sent: Not yet | Nothing has been sent yet. Keep the app open for a minute. |
+| Muse's plan couldn't be used | The reason is below it. Tell Muse the reason and ask for the plan again. |
+| Your plan is unchanged. Ask Muse to send it again. | As it says. Without the first sentence, another plan that came with it was applied. |
+| You can undo this after the workout. (or "answer") | Finish the workout first. |
+| Couldn't undo the changes. / Couldn't save your answer. | Your plan is as it was. Check that the iPhone has free space, then try again. |
+
+On the Plan tab:
+
+| Message | What to do |
+|---|---|
+| Muse updated Pull / 3 days / your exercises | Tap **See changes**. |
+| Muse suggests removing Upper | Tap **Review** and choose. |
+| Muse's new plan is ready after this workout | Nothing. It is applied after the workout. |
+| Muse's plan couldn't be used | Tap **See why**. |
+
+### Manual test — slice 8
+
+Do these on the iPhone 13, connected to the real inbox and to Muse. Tick what matches.
+
+Setup and keys:
+
+1. [ ] Install over the existing app: the plan and history are still there.
+2. [ ] Open `https://YOUR-ADDRESS` and `https://YOUR-ADDRESS/mcp` in Safari. Both say "The inbox is working, but this request has no valid key."
+3. [ ] Connect with the APP key pasted from the password manager: "Connecting…" shows while the first upload runs, then **Last sent** shows today. Note how long it took.
+4. [ ] Watch whether the iPhone offers to save the key as a password: it shouldn't.
+5. [ ] Under **Address and key**, paste Muse's key and tap **Connect**: "The inbox refused the key", and the earlier connection still works afterwards.
+6. [ ] Switch on airplane mode and try to connect there: "The inbox didn't answer as expected", with no alert.
+7. [ ] Under **Address and key**, tap **Connect** with the right key and go back while it is connecting: the Muse screen stays open.
+8. [ ] Replace the app's key as described above: open the app before it has the new key, and the Muse screen says the inbox refused the key. Afterwards sending works.
+
+Workouts:
+
+9. [ ] Finish a workout with a one-sided exercise, one without weight, a warm-up or drop set, the treadmill and a note. Muse describes it set by set, correctly.
+10. [ ] Finish a workout and lock the phone at once. Without opening the app again, ask Muse: it knows the workout.
+11. [ ] Tick a few sets without finishing: Muse doesn't mention them.
+12. [ ] Correct a set of that finished workout in History: Muse's next answer has the new number.
+13. [ ] Delete a workout in History: Muse no longer finds it.
+14. [ ] Finish a workout in airplane mode: nothing warns you or waits. Switch airplane mode off and open the app: Muse knows the workout.
+15. [ ] Add a body weight: Muse gives the same number.
+16. [ ] Ask Muse for your progress on one exercise: it matches the Progress tab.
+17. [ ] Ask Muse to delete or change a workout: it can't.
+
+Plans:
+
+18. [ ] Ask Muse to change one day, then open the app: the day changes by itself, the line shows, and **See changes** lists exactly that.
+19. [ ] Close and reopen the app: the plan isn't applied a second time.
+20. [ ] Undo it: the plan is as before and History is untouched. Reopen the app: the plan doesn't come back.
+21. [ ] Let Muse change a day, edit the plan by hand, then tap **Undo**: the app warns that your changes go too.
+22. [ ] Start a workout, let Muse send a plan, leave the app and open it again: the plan is unchanged and the Plan tab says it is ready after the workout. Finish and return to the Plan tab: it is applied.
+23. [ ] Open a day's screen, let Muse send a plan, leave the app and open it again: nothing changes until you go back.
+24. [ ] Let Muse suggest removing a day and tap **Keep**: the day stays, and the question doesn't return.
+25. [ ] Do it again and tap **Remove**: the day goes, its workouts stay in History, and the other days keep their numbers. **Undo** brings it back.
+26. [ ] During a workout, open the Muse screen: Undo isn't offered, and it says you can do it after the workout.
+27. [ ] Ask Muse what happened to the plans it sent: it knows which were applied and which were undone.
+28. [ ] Paste a plan: the preview shows first. **Cancel** changes nothing. Paste it again and tap **Import**: it is applied, and Undo for Muse's last update is gone.
+
+Switching off, and how it feels:
+
+29. [ ] Switch off **Share with Muse**, finish a workout and let Muse send a plan. Reopen the app: Muse doesn't know the workout but can still read older ones, and the plan isn't applied.
+30. [ ] Switch it on again: Muse then knows the workout, and the plan is applied.
+31. [ ] Scroll in History and Progress just after opening the app, while it is sending: no stutter.
+32. [ ] In airplane mode, everything except the demo videos works as before.
+33. [ ] VoiceOver reads the line on the Plan tab, the Muse screen, both fields with their errors, and "Plan changes".
+34. [ ] With the largest text size, all of these can be read and used.
+
+In Cloudflare and on the Mac:
+
+35. [ ] In the Worker's **Observability** page, the log lines show no key, workout, plan or measurement. If Cloudflare lists the request's headers, the key in `Authorization` is hidden.
+36. [ ] There are no errors about too much computing time (CPU), also after the first upload.
+37. [ ] After check 16, open the database in Cloudflare, then **Metrics**, and note the rows read. It should be far below the free limit of 5 million a day.
+38. [ ] The app's tests, the UI tests and the inbox tests pass (see "Tests"). They cover what is shared, retries, repeated plans, and that each key opens only its own door.
+39. [ ] This README, `CLAUDE.md` and `docs/spec.md` describe the connection as it works, without a real address or key. `docs/slices/slice-8-handoff.md` says how Muse was connected.
+
+## Importing from Muse by hand
+
+You don't need this for everyday plans once Muse is connected. It works without the connection and without internet, and it is the only way to import past workouts.
 Ask Muse for your plan or workout history as JSON. Then either:
 
-- copy the reply, and in the app tap the download-arrow button on the Plan tab, then **Paste**; or
+- copy the reply, and in the app tap the speech bubble on the Plan tab, then **Paste**; or
 - save the `.json` file and tap **Choose File** there, or share it to **Workout** from Files.
 
-You always see what will change first. Nothing is saved until you tap **Import**.
+Here you always see what will change first. Nothing is saved until you tap **Import**. (Only plans that Muse sends through the connection are applied by themselves.)
 
 - **Plan file:** each day in the file replaces that day. Days not in the file are kept, unless you turn on
-  "Also remove these days" (past workouts stay in History).
-- **History file:** adds past workouts and skips ones already imported. **Undo** on the Import screen removes
+  "Also remove these days" (past workouts stay in History). A plan imported this way can't be undone.
+- **History file:** adds past workouts and skips ones already imported. **Undo** on the Muse screen removes
   what the last history import added.
 - If a workout is open, the file waits until you finish or close it.
 - Errors name the line and field, for example `Line 6, …targetSets: expected a whole number`.
@@ -40,6 +335,9 @@ You always see what will change first. Nothing is saved until you tap **Import**
 ## Tests
 
 `cd Packages/WorkoutCore && swift test`
+
+The inbox (needs Node on the Mac, nothing else to install), from the project's folder: `node --test "inbox/*.test.js"`.
+Type the quotes too. These tests use a made-up inbox on the Mac and never contact the real one.
 
 UI tests run with the **Workout** scheme (Product → Test in Xcode, or `test_sim` in XcodeBuildMCP). They launch the app with
 `-uiTestInMemory`, which uses a throwaway in-memory store, so they never touch your real data.
