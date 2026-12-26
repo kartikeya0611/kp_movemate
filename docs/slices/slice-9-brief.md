@@ -86,7 +86,7 @@ No new tool, dependency or account is needed.
 
 ## Out of scope (don't pull in)
 
-- Cloud backup (parked until the user asks).
+- Cloud backup (slice 10) and the known issues (slice 11).
 - Planning workouts on future dates, reminders, and streaks.
 - Other changes to the Muse screen, History, Progress or the Watch app.
-- The backlog in `docs/roadmap.md`, unless the user asks.
+- Everything else in the roadmap's backlog, unless the user asks.

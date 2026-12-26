@@ -18,6 +18,8 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 7 | Lock Screen rest timer (Live Activity), then progress screens and body weight | Done, installed on iPhone. **Most iPhone checks still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`, `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md` | `a2fb213`, `d756125` |
 | 8 | Direct Muse connector (free-tier cloud inbox) | Done, live on Cloudflare, on iPhone, used with real data. **Part of the manual test still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-26-slice-8-muse-connector-design.md` | `d1caa36` |
 | 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **Next.** Mockups before anything is built. Brief: `docs/slices/slice-9-brief.md` | n/a | n/a |
+| 10 | Cloud backup and restore | **Planned**, asked for by the user (2026-12-26). Order against slice 9 to be confirmed; brief not written | n/a | n/a |
+| 11 | Known issues: go through the backlog's defects and missing tests | **Planned**, asked for by the user (2026-12-26). After 9 and 10; brief not written | n/a | n/a |
 
 ## Open follow-ups
 
@@ -64,9 +66,11 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 
 ## Backlog (picked up only when the user says so)
 
-**Remaining work: cloud backup of workouts.** The user wants it, but later: **don't start it until they ask** (2026-12-26). Until then the only full copy of their data is inside the app on the iPhone; the Muse inbox follows the phone and isn't a backup.
+**Slice 10: cloud backup of workouts.** Asked for on 2026-12-26 as its own slice. Until it ships the only full copy of their data is inside the app on the iPhone; the Muse inbox follows the phone and isn't a backup.
 - Idea: after every finished workout, save a full backup file to a folder the user picks once in iCloud Drive, and keep the last few. "Restore from backup" brings back workouts, plan and body weight on a new phone.
 - iCloud sync (CloudKit) needs the paid account. Saving to a picked folder hasn't been tried on the iPhone. Details in `docs/slices/slice-7-handoff.md`, "Suggested next".
+
+**Slice 11 takes the defects and missing tests from the lists below.** New features there (equipment variants, reading Apple Health) stay in the backlog until the user picks them.
 
 From slice 8 (rarer cases are under "Known limits" in its hand-off):
 - Undo goes back one Muse update only.
