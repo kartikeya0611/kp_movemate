@@ -3,7 +3,7 @@
 Written 2026-12-26 for the coordinator session. **Built, live on Cloudflare, on the iPhone, and used for real by the user the same day.**
 
 Design: `docs/superpowers/specs/2026-12-26-slice-8-muse-connector-design.md`. Plan: `docs/superpowers/plans/2026-12-26-slice-8-muse-connector.md`.
-Merged to `main`: see "Slice 8" in `git log`. Setup, everyday use and the manual test: README, "Muse connection".
+Merged to `main`: `d1caa36`. Setup, everyday use and the manual test: README, "Muse connection".
 
 ## What shipped
 
