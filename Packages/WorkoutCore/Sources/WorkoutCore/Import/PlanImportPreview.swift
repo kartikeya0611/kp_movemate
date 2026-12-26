@@ -4,7 +4,7 @@ import Foundation
 /// Nothing has been saved when you hold one of these.
 public struct PlanImportPreview: Equatable, Sendable {
     /// A day with the lines that describe it, like `"+ Cable Fly 3×10–12"`.
-    public struct Day: Equatable, Sendable {
+    public struct Day: Codable, Equatable, Sendable {
         public var name: String
         public var lines: [String]
 

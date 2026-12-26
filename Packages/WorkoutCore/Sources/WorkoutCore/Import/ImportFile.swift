@@ -16,6 +16,11 @@ public enum ImportFile: Sendable {
         let source = ImportSource(
             json: extracted.json, lineOffset: extracted.lineOffset,
             linePrefix: extracted.linePrefix, lineSuffix: extracted.lineSuffix)
+        return (try read(source), source)
+    }
+
+    /// Reads JSON that has nothing around it, with the same checks as pasted text.
+    static func read(_ source: ImportSource) throws(ImportError) -> ImportFile {
         let data = Data(source.json.utf8)
 
         let object: Any
@@ -48,8 +53,7 @@ public enum ImportFile: Sendable {
         }
 
         do {
-            let file: ImportFile = isPlan ? .plan(try PlanFile.decode(from: data)) : .history(try HistoryFile.decode(from: data))
-            return (file, source)
+            return isPlan ? .plan(try PlanFile.decode(from: data)) : .history(try HistoryFile.decode(from: data))
         } catch let PlanImportError.invalidFile(field, reason) {
             throw source.error(field: field, reason: reason)
         } catch {

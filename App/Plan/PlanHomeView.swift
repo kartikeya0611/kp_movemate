@@ -6,6 +6,7 @@ import WorkoutCore
 /// Home: greeting, this week's strip, and a swipeable card per plan day. A plan without days shows `EmptyPlanView` instead.
 struct PlanHomeView: View {
     @Environment(AppState.self) private var appState
+    @Environment(MuseConnector.self) private var museConnector: MuseConnector?
     @Environment(\.modelContext) private var modelContext
     /// Unsorted, and may still hold a day deleted a moment ago; the screen shows `days`.
     @Query private var storedDays: [PlanDay]
@@ -23,6 +24,9 @@ struct PlanHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     PlanGreetingView()
+                    if let notice = museConnector?.notice {
+                        MusePlanLine(notice: notice) { open(notice) }
+                    }
                     if days.isEmpty {
                         EmptyPlanView()
                     } else {
@@ -65,7 +69,7 @@ struct PlanHomeView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Import from Muse", systemImage: "square.and.arrow.down") {
+                    Button("Muse", systemImage: "bubble.left") {
                         appState.importRequest = ImportRequest()
                     }
                 }
@@ -81,6 +85,15 @@ struct PlanHomeView: View {
     /// because sorting reads them.
     private var days: [PlanDay] {
         PlanImporter.inPlanOrder(storedDays.filter(\.isAlive))
+    }
+
+    /// Why a plan couldn't be used is on the Muse sheet; the rest is under "Plan changes".
+    private func open(_ notice: MuseNotice) {
+        if notice == .unusable {
+            appState.importRequest = ImportRequest()
+        } else {
+            appState.planChangesAreOpen = true
+        }
     }
 
     private func startEmpty() {

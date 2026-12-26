@@ -2,19 +2,21 @@
 
 Based on the spec written by Muse (`docs/spec-muse-original.md`, 21 Dec 2026), revised with Claude Code on 22 Dec 2026.
 
-**Goal:** a personal MoveMate-style workout app for iPhone + Apple Watch that costs **$0** to build and run and keeps all data **on the phone**. Headline features:
+**Goal:** a personal MoveMate-style workout app for iPhone + Apple Watch that costs **$0** to build and run and keeps the master copy of all data **on the phone**. Headline features:
 
 1. **One-tap exercise demos** — exercise names are never confusing.
 2. **Play/rest control on Apple Watch** — always know when to start the next set.
 3. **Set-by-set logging** — fast, offline, prefilled from last session.
-4. **Workouts can be added by me or by Muse** (my AI coach) — Muse writes them, the app imports them.
+4. **Workouts can be added by me or by Muse** (my AI coach) — Muse reads my training and sends plans through a private inbox; importing by hand works too.
 
 Target devices: iPhone 13, Apple Watch SE 3.
 
 ## 0. Hard constraints
 
-- **$0 running cost.** Free Apple ID (re-install every 7 days is accepted). No paid APIs, no in-app AI service — Muse is the coach. Any future cloud piece must fit a free tier with no card.
-- **Local-first.** All data lives on the phone (SwiftData). The app must work fully in airplane mode, except that exercise demo videos stream from YouTube (section 6).
+- **$0 running cost.** Free Apple ID (re-install every 7 days is accepted). No paid APIs, no in-app AI service — Muse is the coach. The one cloud piece, the Muse inbox, runs on Cloudflare's free plan with no card; any other must fit a free tier too.
+- **Local-first.** All data lives on the phone (SwiftData), which holds the master copy. The app must work fully in airplane mode. Two exceptions, both the user's decision:
+  1. Exercise demo videos stream from YouTube (section 6).
+  2. **Shared data leaves the phone** while "Share with Muse" is on: finished workouts, notes, the plan with its exercise library, body weight and waist are copied to the user's own Cloudflare inbox. Muse reads them there and may remember them. No name or email is sent.
 - **Memory-light.** One demo video loaded at a time and released on close; no video files in the app. No on-device AI models, no heavy third-party SDKs — Apple frameworks first.
 
 ## 1. Mac setup checklist
@@ -28,16 +30,20 @@ Target devices: iPhone 13, Apple Watch SE 3.
 - [x] Apple ID signed into Xcode (Settings → Accounts) — free "Personal Team" (app installed on the iPhone 13, 22 Dec 2026)
 - [ ] Developer Mode on iPhone (Settings → Privacy & Security) and on Watch
 
-Not needed now: Supabase, Cloudflare, any paid account.
+For the Muse connection: a free Cloudflare account (setup in README, "Muse connection"). Not needed: Supabase, any paid account.
 
 ## 2. Architecture
 
-1. **iPhone app — SwiftUI.** Plan days, create/edit workouts, active workout, set logging, one-tap demos, rest timer, history, progress, import from Muse.
+1. **iPhone app — SwiftUI.** Plan days, create/edit workouts, active workout, set logging, one-tap demos, rest timer, history, progress, the Muse connection, import by hand.
 2. **Watch app — watchOS SwiftUI.** Current set (weight and reps editable with the Crown), next set, tick button, rest countdown with −15 / Skip / +15. Syncs with the phone via WatchConnectivity; the phone holds the master copy, and the Watch keeps working out of reach and catches up later. **The device you tick on owns the rest's alert:** a set ticked on the Watch always buzzes the wrist (its own local notification); a set ticked on the phone alerts on the phone while it is in use, and iOS passes that alert to the Watch when the phone is locked.
-3. **Storage — SwiftData on device.** Single source of truth. No backend in v1.
-4. **Muse → app: import.** Muse produces workouts/plans in the JSON format in section 5; the app imports via "Import from clipboard" or by opening a `.json` file (share sheet / Files). Also accept CSV plan import later.
+3. **Storage — SwiftData on device.** Single source of truth. The inbox (item 6) only holds a copy.
+4. **Muse → app: import by hand.** Besides the connector (item 6), the app imports workouts and plans in the JSON format in section 5, by pasting or by opening a `.json` file (share sheet / Files), always with a preview. Also accept CSV plan import later.
 5. **HealthKit (parked, 25 Dec 2026).** Not needed while the user starts Apple's Workout app on the Watch themselves; a second saved workout would duplicate it. If it returns: write completed workouts (strength training; walking for the incline walk). Ask permission in context. The rest timer must not depend on HealthKit.
-6. **Optional later: direct Muse connector.** A tiny free-tier cloud "inbox" (Cloudflare Workers or Supabase free tier) Muse can write to / read from; the app pulls on open and stores locally. The user chose on 26 Dec 2026 to build it before starting real workouts. Requires confirming Muse's custom-connector format first (step 1 of `docs/slices/slice-8-brief.md`).
+6. **Direct Muse connector (slice 8).** One Cloudflare Worker with a D1 database, `inbox/worker.js`, between the phone and Muse. The app syncs through `/app/…` with `APP_KEY`; Muse uses `/mcp` (an MCP server, bearer key) with `MUSE_KEY`. Each key opens only its own door.
+   - **Phone → inbox:** the app compares fingerprints and sends only what differs, so edits and deletions reach the inbox too. It syncs when it is opened, a few seconds after a saved change, and when a workout is finished; not while sets are being ticked. Failures are silent and retried.
+   - **Muse's tools:** `get_workouts`, `get_plan`, `get_body_measurements` and `send_plan`. Muse can't change or delete anything logged.
+   - **Inbox → phone:** plans are checked again and **applied automatically**, but only while the app is open, no workout is unfinished and no other screen is up. One Undo restores the plan and library as they were before the last update. Removing a day always asks.
+   - The switch pauses both directions and deletes nothing. The app keeps the address and its key in the Keychain.
 
 ## 3. Data model (SwiftData)
 
@@ -59,7 +65,7 @@ Seed data from Muse (22 Dec 2026), bundled in the app and loaded on first launch
 
 **"Last:" prefill** uses the most recent sets of the **same exercise in any workout** (plan day or ad-hoc), so history from old routines still counts.
 
-**The plan will change over time.** Muse sends an updated `plan.json`; importing it matches plan days and exercises by name, shows a preview of what's added / changed / removed, and applies only after I confirm. Logged history is never touched by a plan import. I can also edit the plan by hand in the plan editor.
+**The plan will change over time.** Plan days and exercises are matched by name. A plan Muse sends through the connector applies by itself, with a list of what changed and Undo; a plan I paste or open shows a preview and applies only after I confirm. Logged history is never touched by a plan. I can also edit the plan by hand in the plan editor.
 
 ## 4. Screens (v1)
 
@@ -68,7 +74,7 @@ Seed data from Muse (22 Dec 2026), bundled in the app and loaded on first launch
 3. **Active workout** — per set: weight, reps, big tick button. Last session prefilled ("Last: 70 kg × 10"). Ticking starts the rest timer with the planned rest. Add an ad-hoc exercise mid-workout.
 4. **Exercise demo sheet** — one tap on any exercise (its picture, marked with a lime play mark; on some screens also its name or row): a YouTube video, target muscles, 2 "do this" and 2 "avoid this" tips, and a "Find on YouTube" button. Headline feature.
 5. **Rest timer** — countdown on phone and watch, −15 / Skip / +15, haptic + sound at zero, "next: Set 2 · Lat Pulldown". Also on the Lock Screen (Live Activity) — later polish.
-6. **Import** — paste or open Muse JSON, preview what will be added/changed, confirm.
+6. **Muse** — the connection (address, key, on/off, last sent), Muse's last change with Undo, and import by hand: paste or open Muse JSON, preview what will be added/changed, confirm.
 7. **History** — completed workouts, set by set, editable/deletable; loads gradually as you scroll.
 8. **Progress** — styled like MoveMate's progress screens (top set per exercise over time, sessions per week, personal records). Swift Charts.
 
@@ -98,7 +104,9 @@ Plan days may also have an optional `"notes"`. `repRangeLow` / `repRangeHigh` ma
 
 **History format** (real example: `data/seed/history.json`): `{ "version": 1, "workouts": [ { "date", "title", "planDay" (nullable), "durationMin", "source", "sets": [ … ] } ] }`. A strength set has `exercise, setIndex, weightKg (nullable), reps`; a cardio set has `exercise, setIndex, durationMin, speedKmh, inclineLevel`. Optional `side` on unilateral sets.
 
-Rules: exercises matched by name (case-insensitive); import shows a preview and never silently deletes; unknown fields ignored; a validation error names the field and line; importing the same file twice adds nothing twice.
+Plans sent through the connector use the same plan format plus an optional `removeDays` (names of days Muse suggests removing), and have limits on size and numbers (`MusePlan.swift`, `inbox/worker.js`).
+
+Rules: exercises matched by name (case-insensitive); importing by hand shows a preview, and nothing is ever silently deleted; unknown fields ignored; a validation error names the field and line; importing the same file twice adds nothing twice.
 
 ## 6. Exercise demos
 
@@ -133,6 +141,7 @@ An exercise that isn't in the guide file (for example one Muse has just added) s
    - *Slice 7a as built (25 Dec 2026):* a live card on the Lock Screen for the whole workout, with the rest countdown, the next set and Skip as its only button. It also shows in the Watch's Smart Stack without our Watch app. "Rest over" is still the only alert. If a rest ends with the phone locked, the card stays on 0:00. Working on the iPhone 13; the checks still open are in README, "Manual test — slice 7". Design: `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`.
    - *Slice 7b as built (26 Dec 2026):* the Progress tab. The last workout and its new records, what improved since last month, workouts per week for 8 weeks, all exercises by plan day, one exercise over time (a chart and every time it was done), and body weight with an optional waist. Everything is worked out from the logged sets when a screen is shown; nothing new is stored. History's best set now follows the same rule: rows without reps don't count, and 0 kg reads "BW". All unit and UI tests pass. The user's checks on the iPhone are still open; they are in README, "Manual test — slice 7, Progress". Design: `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md`.
 8. **Direct Muse connector** (free-tier cloud inbox).
+   - *Slice 8 as built (26 Dec 2026):* section 2, item 6. The Import screen became the Muse screen (speech bubble on the Plan tab), with the connection, Muse's last change with Undo, and importing by hand. One line on the Plan tab says when Muse changed the plan, suggests removing a day, or has a plan waiting. The connection itself was tried with a throwaway Worker and made-up data; the checks of the finished connector on the iPhone and with Muse are in README, "Manual test — slice 8". Design: `docs/superpowers/specs/2026-12-26-slice-8-muse-connector-design.md`.
 
 Rules: one slice per branch/PR; unit tests for timer, import and prefill logic; manual test note for UI.
 
@@ -152,4 +161,4 @@ Rules: one slice per branch/PR; unit tests for timer, import and prefill logic; 
 3. **History:** exported → `data/seed/history.json`. MoveMate has no confirmed export, but Muse can regenerate this JSON from MoveMate any time.
 4. **Demos:** dashboard clips are not licence-cleared — don't bundle them (section 6).
 5. **Unilateral rest:** after both sides (section 3).
-6. **Connector (slice 8):** Muse supports custom connectors as **REST API + API key** (kept in Muse's secure vault) or MCP servers. Plan: REST + bearer key, e.g. `GET /workouts/recent`, `GET /plan`, `POST /plan`.
+6. **Connector (slice 8):** Muse supports custom connectors as **REST API + API key** (kept in Muse's secure vault) or MCP servers. Both worked in the test on 26 Dec 2026; the user chose **MCP only** (section 2, item 6).

@@ -6,10 +6,15 @@ import WorkoutCore
 /// The app's three tabs. Loads Muse's bundled plan and history on first launch.
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(MuseConnector.self) private var museConnector: MuseConnector?
     /// Made by `WorkoutApp`, which has already restored the rest.
     @Bindable var appState: AppState
     /// Shown only once the Import sheet has closed, so the alert isn't lost behind it.
     @State private var showingImportMessage = false
+    /// Set once the first-launch work is done. The connector starts after it, so that it never sees a plan
+    /// that hasn't been loaded yet.
+    @State private var isSetUp = false
 
     var body: some View {
         TabView(selection: $appState.selectedTab) {
@@ -36,17 +41,23 @@ struct RootView: View {
             PlanEditorSheet(target: target)
                 .environment(appState)
         }
+        .sheet(isPresented: $appState.planChangesAreOpen, onDismiss: appState.openPendingImportIfAny) {
+            PlanChangesSheet()
+                .environment(appState)
+                // In case SwiftUI hasn't reset it: nothing else would, and no plan could be applied any more.
+                .onDisappear { appState.planChangesAreOpen = false }
+        }
         .exerciseDemoSheet($appState.demo, onDismiss: appState.openPendingImportIfAny)
         .alert("Import finished", isPresented: $showingImportMessage) {
             Button("OK", role: .cancel) { appState.importMessage = nil }
         } message: {
             Text(appState.importMessage ?? "")
         }
-        // A covering screen (live workout, History edit, Import, the plan editor, the body weight form or an
-        // exercise demo) shows the alert itself.
+        // A covering screen (live workout, History edit, Import, the plan editor, the body weight form, an
+        // exercise demo or Muse's plan changes) shows the alert itself.
         .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil
             && appState.importRequest == nil && appState.planEditor == nil
-            && appState.bodyWeightForm == nil && appState.demo == nil)
+            && appState.bodyWeightForm == nil && appState.demo == nil && !appState.planChangesAreOpen)
         .environment(appState)
         // A tap on the Lock Screen card, or a .json file sent to the app from Files or the share sheet.
         .onOpenURL { url in
@@ -56,12 +67,33 @@ struct RootView: View {
                 openFile(at: url)
             }
         }
-        .task { runLaunchSetup() }
+        .task {
+            runLaunchSetup()
+            isSetUp = true
+        }
+        .onChange(of: isSetUp && scenePhase == .active) { _, isActive in
+            if isActive {
+                museConnector?.appBecameActive()
+            } else {
+                museConnector?.appLeft()
+            }
+        }
+        // For a plan that came while a screen was open or a workout was unfinished.
+        .onChange(of: mayApplyMusePlan) { _, mayApply in
+            if mayApply { museConnector?.applyIfPossible() }
+        }
+    }
+
+    /// Applying a plan changes neither part of this, so it can't set itself off again.
+    private var mayApplyMusePlan: Bool {
+        guard let museConnector else { return false }
+        return appState.isQuiet && !museConnector.isWorkoutUnfinished
     }
 
     /// Finishes or discards first, so a waiting file is previewed against the up-to-date store.
     private func workoutClosed() {
         appState.completePendingEnd(in: modelContext)
+        museConnector?.workoutEndingIsOver()
         appState.openPendingImportIfAny()
     }
 

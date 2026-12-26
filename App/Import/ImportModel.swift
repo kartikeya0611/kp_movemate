@@ -82,7 +82,7 @@ final class ImportModel {
     // MARK: Importing
 
     /// Imports the previewed file and returns the confirmation sentence, or nil when there is nothing to say.
-    /// `defaults` is where a history import is remembered for Undo.
+    /// `defaults` is where a history import, and the last update from Muse, are remembered for Undo.
     func confirm(context: ModelContext, defaults: UserDefaults) throws -> String? {
         guard let source else { return nil }
         // A failed import rolls back everything unsaved, so save pending edits first.
@@ -90,7 +90,12 @@ final class ImportModel {
         let message: String
         switch phase {
         case .plan(let file, _):
+            let memory = MuseMemory(defaults: defaults)
+            // Usually done at launch already. Afterwards this plan would be taken for Muse's.
+            try MusePlanUpdater.settleCutOff(in: context, memory: memory)
             message = try PlanImporter.apply(file, source: source, removingMissingDays: removeMissing, context: context)
+            // The user has chosen this plan, so undoing an earlier update from Muse must not wipe it.
+            memory.forgetUpdate()
         case .history(let file, _):
             let receipt = try HistoryImporter.apply(file, source: source, context: context)
             // An import that turned out to add nothing must not replace the Undo record of an earlier one.

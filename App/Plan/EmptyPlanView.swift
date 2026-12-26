@@ -5,16 +5,16 @@ import WorkoutCore
 /// Shown on the Plan home screen when the plan has no days: add one by hand, or import a plan from Muse.
 struct EmptyPlanView: View {
     @Environment(AppState.self) private var appState
-    @State private var addingDay = false
 
     var body: some View {
+        @Bindable var appState = appState
         ContentUnavailableView {
             Label("No workout days", systemImage: "calendar.badge.plus")
         } description: {
             Text("Add a day yourself, or import a plan from Muse.")
         } actions: {
             Button("Add Day") {
-                addingDay = true
+                appState.isAddingFirstDay = true
             }
             .buttonStyle(.borderedProminent)
             .foregroundStyle(.black)
@@ -23,7 +23,9 @@ struct EmptyPlanView: View {
             }
         }
         .tint(Theme.lime)
-        .addDayAlert(isPresented: $addingDay)
+        .addDayAlert(isPresented: $appState.isAddingFirstDay)
+        // In case the screen goes before SwiftUI has set it: nothing else would.
+        .onDisappear { appState.isAddingFirstDay = false }
     }
 }
 

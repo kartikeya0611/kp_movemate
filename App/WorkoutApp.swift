@@ -17,6 +17,9 @@ struct WorkoutApp: App {
     private let watchLink: WatchLink?
     /// Keeps the Lock Screen card up to date. Nil in UI tests or when the store couldn't open.
     private let cardController: WorkoutCardController?
+    /// Shares with Muse and applies its plans. Nil in previews, in UI tests that don't ask for it, or when the
+    /// store couldn't open.
+    private let museConnector: MuseConnector?
     /// Kept alive here: the notification center holds its delegate weakly.
     private let notificationPresenter = ForegroundNotificationPresenter()
 
@@ -28,6 +31,7 @@ struct WorkoutApp: App {
         do {
             let container = try WorkoutStore.makeContainer(inMemory: inMemory)
             store = .success(container)
+            Self.settleMusePlan(in: container.mainContext, defaults: appState.importDefaults)
             appState.rest.restore()
             cardController = inMemory ? nil : Self.makeCardController(container: container, rest: appState.rest)
             if inMemory || !WCSession.isSupported() {
@@ -37,13 +41,47 @@ struct WorkoutApp: App {
                 link.start()
                 watchLink = link
             }
+            museConnector = Self.makeMuseConnector(container: container, appState: appState, inMemory: inMemory)
         } catch {
             // Never delete the store here: the user's history is in it. Show the error instead.
             Logger.seeding.error("Opening the store failed: \(String(describing: error))")
             store = .failure(error)
             watchLink = nil
             cardController = nil
+            museConnector = nil
         }
+    }
+
+    /// Finishes or drops an update from Muse that was cut off when the app was last closed. Must come before
+    /// anything that can change the plan: the first-launch setup, the Watch and every screen.
+    private static func settleMusePlan(in context: ModelContext, defaults: UserDefaults) {
+        do {
+            try MusePlanUpdater.settleCutOff(in: context, memory: MuseMemory(defaults: defaults))
+        } catch {
+            // It stays written down, and the next plan, answer or Undo tries again.
+            let error = error as NSError
+            Logger.muse.error("Settling a cut-off update failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
+        }
+    }
+
+    private static func makeMuseConnector(
+        container: ModelContainer, appState: AppState, inMemory: Bool
+    ) -> MuseConnector? {
+        let process = ProcessInfo.processInfo
+        if inMemory {
+            #if DEBUG
+            if process.arguments.contains("-uiTestMusePlan") {
+                return MuseConnector(container: container, appState: appState, fakeInbox: FakeInbox(plan: FakeInbox.change))
+            }
+            if process.arguments.contains("-uiTestMuseRemoval") {
+                return MuseConnector(container: container, appState: appState, fakeInbox: FakeInbox(plan: FakeInbox.removal))
+            }
+            #endif
+            return nil
+        }
+        // Xcode runs this `init` for previews too.
+        guard process.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" else { return nil }
+        return MuseConnector(container: container, appState: appState)
     }
 
     /// Call after the rest has been restored.
@@ -70,6 +108,7 @@ struct WorkoutApp: App {
             case .success(let container):
                 RootView(appState: appState)
                     .modelContainer(container)
+                    .environment(museConnector)
             case .failure(let error):
                 StoreErrorView(message: String(describing: error))
             }
