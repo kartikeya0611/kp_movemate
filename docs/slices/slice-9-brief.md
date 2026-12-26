@@ -1,6 +1,6 @@
 # Slice 9 brief: the Plan tab
 
-From the coordinator session, 2026-12-26. You are the worker for this slice. Read this brief, then `CLAUDE.md`, `docs/roadmap.md`, `docs/slices/slice-8-handoff.md` and `App/Plan/PlanHomeView.swift`.
+From the coordinator session, 2026-12-26. **Starts after slice 10 (backup) is merged:** read `docs/slices/slice-10-handoff.md` too, and take the test counts from there. You are the worker for this slice. Read this brief, then `CLAUDE.md`, `docs/roadmap.md`, `docs/slices/slice-8-handoff.md` and `App/Plan/PlanHomeView.swift`.
 
 ## Goal
 
@@ -58,7 +58,7 @@ The Plan tab should show at a glance what the user has done and what comes next.
 - **Work location:** this folder, branch `slice-9-plan-tab`, not a separate worktree.
 - **Commits** use the GitHub no-reply address already set for this repo. The repo is public: no secrets, real workouts or real body weight, including in mockups.
 - **Simulators:** no need to ask before booting them. Shut them down straight after.
-- **iPhone:** install over the existing app with the skill `renewing-the-iphone-app` or the Xcode MCP. **Never delete the app:** it holds the user's real data, and there is no backup.
+- **iPhone:** install over the existing app with the skill `renewing-the-iphone-app` or the Xcode MCP. **Never delete the app:** it holds the user's real data.
 - **Don't change:** the inbox (`inbox/worker.js`), the Watch app, or Watch embedding in `project.yml`.
 
 ## Process and skills (use them)

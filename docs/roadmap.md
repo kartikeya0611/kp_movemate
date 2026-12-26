@@ -17,8 +17,8 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 6 | HealthKit write | **Parked** by the user (2026-12-25, see Standing decisions) | n/a | n/a |
 | 7 | Lock Screen rest timer (Live Activity), then progress screens and body weight | Done, installed on iPhone. **Most iPhone checks still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`, `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md` | `a2fb213`, `d756125` |
 | 8 | Direct Muse connector (free-tier cloud inbox) | Done, live on Cloudflare, on iPhone, used with real data. **Part of the manual test still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-26-slice-8-muse-connector-design.md` | `d1caa36` |
-| 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **Next.** Mockups before anything is built. Brief: `docs/slices/slice-9-brief.md` | n/a | n/a |
-| 10 | Cloud backup and restore | **Planned**, asked for by the user (2026-12-26). Order against slice 9 to be confirmed; brief not written | n/a | n/a |
+| 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **After slice 10** (the user's order, 2026-12-26). Mockups before anything is built. Brief ready: `docs/slices/slice-9-brief.md` | n/a | n/a |
+| 10 | Cloud backup and restore | **Next, before slice 9** (the user's order, 2026-12-26). Brief: `docs/slices/slice-10-brief.md` | n/a | n/a |
 | 11 | Known issues: go through the backlog's defects and missing tests | **Planned**, asked for by the user (2026-12-26). After 9 and 10; brief not written | n/a | n/a |
 
 ## Open follow-ups
