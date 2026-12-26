@@ -1,6 +1,6 @@
 # Slice 8: direct Muse connector (design)
 
-Date: 2026-12-26 · Brief: `docs/slices/slice-8-brief.md` · Connection test: `inbox/spike/RESULTS.md` · Branch: `slice-8-muse-connector`
+Date: 2026-12-26 · Brief: `docs/slices/slice-8-brief.md` · Connection test: `docs/slices/slice-8-handoff.md` · Branch: `slice-8-muse-connector`
 
 Status: **approved by the user, 2026-12-26.**
 

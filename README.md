@@ -153,8 +153,7 @@ The key is kept in the iPhone's Keychain, its safe for passwords. The app never 
 4. Compare Muse's answer with the **Plan** tab in the app.
 5. If Muse has past workouts that the app doesn't, bring them in now: see the next part.
 
-The address, transport and auth type in this message are what worked in our test on 26 December 2026, with a throwaway inbox and made-up data. In a new chat Muse could still use it.
-The rest of the message is new.
+This worked on 26 December 2026 with the real inbox. In the trial before that, Muse could still use the connection in a new chat.
 Not tested: Muse in WhatsApp, and Muse's scheduled tasks.
 
 ### Bring your workout history from Muse
@@ -316,7 +315,7 @@ Setup and keys:
 
 1. [ ] Install over the existing app: the plan and history are still there.
 2. [ ] Open `https://YOUR-ADDRESS` and `https://YOUR-ADDRESS/mcp` in Safari. Both say "The inbox is working, but this request has no valid key."
-3. [ ] Connect with the APP key pasted from the password manager: "Connecting…" shows while the first upload runs, then **Last sent** shows today. Note how long it took.
+3. [x] Connect with the APP key pasted from the password manager: "Connecting…" shows while the first upload runs, then **Last sent** shows today. Note how long it took.
 4. [ ] Watch whether the iPhone offers to save the key as a password: it shouldn't.
 5. [ ] Under **Address and key**, paste Muse's key and tap **Connect**: "The inbox refused the key", and the earlier connection still works afterwards.
 6. [ ] Switch on airplane mode and try to connect there: "The inbox didn't answer as expected", with no alert.
@@ -337,9 +336,9 @@ Workouts:
 
 Plans:
 
-18. [ ] Ask Muse to change one day, then open the app: the day changes by itself, the line shows, and **See changes** lists exactly that.
+18. [x] Ask Muse to change one day, then open the app: the day changes by itself, the line shows, and **See changes** lists exactly that.
 19. [ ] Close and reopen the app: the plan isn't applied a second time.
-20. [ ] Undo it: the plan is as before and History is untouched. Reopen the app: the plan doesn't come back.
+20. [x] Undo it: the plan is as before and History is untouched. Reopen the app: the plan doesn't come back.
 21. [ ] Let Muse change a day, edit the plan by hand, then tap **Undo**: the app warns that your changes go too.
 22. [ ] Start a workout, let Muse send a plan, leave the app and open it again: the plan is unchanged and the Plan tab says it is ready after the workout. Finish and return to the Plan tab: it is applied.
 23. [ ] Open a day's screen, let Muse send a plan, leave the app and open it again: nothing changes until you go back.
@@ -361,7 +360,7 @@ Switching off, and how it feels:
 In Cloudflare and on the Mac:
 
 35. [ ] In the Worker's **Observability** page, the log lines show no key, workout, plan or measurement. If Cloudflare lists the request's headers, the key in `Authorization` is hidden.
-36. [ ] There are no errors about too much computing time (CPU), also after the first upload.
+36. [x] There are no errors about too much computing time (CPU), also after the first upload.
 37. [ ] After check 16, open the database in Cloudflare, then **Metrics**, and note the rows read. It should be far below the free limit of 5 million a day.
 38. [ ] The app's tests, the UI tests and the inbox tests pass (see "Tests"). They cover what is shared, retries, repeated plans, and that each key opens only its own door.
 39. [ ] This README, `CLAUDE.md` and `docs/spec.md` describe the connection as it works, without a real address or key. `docs/slices/slice-8-handoff.md` says how Muse was connected.
