@@ -81,6 +81,16 @@ struct MuseTextTests {
             == "Your plan goes back to how it was before this update. Changes you made to the plan since then will be lost too.")
     }
 
+    @Test(arguments: [
+        (false, "Your plan is unchanged. Ask Muse to send it again."),
+        (true, "Ask Muse to send it again."),
+        (nil, "Ask Muse to send it again."),
+    ] as [(Bool?, String)])
+    func thePlanIsOnlyCalledUnchangedWhenItIs(planWasChanged: Bool?, text: String) {
+        let problem = PlanProblem(receivedAt: .distantPast, reason: "No days.", planWasChanged: planWasChanged)
+        #expect(MuseText.sendAgain(after: problem) == text)
+    }
+
     @Test func duringAWorkoutOneLineSaysWhatHasToWait() {
         #expect(MuseText.afterWorkout(canUndo: true, canAnswer: false) == "You can undo this after the workout.")
         #expect(MuseText.afterWorkout(canUndo: false, canAnswer: true) == "You can answer this after the workout.")

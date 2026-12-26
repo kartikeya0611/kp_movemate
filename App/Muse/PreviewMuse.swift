@@ -30,7 +30,8 @@ enum PreviewMuse {
         $0.lastSentAt = yesterday
         $0.sendingProblem = .keyRefused
         $0.planProblem = PlanProblem(
-            receivedAt: yesterday, reason: "Sets must be from 1 to 20. (planDays[0].exercises[2].targetSets)")
+            receivedAt: yesterday, reason: "Sets must be from 1 to 20. (planDays[0].exercises[2].targetSets)",
+            planWasChanged: false)
     }
     static let notSent = with {
         $0.lastSentAt = .now.addingTimeInterval(-3 * 86_400)

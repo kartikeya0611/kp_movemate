@@ -109,6 +109,61 @@ struct MusePlanUpdaterTests {
         #expect(store.memory.problem == nil)
     }
 
+    // MARK: Whether the plan was changed together with a bad plan
+
+    private static let bad = WaitingPlan(
+        receipt: "bad", receivedAt: Date(timeIntervalSince1970: 1_780_000_300), json: "{")
+
+    /// The bad plan came at minute 5.
+    @Test(arguments: [1, 9]) func aChangeFromTheSameBatchCounts(minute: Int) throws {
+        let store = try MuseStore()
+        try store.apply(Self.bad, try musePlan("a", minute: minute, days: [("Pull", "Lat Pulldown", 5)]))
+        #expect(store.memory.problem?.planWasChanged == true)
+        #expect(store.memory.lastUpdate?.receipts == ["a"])
+        // Also once that change is undone.
+        try store.undo()
+        #expect(store.memory.problem?.planWasChanged == true)
+    }
+
+    @Test func aBadPlanAloneChangesNothing() throws {
+        let store = try MuseStore()
+        try store.apply(Self.bad)
+        #expect(store.memory.problem?.planWasChanged == false)
+    }
+
+    @Test func anOlderUpdateDoesNotCount() throws {
+        let store = try MuseStore()
+        try store.apply(try musePlan("a", days: [("Pull", "Lat Pulldown", 5)]))
+        try store.apply(Self.bad)
+        #expect(store.memory.lastUpdate != nil)
+        #expect(store.memory.problem?.planWasChanged == false)
+    }
+
+    @Test(arguments: [1, 9]) func aPlanWithoutChangesDoesNotCount(minute: Int) throws {
+        let store = try MuseStore()
+        try store.apply(Self.bad, try musePlan("a", minute: minute, removeDays: ["No Such Day"]))
+        #expect(store.memory.unreported.contains(result("a", .unchanged)))
+        #expect(store.memory.problem?.planWasChanged == false)
+    }
+
+    /// The day that came as a question is only removed when the user says so.
+    @Test(arguments: [true, false]) func removingADayCounts(remove: Bool) throws {
+        let store = try MuseStore()
+        try store.apply(Self.bad, try musePlan("a", minute: 9, removeDays: ["Upper"]))
+        #expect(store.memory.problem?.planWasChanged == false)
+        try MusePlanUpdater.answerRemoval(remove: remove, in: store.ctx, memory: store.memory)
+        #expect(store.memory.problem?.planWasChanged == remove)
+    }
+
+    @Test func aProblemOfTheOlderShapeIsStillRead() throws {
+        let defaults = InMemoryDefaults()
+        defaults.set(Data(#"{"receivedAt":0,"reason":"No days."}"#.utf8), forKey: MuseMemory.Key.problem.rawValue)
+        let problem = try #require(MuseMemory(defaults: defaults).problem)
+        #expect(problem.reason == "No days.")
+        #expect(problem.planWasChanged == nil)
+        #expect(MuseText.sendAgain(after: problem) == "Ask Muse to send it again.")
+    }
+
     @Test func aReceiptIsUsedOnce() throws {
         let store = try MuseStore()
         let plan = try musePlan("a", days: [("Pull", "Lat Pulldown", 5)])

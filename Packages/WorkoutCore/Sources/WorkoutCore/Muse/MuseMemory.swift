@@ -81,10 +81,13 @@ public struct RemovalQuestion: Codable, Equatable, Sendable {
 public struct PlanProblem: Codable, Equatable, Sendable {
     public var receivedAt: Date
     public var reason: String
+    /// Whether a plan that came with this one changed the plan. Nil when that isn't known: stored by an older version.
+    public var planWasChanged: Bool?
 
-    public init(receivedAt: Date, reason: String) {
+    public init(receivedAt: Date, reason: String, planWasChanged: Bool?) {
         self.receivedAt = receivedAt
         self.reason = reason
+        self.planWasChanged = planWasChanged
     }
 }
 
@@ -96,6 +99,8 @@ struct MuseRecord: Codable, Equatable, Sendable {
     var lineIsSeen: Bool
     var handledReceipts: [String]
     var unreported: [PlanResult]
+    /// `MuseMemory.batchHasChangedPlan`. Nil only in a step stored by an older version; that counts as true.
+    var batchHasChangedPlan: Bool?
 }
 
 /// One step of `MusePlanUpdater`, written down before it is taken: how to tell whether it reached the store,
@@ -122,6 +127,7 @@ public final class MuseMemory {
         case lineIsSeen = "musePlanLineIsSeen"
         case handledReceipts = "museHandledReceipts"
         case unreported = "museUnreportedResults"
+        case batchHasChangedPlan = "museBatchHasChangedPlan"
         case wasConnected = "museWasConnected"
         case isOn = "museIsOn"
         case lastSentAt = "museLastSentAt"
@@ -180,6 +186,13 @@ public final class MuseMemory {
         set { set(newValue, .unreported) }
     }
 
+    /// Whether the plans being applied together have changed the plan so far. Still true later means that not all
+    /// of them were handled, because the app was closed or a save failed, so the next ones belong to them.
+    var batchHasChangedPlan: Bool {
+        get { defaults.bool(forKey: Key.batchHasChangedPlan.rawValue) }
+        set { defaults.set(newValue, forKey: Key.batchHasChangedPlan.rawValue) }
+    }
+
     // MARK: Syncing
 
     // These are `MuseSync`'s and aren't part of the record. Switching off keeps them all.
@@ -225,7 +238,7 @@ public final class MuseMemory {
         get {
             MuseRecord(
                 lastUpdate: lastUpdate, removalQuestion: removalQuestion, problem: problem, lineIsSeen: lineIsSeen,
-                handledReceipts: handledReceipts, unreported: unreported)
+                handledReceipts: handledReceipts, unreported: unreported, batchHasChangedPlan: batchHasChangedPlan)
         }
         set {
             lastUpdate = newValue.lastUpdate
@@ -234,6 +247,7 @@ public final class MuseMemory {
             lineIsSeen = newValue.lineIsSeen
             handledReceipts = newValue.handledReceipts
             unreported = newValue.unreported
+            batchHasChangedPlan = newValue.batchHasChangedPlan ?? true
         }
     }
 

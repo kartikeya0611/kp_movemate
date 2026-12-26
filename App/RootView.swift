@@ -43,6 +43,7 @@ struct RootView: View {
         }
         .sheet(isPresented: $appState.planChangesAreOpen, onDismiss: appState.openPendingImportIfAny) {
             PlanChangesSheet()
+                .environment(appState)
                 // In case SwiftUI hasn't reset it: nothing else would, and no plan could be applied any more.
                 .onDisappear { appState.planChangesAreOpen = false }
         }

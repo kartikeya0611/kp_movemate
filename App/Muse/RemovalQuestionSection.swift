@@ -5,6 +5,8 @@ import WorkoutCore
 struct RemovalQuestionSection: View {
     let question: RemovalQuestion
     let canAnswer: Bool
+    /// Why the last answer didn't work.
+    let failure: String?
     let answer: (_ remove: Bool) -> Void
 
     var body: some View {
@@ -20,6 +22,10 @@ struct RemovalQuestionSection: View {
                 Button("Remove", role: .destructive) { answer(true) }
                     .foregroundStyle(.red)
                 Button("Keep") { answer(false) }
+                if let failure {
+                    Text(failure)
+                        .foregroundStyle(Theme.softRed)
+                }
             }
         } header: {
             Text(MuseText.received(question.receivedAt, now: .now))

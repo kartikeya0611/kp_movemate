@@ -44,7 +44,14 @@ import WorkoutCore
 
 #Preview("Address and key") {
     NavigationStack {
-        MuseAddressView(inboxURL: PreviewMuse.connected.inboxURL, isConnecting: false)
+        MuseAddressView(inboxURL: PreviewMuse.connected.inboxURL, isConnecting: false, isSharingOff: false)
+    }
+    .tint(Theme.lime)
+}
+
+#Preview("Address and key: off") {
+    NavigationStack {
+        MuseAddressView(inboxURL: PreviewMuse.off.inboxURL, isConnecting: false, isSharingOff: true)
     }
     .tint(Theme.lime)
 }
@@ -68,17 +75,21 @@ import WorkoutCore
 
 #Preview("Changes") {
     PlanChangesSheet(previewStatus: PreviewMuse.updated)
+        .environment(AppState())
 }
 
 #Preview("Changes and a removal") {
     PlanChangesSheet(previewStatus: PreviewMuse.updatedWithRemoval)
+        .environment(AppState())
 }
 
 #Preview("Only a removal") {
     PlanChangesSheet(previewStatus: PreviewMuse.removal)
+        .environment(AppState())
 }
 
 #Preview("During a workout") {
     PlanChangesSheet(previewStatus: PreviewMuse.duringWorkout)
+        .environment(AppState())
 }
 #endif

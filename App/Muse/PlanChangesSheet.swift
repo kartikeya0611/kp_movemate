@@ -18,5 +18,7 @@ struct PlanChangesSheet: View {
                 }
         }
         .tint(Theme.lime)
+        // The app's error alert can't appear over a sheet, so the sheet shows its own.
+        .workoutErrorAlert()
     }
 }

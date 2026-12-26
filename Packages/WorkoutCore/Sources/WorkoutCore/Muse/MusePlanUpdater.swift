@@ -82,6 +82,7 @@ public enum MusePlanUpdater {
         for plan in oldestFirst where !memory.handledReceipts.contains(plan.receipt) {
             try handle(plan, batch: &batch, in: context, memory: memory)
         }
+        if !plans.isEmpty { memory.batchHasChangedPlan = false }
     }
 
     /// What one call of `apply` keeps between its plans.
@@ -134,6 +135,8 @@ public enum MusePlanUpdater {
         update.add(receipt: plan.receipt, receivedAt: plan.receivedAt)
         record.lastUpdate = update
         record.lineIsSeen = false
+        record.batchHasChangedPlan = true
+        record.problem?.planWasChanged = true   // if there still is one, it is from this batch
         try carryOut(record, planBefore: planBefore, needsPictureAfter: true, in: context, memory: memory) {
             try PlanImporter.apply(read.plan.file, source: read.source, removingMissingDays: false, context: context)
         }
@@ -176,6 +179,7 @@ public enum MusePlanUpdater {
         let removedIDs = Set(days.map(\.id))
         update.after.days.removeAll { removedIDs.contains($0.id) }
         record.lastUpdate = update
+        record.problem?.planWasChanged = true   // the question may have come together with it
         try carryOut(record, planBefore: planBefore, in: context, memory: memory) {
             try PlanEditor.saveOrRollback(in: context) {
                 for day in days { PlanEditor.removeDay(day, workouts: workouts, in: context) }
@@ -218,7 +222,7 @@ private extension MuseRecord {
     mutating func refuse(_ plan: WaitingPlan, _ error: ImportError) {
         // The reason first, for the user; the field helps Muse find it. No quote from the plan.
         let reason = error.field.map { "\(error.reason) (\($0))" } ?? error.reason
-        problem = PlanProblem(receivedAt: plan.receivedAt, reason: reason)
+        problem = PlanProblem(receivedAt: plan.receivedAt, reason: reason, planWasChanged: batchHasChangedPlan)
         lineIsSeen = false
         report(plan.receipt, .rejected, reason)
     }

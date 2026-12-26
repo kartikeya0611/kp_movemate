@@ -35,7 +35,8 @@ struct ImportSheet: View {
                         PlanChangesView(previewStatus: previewStatus)
                     case .address:
                         MuseAddressView(
-                            inboxURL: museStatus?.inboxURL, isConnecting: museStatus?.isConnecting ?? false)
+                            inboxURL: museStatus?.inboxURL, isConnecting: museStatus?.isConnecting ?? false,
+                            isSharingOff: museStatus?.state == .off)
                     }
                 }
         }

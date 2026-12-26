@@ -9,21 +9,16 @@ struct PlanChangesView: View {
 
     /// Only for previews; otherwise the connector's.
     var previewStatus: MuseStatus?
-    @State private var failure: String?
+    // Each is shown at the button it is about.
+    @State private var answerFailure: String?
+    @State private var undoFailure: String?
 
     var body: some View {
         let status = previewStatus ?? museConnector?.status ?? MuseStatus()
         List {
-            if let failure {
-                Section {
-                    Text(failure)
-                        .foregroundStyle(Theme.softRed)
-                }
-                .listRowBackground(Theme.surface)
-            }
             if let question = status.removalQuestion {
                 RemovalQuestionSection(
-                    question: question, canAnswer: !status.isWorkoutUnfinished, answer: answer)
+                    question: question, canAnswer: !status.isWorkoutUnfinished, failure: answerFailure, answer: answer)
             }
             if let update = status.update {
                 // Not a second time when both came together.
@@ -42,15 +37,23 @@ struct PlanChangesView: View {
                     .frame(maxWidth: .infinity)
                     .padding()
             } else if status.update != nil {
-                UndoPlanChangesButton(failure: $failure, undone: dismiss.callAsFunction) {
-                    Text("Undo these changes")
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                        .padding(8)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(Theme.control, in: .rect(cornerRadius: 16))
+                VStack(spacing: 8) {
+                    if let undoFailure {
+                        Text(undoFailure)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.softRed)
+                            .multilineTextAlignment(.center)
+                    }
+                    UndoPlanChangesButton(failure: $undoFailure, undone: dismiss.callAsFunction) {
+                        Text("Undo these changes")
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                            .padding(8)
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .background(Theme.control, in: .rect(cornerRadius: 16))
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
                 .padding(.horizontal)
                 .padding(.vertical, 8)
             }
@@ -64,11 +67,12 @@ struct PlanChangesView: View {
         guard let museConnector else { return }
         do {
             try museConnector.answerRemoval(remove: remove)
-            failure = nil
+            answerFailure = nil
+            undoFailure = nil
             // Kept, and nothing else to show.
             if museConnector.update == nil { dismiss() }
         } catch {
-            failure = "Couldn't save your answer. Your plan is as it was. Try again."
+            answerFailure = "Couldn't save your answer. Your plan is as it was. Try again."
         }
     }
 }

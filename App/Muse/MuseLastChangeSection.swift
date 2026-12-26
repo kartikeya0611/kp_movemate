@@ -20,7 +20,7 @@ struct MuseLastChangeSection: View {
                         Text(problem.reason)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
-                        Text("Your plan is unchanged. Ask Muse to send it again.")
+                        Text(MuseText.sendAgain(after: problem))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }

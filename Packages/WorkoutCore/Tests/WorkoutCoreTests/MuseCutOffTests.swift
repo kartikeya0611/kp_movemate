@@ -193,6 +193,38 @@ struct MuseCutOffTests {
         }
     }
 
+    /// A bad plan and one that changes the plan, closed at any moment: "Your plan is unchanged" is never said when
+    /// it isn't true, neither at the next launch nor after the rest of the batch.
+    @Test(arguments: [1, 9]) func aBadPlanKnowsOfTheChangeAfterACutOff(minute: Int) throws {
+        try withKillableStore { store, _, kills in
+            let start = try store.picture()
+            let bad = WaitingPlan(receipt: "bad", receivedAt: Date(timeIntervalSince1970: 1_780_000_300), json: "{")
+            let good = try musePlan("a", minute: minute, days: [("Pull", "Lat Pulldown", 5)])
+            let moments = try kills { try store.apply(bad, good) }
+            #expect(moments.count >= 8)
+            for (index, kill) in moments.enumerated() {
+                let comment = Comment(rawValue: "minute \(minute), moment \(index) of \(moments.count)")
+                let restarted = try kill.restart()
+                if let problem = restarted.memory.problem {
+                    #expect(problem.planWasChanged == (kill.picture != start), comment)
+                }
+                // At launch, before the inbox has handed the rest over again.
+                try restarted.apply()
+                try restarted.apply(bad, good)
+                if let problem = restarted.memory.problem {
+                    #expect(problem.planWasChanged == true, comment)
+                } else {
+                    // Only a usable plan that came after it clears the message.
+                    #expect(minute == 9, comment)
+                }
+
+                // The next batch starts afresh.
+                try restarted.apply(WaitingPlan(receipt: "later", receivedAt: .now, json: "{"))
+                #expect(restarted.memory.problem?.planWasChanged == false, comment)
+            }
+        }
+    }
+
     // MARK: Reported by the review
 
     @Test func undoCutOffAfterACutOffUpdate() throws {
@@ -277,6 +309,9 @@ struct MuseCutOffTests {
             #expect(store.memory.lastUpdate?.receipts == ["a"])
             #expect(try store.memory.lastUpdate?.after == store.picture())
             #expect(store.memory.lineIsSeen == false)
+            let bad = WaitingPlan(receipt: "bad", receivedAt: .distantPast, json: "{")
+            #expect(throws: (any Error).self) { try store.apply(bad, second) }
+            #expect(store.memory.problem?.planWasChanged == true)
 
             // Once seen, the line stays away until there is something new.
             store.memory.lineIsSeen = true

@@ -71,7 +71,10 @@ struct WorkoutApp: App {
         if inMemory {
             #if DEBUG
             if process.arguments.contains("-uiTestMusePlan") {
-                return MuseConnector(container: container, appState: appState, fakeInbox: FakeInbox())
+                return MuseConnector(container: container, appState: appState, fakeInbox: FakeInbox(plan: FakeInbox.change))
+            }
+            if process.arguments.contains("-uiTestMuseRemoval") {
+                return MuseConnector(container: container, appState: appState, fakeInbox: FakeInbox(plan: FakeInbox.removal))
             }
             #endif
             return nil

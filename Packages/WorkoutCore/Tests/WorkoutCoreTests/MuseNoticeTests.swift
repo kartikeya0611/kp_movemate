@@ -30,7 +30,7 @@ struct MuseNoticeTests {
 
     @Test func onlyTheMostImportantIsShown() {
         let question = Self.question("Upper")
-        let problem = PlanProblem(receivedAt: Self.received, reason: "No days.")
+        let problem = PlanProblem(receivedAt: Self.received, reason: "No days.", planWasChanged: false)
         let update = Self.update(changed: ["Pull"])
 
         #expect(notice(isWaitingForWorkout: true, removalQuestion: question, problem: problem, update: update) == .heldBack)
@@ -41,7 +41,7 @@ struct MuseNoticeTests {
     }
 
     @Test func whatWasSeenGoesButAQuestionAndAHeldBackPlanStay() {
-        let problem = PlanProblem(receivedAt: Self.received, reason: "No days.")
+        let problem = PlanProblem(receivedAt: Self.received, reason: "No days.", planWasChanged: false)
         #expect(notice(problem: problem, update: Self.update(changed: ["Pull"]), isSeen: true) == nil)
         #expect(notice(removalQuestion: Self.question("Upper"), isSeen: true) == .removal(days: ["Upper"]))
         #expect(notice(isWaitingForWorkout: true, isSeen: true) == .heldBack)

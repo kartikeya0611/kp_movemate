@@ -79,6 +79,12 @@ public enum MuseText {
         names.formatted(.list(type: .and).locale(Locale(identifier: "en_GB")))
     }
 
+    /// Stands below the reason a plan couldn't be used. A plan that came with it may have changed the plan.
+    public static func sendAgain(after problem: PlanProblem) -> String {
+        let request = "Ask Muse to send it again."
+        return problem.planWasChanged == false ? "Your plan is unchanged. \(request)" : request
+    }
+
     /// What "Undo Muse's changes?" explains.
     public static func undoQuestion(hasHandEdits: Bool) -> String {
         let effect = "Your plan goes back to how it was before this update."
