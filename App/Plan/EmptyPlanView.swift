@@ -24,6 +24,8 @@ struct EmptyPlanView: View {
         }
         .tint(Theme.lime)
         .addDayAlert(isPresented: $appState.isAddingFirstDay)
+        // In case the screen goes before SwiftUI has set it: nothing else would.
+        .onDisappear { appState.isAddingFirstDay = false }
     }
 }
 

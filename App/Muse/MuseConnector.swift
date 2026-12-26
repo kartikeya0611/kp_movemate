@@ -5,8 +5,8 @@ import SwiftData
 import UIKit
 import WorkoutCore
 
-/// Connects the app to the inbox: decides when to sync and when a plan from Muse is applied, and tells the
-/// screens about both. The rules are in WorkoutCore (`MuseSync`, `MusePlanUpdater`, `MuseMemory`).
+/// Connects the app to the inbox: runs the timers, syncs, applies plans from Muse, and tells the screens about
+/// it. The rules are in WorkoutCore (`MuseSchedule`, `MuseSync`, `MusePlanUpdater`, `MuseMemory`).
 ///
 /// Made in `WorkoutApp.init` and lives as long as the app. No failure here ever shows an alert.
 @Observable @MainActor
@@ -42,13 +42,11 @@ final class MuseConnector {
 
     /// True until the Keychain could be read.
     private var addressIsUnread = true
-    private var isActive = false
+    private var schedule = MuseSchedule()
     /// The sync waiting for `changeDelay` to pass, if any.
     private var pendingChange: Task<Void, Never>?
     /// The next try after a failed sync, if any.
     private var pendingRetry: Task<Void, Never>?
-    /// Syncs started here that haven't ended.
-    private var syncsUnderWay = 0
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
     private init(
@@ -96,9 +94,10 @@ final class MuseConnector {
     }
 
     /// Reads the saved address. One left over from before the app was deleted is deleted instead.
-    /// If the Keychain can't be read, nothing is deleted and becoming active tries again.
+    /// If the Keychain can't be read, nothing is deleted and becoming active tries again. Not while connecting,
+    /// which setting the transport would stop: `connect` does this afterwards if it failed.
     private func loadAddress() {
-        guard addressIsUnread, let keychain else { return }
+        guard addressIsUnread, !sync.isConnecting, let keychain else { return }
         do {
             let address = try keychain.load()
             addressIsUnread = false
@@ -108,7 +107,16 @@ final class MuseConnector {
                 sync.transport = makeTransport(address)
             }
         } catch {
-            Logger.muse.error("The Keychain failed with status \(error.status, privacy: .public)")
+            log(error)
+        }
+    }
+
+    private func save(_ address: InboxAddress) throws {
+        do {
+            try keychain?.save(address)
+        } catch let error as InboxKeychain.KeychainError {
+            log(error)
+            throw error
         }
     }
 
@@ -117,14 +125,18 @@ final class MuseConnector {
     /// Tries the inbox with a complete sync, and uses it from then on only if that worked.
     /// Otherwise the earlier connection, if any, goes on. Returns what went wrong, or nil.
     func connect(_ address: InboxAddress) async -> SendingProblem? {
-        let problem = await whileSyncing {
-            await sync.connect(to: makeTransport(address)) { try keychain?.save(address) }
-        }
+        schedule.syncStarted()
+        let problem = await sync.connect(to: makeTransport(address)) { try save(address) }
         if problem == nil {
             addressIsUnread = false
+        } else {
+            loadAddress()
+        }
+        syncEnded()
+        if problem == nil {
             // For what was saved while connecting.
             syncSoon()
-        } else if memory.sendsChanges {
+        } else if schedule.isActive, memory.sendsChanges {
             // The attempt abandoned the earlier inbox's sync and its waiting plans.
             startSync(.opened)
         }
@@ -139,6 +151,7 @@ final class MuseConnector {
         if on {
             startSync(.opened)
         } else {
+            schedule.switchedOff()
             pendingChange?.cancel()
             pendingRetry?.cancel()
         }
@@ -146,14 +159,16 @@ final class MuseConnector {
 
     /// Answers "Muse suggests removing …".
     func answerRemoval(remove: Bool) throws {
-        defer { planWasHandled() }
+        defer { refresh() }
         try MusePlanUpdater.answerRemoval(remove: remove, in: context, memory: memory)
+        syncSoon()
     }
 
     /// Puts the plan back as it was before the last update.
     func undo() throws {
-        defer { planWasHandled() }
+        defer { refresh() }
         try MusePlanUpdater.undo(in: context, memory: memory)
+        syncSoon()
     }
 
     func markLineSeen() {
@@ -164,19 +179,31 @@ final class MuseConnector {
     // MARK: - Opening and leaving the app
 
     func appBecameActive() {
-        isActive = true
+        schedule.becameActive()
+        pendingChange?.cancel()
         loadAddress()
         refresh()
         startSync(.opened)
     }
 
     /// Called as soon as the app is no longer active, which is before it is in the background. That leaves iOS
-    /// time to grant the extra time. No sync starts until it is active again.
+    /// time to grant the extra time. The phone is often locked right after a workout is finished, so a change still
+    /// waiting for its delay is sent now, and a workout that is just being ended as soon as that is saved.
+    /// No other sync starts until the app is active again.
     func appLeft() {
-        isActive = false
+        pendingChange?.cancel()
         pendingRetry?.cancel()
-        guard syncsUnderWay > 0, backgroundTask == .invalid else { return }
-        // A sync can't be cancelled. If the time runs out, iOS cuts its request off and the next sync repairs it.
+        let leaving = schedule.left(
+            sendsChanges: state == .on && memory.sendsChanges, workoutIsUnfinished: checkForUnfinishedWorkout(),
+            workoutIsEnding: appState.pendingEnd != nil)
+        // Asked for before the sync starts, as there may be no time afterwards.
+        if leaving.needsBackgroundTime { beginBackgroundTask() }
+        if leaving.startsSync { startSync(.changed) }
+    }
+
+    /// A sync can't be cancelled. If the time runs out, iOS cuts its request off and the next sync repairs it.
+    private func beginBackgroundTask() {
+        guard backgroundTask == .invalid else { return }
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Muse sync") { [weak self] in
             self?.endBackgroundTask()
         }
@@ -208,82 +235,88 @@ final class MuseConnector {
         return isWorkoutUnfinished
     }
 
-    /// Syncs once nothing has changed for `changeDelay`. Not while a workout is unfinished: ticking a set would
-    /// start one each time, and the save that ends the workout comes back here. Not when the app was left
-    /// either: opening it syncs.
+    /// Syncs once nothing has changed for `changeDelay`.
     private func syncSoon() {
-        guard state == .on else { return }
+        switch schedule.saved(
+            isOn: state == .on, sendsChanges: memory.sendsChanges, workoutIsUnfinished: isWorkoutUnfinished) {
+        case .startDelay: startDelay()
+        case .syncNow: startSync(.changed)
+        case .nothing: break
+        }
+    }
+
+    private func startDelay() {
         pendingChange?.cancel()
         pendingChange = Task {
             do {
                 try await Task.sleep(for: Self.changeDelay)
             } catch {
-                return // cancelled while waiting: something newer changed, or sharing was switched off
+                return // cancelled while waiting: replaced by a newer change, no longer needed, or already sent
             }
             // The wait may have ended just before the cancel, which then comes too late to stop it.
-            guard !Task.isCancelled, isActive, memory.sendsChanges, !checkForUnfinishedWorkout() else { return }
-            await syncNow(.changed)
+            guard !Task.isCancelled, schedule.delayEnded(
+                sendsChanges: memory.sendsChanges, workoutIsUnfinished: checkForUnfinishedWorkout())
+            else { return }
+            startSync(.changed)
         }
     }
 
     private func startSync(_ reason: MuseSync.Reason) {
-        guard state == .on, isActive else { return }
-        Task { await syncNow(reason) }
+        guard state == .on else { return }
+        // Counted before the task runs, so that leaving the app right now sees it.
+        schedule.syncStarted()
+        Task {
+            await sync.sync(reason)
+            syncEnded()
+        }
     }
 
-    private func syncNow(_ reason: MuseSync.Reason) async {
-        await whileSyncing { _ = await sync.sync(reason) }
-    }
-
-    /// Does `work`, which talks to the inbox, and then what its outcome asks for.
-    private func whileSyncing<Result>(_ work: () async -> Result) async -> Result {
-        syncsUnderWay += 1
-        let result = await work()
-        syncsUnderWay -= 1
+    /// Does what the outcome of a sync asks for.
+    private func syncEnded() {
+        let wasLast = schedule.syncEnded()
         refresh()
         applyIfPossible()
         retryLater()
-        if syncsUnderWay == 0 { endBackgroundTask() }
-        return result
+        if wasLast { endBackgroundTask() }
     }
 
     /// Tries again in a minute if the last sync failed, for as long as the app is open.
     private func retryLater() {
         pendingRetry?.cancel()
-        guard isActive, memory.shouldRetry else { return }
+        guard schedule.retries(shouldRetry: memory.shouldRetry) else { return }
         pendingRetry = Task {
             do {
                 try await Task.sleep(for: Self.retryDelay)
             } catch {
                 return // cancelled while waiting
             }
-            guard !Task.isCancelled, isActive, memory.shouldRetry else { return }
-            await syncNow(.changed)
+            guard !Task.isCancelled, schedule.retries(shouldRetry: memory.shouldRetry) else { return }
+            startSync(.changed)
         }
     }
 
     // MARK: - Plans
 
     /// Applies the waiting plans, if that disturbs nothing right now. Otherwise they keep waiting:
-    /// `RootView` calls this again when it may have become possible.
+    /// `RootView` calls this again when it may have become possible. After a failure they wait for the next
+    /// opening of the app.
     func applyIfPossible() {
         // While connecting, the plans may be from an inbox that isn't accepted yet.
-        guard state == .on, isActive, !sync.isConnecting, appState.isQuiet else { return }
+        guard state == .on, schedule.mayApply, !sync.isConnecting, appState.isQuiet else { return }
         let plans = sync.waitingPlans
         guard !plans.isEmpty, !checkForUnfinishedWorkout() else { return }
+
+        let resultsBefore = memory.unreported
+        var failed = false
         do {
             try MusePlanUpdater.apply(plans, in: context, memory: memory)
         } catch {
-            // What wasn't applied is still waiting.
             log(error, while: "Applying a plan from Muse")
+            failed = true
         }
-        planWasHandled()
-    }
-
-    /// Shows the outcome, and sends it: what became of a plan isn't always a change that is saved.
-    private func planWasHandled() {
         refresh()
-        syncSoon()
+        // What became of a plan isn't always a change that is saved, so a save alone wouldn't send it.
+        if schedule.applied(failed: failed, hasNewResults: memory.unreported != resultsBefore) { syncSoon() }
     }
 
     /// Copies what the screens show. Call it after everything that may have changed `MuseMemory`.
@@ -296,6 +329,10 @@ final class MuseConnector {
         lastSentAt = memory.lastSentAt
         sendingProblem = memory.sendingProblem(at: .now)
         hasWaitingPlans = !sync.waitingPlans.isEmpty
+    }
+
+    private func log(_ error: InboxKeychain.KeychainError) {
+        Logger.muse.error("The Keychain failed with status \(error.status, privacy: .public)")
     }
 
     /// Only the kind of error: its description could quote the plan.
