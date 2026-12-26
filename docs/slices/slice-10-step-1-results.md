@@ -21,11 +21,15 @@ entitlement) and made-up 320 KB files. The Workout app and its data weren't touc
 - `ubiquitousItemIsUploadedKey`, `ubiquitousItemIsUploadingKey` and `ubiquitousItemUploadingErrorKey` all work for a picked folder.
 - Being offline shows up as an upload error (`NSCocoaErrorDomain` 4355, then `NSFileProviderErrorDomain` -1004) and clears by itself.
   It must not be shown as "backups stopped".
-- **Low Power Mode holds uploads back.** With the battery at 14% and the mode on, 14 files written over 9 minutes stayed "uploading",
-  with no error. Minutes after the user was asked to plug in and turn the mode off, all of them reached icloud.com (the likely cause,
-  not isolated from the charger). A new empty folder did go up meanwhile, over the
-  same Wi-Fi. So "saved" and "in iCloud" are two different states, and waiting for hours can be normal: warn only after days.
+- **In Low Power Mode, uploads wait, with no error.** 14 files written over 9 minutes stayed "uploading" until the user was asked to turn the
+  mode off; then they reached icloud.com. Files written a few minutes later waited again, and the app then measured the mode as on
+  (`isLowPowerModeEnabled`). Strong evidence, not a controlled test: the mode wasn't measured during the first wait or while files went up.
+- So "saved" and "in iCloud" are two different states, and a wait can be normal: warn only after days.
+- Changes made at icloud.com can also reach the phone late: files the user deleted there were still listed on the phone.
+- The app can delete its files from the folder (28 to 0, still 0 after reopening), which keeping only the newest backups needs.
 
 ## Not tried
 
 Access withdrawn in Settings, the folder deleted, iCloud full, a file that is only a placeholder on the phone, and a new phone.
+
+The test app was removed from the iPhone and its files deleted on 2026-12-26. None of its code is in the repo.
