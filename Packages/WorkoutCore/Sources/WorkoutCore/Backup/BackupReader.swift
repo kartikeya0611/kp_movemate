@@ -10,9 +10,10 @@ import Synchronization
 /// for the reasons given there, so it too relies on every save and delete being on the main actor. Unlike what is
 /// shared with Muse, a backup must be one moment of the store, or its links could point to rows it doesn't have.
 /// So a save between two slices starts the read again, and if saves keep coming it is read in one go.
+///
+/// It also relies on plan days and exercises being unlinked (or proved unused) before they are deleted, as
+/// `PlanEditor.removeDay` does: reading a link left behind to a deleted row stops the app.
 public struct BackupReader: Sendable {
-    /// Workouts copied in one slice, for the reason at `MuseExporter.sliceSize`.
-    private static let sliceSize = 2
     /// Reads in slices before reading in one go.
     private static let tries = 3
 
@@ -43,10 +44,12 @@ public struct BackupReader: Sendable {
             let data = try await readInSlices()
             if saves.load(ordering: .sequentiallyConsistent) == savesBefore { return data.sorted() }
         }
+        try Task.checkCancellation()
         return try await Self.slice(of: modelContainer) { try Self.readAll(in: $0) }
     }
 
     /// Everything in one go, for the proof, restoring and launch. Must run where `context` belongs.
+    /// It includes the context's unsaved changes, so save first when that matters.
     static func readAll(in context: ModelContext) throws -> BackupData {
         var data = try workouts(matching: #Predicate { $0.finishedAt != nil }, in: context)
         for part in Part.allCases {
@@ -64,9 +67,9 @@ public struct BackupReader: Sendable {
             try context.fetchIdentifiers(FetchDescriptor<Workout>(predicate: #Predicate { $0.finishedAt != nil }))
         }
         var data = BackupData.empty
-        for start in stride(from: 0, to: ids.count, by: Self.sliceSize) {
+        for start in stride(from: 0, to: ids.count, by: MuseExporter.sliceSize) {
             try Task.checkCancellation()
-            let wanted = Array(ids[start..<min(start + Self.sliceSize, ids.count)])
+            let wanted = Array(ids[start..<min(start + MuseExporter.sliceSize, ids.count)])
             data.append(try await Self.slice(of: modelContainer) { context in
                 try Self.workouts(
                     matching: #Predicate { wanted.contains($0.persistentModelID) && $0.finishedAt != nil },
