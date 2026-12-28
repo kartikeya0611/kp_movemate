@@ -128,6 +128,25 @@ struct WorkoutCardControllerTests {
         )
     }
 
+    /// The save of another store, off the main actor, whose context got the address of a freed one. Posting it with
+    /// the old context as its object is the same to the observer. Failing means that the whole test run crashes.
+    @Test func aFreedCardIgnoresSavesOffTheMainActor() async throws {
+        nonisolated(unsafe) let context = ctx
+        weak var freed: WorkoutCardController?
+        do {
+            let controller = WorkoutCardController(context: ctx, rest: rest, presenter: presenter, wait: restEnd.wait)
+            controller.start()
+            freed = controller
+        }
+        try #require(freed == nil)
+        presenter.forgetCalls()
+
+        await Task.detached {
+            NotificationCenter.default.post(name: ModelContext.didSave, object: context)
+        }.value
+        #expect(presenter.calls.isEmpty)
+    }
+
     // MARK: - During a workout
 
     @Test func startsForAnUnfinishedWorkout() throws {
