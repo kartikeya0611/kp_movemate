@@ -7,7 +7,8 @@ import WorkoutCore
 /// again after it was moved or renamed.
 ///
 /// Every call opens the folder afresh and closes it again. File work can wait for a download or for iCloud, so it
-/// runs on a queue of its own. Cancelling the calling task ends the waiting.
+/// runs on a queue of its own. Cancelling the calling task ends the waiting. There is no time limit: a big
+/// download may take its time, and without internet iOS was seen to give up at once.
 struct PickedBackupFolder: BackupFolder {
     /// Several calls can wait side by side: a download doesn't hold up a new backup.
     private static let queue = DispatchQueue(
@@ -35,15 +36,15 @@ struct PickedBackupFolder: BackupFolder {
                 return (try url.bookmarkData(), name ?? url.lastPathComponent, try isInICloudDrive(url))
             }
         } catch {
-            throw problem(error, at: "describing", whenNotFound: .folderMissing)
+            throw problem(error, at: "describing", .folder)
         }
     }
 
     // MARK: BackupFolder
 
     func files() async throws(BackupProblem) -> [StoredFile] {
-        try await inFolder("listing", whenNotFound: .folderMissing) { folder, coordinator in
-            // Without that option, iOS could first download what is in the folder.
+        try await inFolder("listing", .folder) { folder, coordinator in
+            // The names are enough: with that option, iOS promises not to wait for a download.
             try coordinator.read(folder, options: .immediatelyAvailableMetadataOnly) { url in
                 Self.storedFiles(try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil))
             }
@@ -51,7 +52,7 @@ struct PickedBackupFolder: BackupFolder {
     }
 
     func write(_ bytes: Data, as fileName: String) async throws(BackupProblem) {
-        try await inFolder("writing", whenNotFound: .folderMissing) { folder, coordinator in
+        try await inFolder("writing", .newFile) { folder, coordinator in
             // Moved out of iCloud Drive since it was picked: a backup there would be lost with the phone.
             guard try Self.isInICloudDrive(folder) else { throw BackupProblem.notInICloudDrive }
             // `.forReplacing` is Apple's option for creating a file. Nothing is replaced: see `writeNew`.
@@ -62,14 +63,14 @@ struct PickedBackupFolder: BackupFolder {
     }
 
     func read(_ fileName: String) async throws(BackupProblem) -> Data {
-        try await inFolder("reading") { folder, coordinator in
+        try await inFolder("reading", .file) { folder, coordinator in
             // A coordinated read downloads the file first.
             try coordinator.read(Self.file(fileName, in: folder), options: []) { try Data(contentsOf: $0) }
         }
     }
 
     func remove(_ fileName: String) async throws(BackupProblem) {
-        try await inFolder("removing") { folder, coordinator in
+        try await inFolder("removing", .file) { folder, coordinator in
             let file = try Self.file(fileName, in: folder)
             try coordinator.write(file, options: .forDeleting) { url in
                 // If the file was renamed or moved while waiting, iOS passes on where it is now. Then it is no
@@ -88,10 +89,9 @@ struct PickedBackupFolder: BackupFolder {
 
     // MARK: Opening the folder
 
-    /// Does `work` on the queue, with the folder open. `whenNotFound` is the problem if something isn't there; nil
-    /// if that may be a file only.
+    /// Does `work` on the queue, with the folder open.
     private func inFolder<Value: Sendable>(
-        _ step: String, whenNotFound: BackupProblem? = nil,
+        _ step: String, _ subject: Subject,
         _ work: @escaping @Sendable (URL, NSFileCoordinator) throws -> Value
     ) async throws(BackupProblem) -> Value {
         // Used by one thread only, except for `cancel()`, which Apple allows from any thread. Cancelled before it
@@ -104,7 +104,7 @@ struct PickedBackupFolder: BackupFolder {
                         do {
                             return try opened { try work($0, coordinator) }
                         } catch {
-                            throw Self.problem(error, at: step, whenNotFound: whenNotFound)
+                            throw Self.problem(error, at: step, subject)
                         }
                     })
                 }
@@ -124,7 +124,9 @@ struct PickedBackupFolder: BackupFolder {
                 resolvingBookmarkData: bookmark, options: .withoutImplicitStartAccessing,
                 bookmarkDataIsStale: &isStale)
         } catch {
-            throw Self.problem(error, at: "finding the folder", whenNotFound: .folderMissing)
+            // With access switched off in Settings it already fails here. The app then also disappears from
+            // Settings > Files & Folders, so only choosing the folder again helps.
+            throw Self.problem(error, at: "finding the folder", .folder)
         }
         return try Self.opened(folder) {
             if isStale {
@@ -154,22 +156,25 @@ struct PickedBackupFolder: BackupFolder {
         do {
             _ = try folder.checkResourceIsReachable()
         } catch {
-            throw problem(error, at: "reaching the folder", whenNotFound: .folderMissing)
+            throw problem(error, at: "reaching the folder", .folder)
         }
         return try work()
     }
 
-    /// For a folder that is only on the phone iOS may say no, or nothing at all.
+    /// For a folder that is only on the phone, iOS gave no value at all instead of "no".
     private static func isInICloudDrive(_ folder: URL) throws -> Bool {
         try folder.resourceValues(forKeys: [.isUbiquitousItemKey]).isUbiquitousItem == true
     }
 
-    /// What says that the folder is in Recently Deleted. One sign is enough: a backup there would be gone after 30
-    /// days, while a wrong alarm only asks the user to choose a folder.
-    static func trashSigns(_ folder: URL) -> [String] {
+    /// What says that the folder is in Recently Deleted. The bookmark follows it there and it can still
+    /// be opened, so nothing else would show it. Both signs were seen to speak, but neither is promised for iCloud
+    /// Drive, so one is enough: a backup there would be gone after 30 days, while a wrong alarm only asks the user
+    /// to choose a folder.
+    private static func trashSigns(_ folder: URL) -> [String] {
         var signs: [String] = []
         var relationship = FileManager.URLRelationship.other
-        // With no domain given, it uses the trash that belongs to the folder's place.
+        // With no domain given, it uses the trash that belongs to the folder's place. For a folder that isn't in
+        // the trash it throws, which counts as no sign.
         if (try? FileManager.default.getRelationship(
             &relationship, of: .trashDirectory, in: [], toItemAt: folder)) != nil, relationship != .other {
             signs.append("system")
@@ -188,8 +193,8 @@ struct PickedBackupFolder: BackupFolder {
         return folder.appending(component: fileName, directoryHint: .notDirectory)
     }
 
-    /// iOS can keep a small stand-in for a file that isn't on the phone: ".Name.json.icloud" for "Name.json".
-    /// (Or an entry with the real name and no content, which needs no special care.)
+    /// iOS 27 lists a file that isn't on the phone under its own name, and says it is uploaded. Other versions can
+    /// have a small stand-in for it instead: ".Name.json.icloud" for "Name.json".
     private static func realName(_ entry: URL) -> String {
         let name = entry.lastPathComponent
         guard name.hasPrefix("."), name.hasSuffix(".icloud") else { return name }
@@ -222,7 +227,7 @@ struct PickedBackupFolder: BackupFolder {
         guard let isUploaded = values?.ubiquitousItemIsUploaded else { return .unknown }
         if isUploaded { return .uploaded }
         guard let error = values?.ubiquitousItemUploadingError else { return .waiting }
-        switch problem(error, at: "uploading") {
+        switch problem(error, at: "uploading", .file) {
         case .iCloudFull: return .iCloudFull
         case .offline: return .waiting
         default: return .unknown
@@ -252,9 +257,19 @@ struct PickedBackupFolder: BackupFolder {
 
     // MARK: Problems
 
+    /// What a step works on. It decides what "not found" and "no permission" mean.
+    private enum Subject {
+        /// The folder is gone, or access to it was withdrawn.
+        case folder
+        /// The file can't be missing, so the folder is.
+        case newFile
+        /// It may be that file only.
+        case file
+    }
+
     /// Tells the problems apart by their codes, and logs the codes.
     private static func problem(
-        _ error: any Error, at step: String, whenNotFound: BackupProblem? = nil
+        _ error: any Error, at step: String, _ subject: Subject
     ) -> BackupProblem {
         // Already told apart, and logged if it had a code.
         if let problem = error as? BackupProblem { return problem }
@@ -272,7 +287,10 @@ struct PickedBackupFolder: BackupFolder {
             case (NSCocoaErrorDomain, CocoaError.fileNoSuchFile.rawValue),
                  (NSCocoaErrorDomain, CocoaError.fileReadNoSuchFile.rawValue),
                  (NSFileProviderErrorDomain, NSFileProviderError.noSuchItem.rawValue):
-                if let whenNotFound { return whenNotFound }
+                if subject != .file { return .folderMissing }
+            case (NSCocoaErrorDomain, CocoaError.fileReadNoPermission.rawValue),
+                 (NSCocoaErrorDomain, CocoaError.fileWriteNoPermission.rawValue):
+                if subject == .folder { return .accessWithdrawn }
             default:
                 break
             }
