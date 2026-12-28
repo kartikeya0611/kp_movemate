@@ -22,6 +22,7 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 11 | Known issues: go through the backlog's defects and missing tests | **Planned**, asked for by the user (2026-12-26). After 9 and 10; brief not written | n/a | n/a |
 | 12 | Gym fixes: one "Rest over" instead of two, a countdown for treadmill and other cardio, less tapping on the Watch | **Asked for by the user after a gym session (2026-12-29).** Order to be confirmed; brief not written. Notes below, "Slice 12" | n/a | n/a |
 | 13 | New look for the whole app, with a muscle map | **Asked for by the user (2026-12-29).** Proposed: together with slice 9, so the Plan tab is designed once. To be confirmed; brief not written. Notes below, "Slice 13" | n/a | n/a |
+| 14 | Our own exercise animations with the target muscles highlighted, plus a skill to make them | **Asked for by the user (2026-12-29).** Proposed: after 13, starting with a trial of 3 exercises. To be confirmed; brief not written. Notes below, "Slice 14" | n/a | n/a |
 
 ## Open follow-ups
 
@@ -81,7 +82,15 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 **Slice 13: the look (user, 2026-12-29).** "Fine and easy to use", but no wow; it should look like an app people would pay for.
 - **Muscle map:** show which muscles were trained on a day and highlight them on a body, from that day's workouts. Every exercise already has `primaryMuscles` (20 names in the seed plan, without cardio), but no secondary muscles. Muse can add other names, so an unknown one needs a fallback. The body drawing must be our own or freely licensed.
 - **Seen by the coordinator:** the exercise pictures come from two sources with different styles, and some have an unconfirmed licence. One accent colour and similar dark cards everywhere.
+- **The user likes Hevy's interface** and has no other picture of a good look in mind. The slice starts with research on the web: show them a few clearly different directions to choose from, then mockups.
+- Body drawings under the MIT licence exist (for example `react-native-body-highlighter`, `Jsplice/MuscleMap`). Only their shapes would be used, not the packages. Check the licence files first.
 - Still holds: clean screens, nothing that needs explaining, mockups approved first, $0, Apple frameworks, light on memory.
+
+**Slice 14: exercise animations (user, 2026-12-29).** Short loops that show how an exercise is done and highlight the muscles it targets, like Hevy's. The user wants a project skill that makes new ones faster, and a check of each one against the exercise's name and description.
+- Hevy's animations can't be copied. No free, openly licensed set was found (web search, 2026-12-29): the big free collections hold GIFs that belong to Gym Visual. Bought sets cost money (one seller's gym pack is listed at 249, currency not shown).
+- Proposed: draw them in code, a simple figure moving between positions, in the style and with the body from slice 13. Offline, tiny, no video files, so the "no video files, no GIFs" rule holds. YouTube videos stay for the real form.
+- Trial first with 3 different ones (for example Lat Pulldown, Dumbbell Incline Bench Press, Machine Hack Squat). If the user doesn't like them, stop.
+- Checking: a separate reviewer compares start, middle and end pictures with the tips, form cues and the chosen YouTube video; then the user looks at each one. Nothing ships unapproved.
 
 **Slice 11 takes the defects and missing tests from the lists below.** New features there (equipment variants, reading Apple Health) stay in the backlog until the user picks them.
 
