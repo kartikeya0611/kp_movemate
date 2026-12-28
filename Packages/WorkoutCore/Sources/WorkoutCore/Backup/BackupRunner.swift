@@ -118,11 +118,14 @@ public final class BackupRunner {
             Self.logger.info("\(kind.rawValue, privacy: .public) backup: \(String(describing: outcome), privacy: .public)")
             return outcome
         } catch {
-            memory.hasChanges = true
-            // It may have been made, but in a folder that isn't the user's choice any more. (One asked for
-            // meanwhile, for the new folder, stays asked for.)
-            if isRequested { memory.isRequested = true }
             memory.runStartedAt = nil
+            // Another mark means that the data was replaced meanwhile. What this backup was for is gone then.
+            if memory.install == start.install {
+                memory.hasChanges = true
+                // It may have been made, but in a folder that isn't the user's choice any more. (One asked for
+                // meanwhile, for the new folder, stays asked for.)
+                if isRequested { memory.isRequested = true }
+            }
             if let failure = error as? Failure, isCurrent(start) {
                 failed(failure, now: now)
             } else {
@@ -152,7 +155,7 @@ public final class BackupRunner {
         let files = try await during(.listing, start) { try await start.folder.files() }
         if let last = start.last, last.checksum == checksum,
            let file = files.first(where: { $0.fileName == last.fileName }) {
-            if memory.isRequested { try await prove(last.fileName, holds: data, checksum: checksum, start) }
+            if memory.isRequested { try await prove(last.fileName, holds: data, start) }
             worked(now: now)
             sawUpload(file.upload, now: now)
             return .upToDate
@@ -170,7 +173,7 @@ public final class BackupRunner {
         // One the user asked for is proved, also when an automatic backup makes up for it. So are the first in a
         // folder and the first after a proof that failed.
         if memory.isRequested || start.last?.checksum.isEmpty != false {
-            try await prove(name, holds: data, checksum: checksum, start)
+            try await prove(name, holds: data, start)
         }
         let new = LastBackup(
             fileName: name, date: now, checksum: checksum, counts: backup.header.counts, kind: kind,
@@ -199,11 +202,11 @@ public final class BackupRunner {
     }
 
     /// Reads the file back from the folder and restores it into a temporary store.
-    private func prove(_ fileName: String, holds data: BackupData, checksum: String, _ start: Start) async throws {
+    private func prove(_ fileName: String, holds data: BackupData, _ start: Start) async throws {
         let isLast = fileName == start.last?.fileName
         let step = isLast ? Step.provingAgain : .proving
         let bytes = try await during(step, start) { try await start.folder.read(fileName) }
-        let isGood = try await during(step, start) { await Self.isGood(bytes, holds: data, checksum: checksum) }
+        let isGood = try await during(step, start) { await Self.isGood(bytes, holds: data) }
         guard isGood else {
             memory.doubtful.insert(fileName)
             memory.last?.checksum = ""
@@ -214,11 +217,13 @@ public final class BackupRunner {
         Self.logger.info("Proof ok")
     }
 
+    /// `BackupFile.read` holds the bytes against the checksum in the file. That isn't compared with the data's own one: a
+    /// restored file from another version may be laid out differently, and hold the same.
     @concurrent
-    private nonisolated static func isGood(_ bytes: Data, holds data: BackupData, checksum: String) async -> Bool {
+    private nonisolated static func isGood(_ bytes: Data, holds data: BackupData) async -> Bool {
         do {
             let file = try BackupFile.read(bytes)
-            guard file.header.checksum == checksum, file.data == data else { return false }
+            guard file.data.sorted() == data.sorted() else { return false }
             return try await BackupRestorer.proves(file.data)
         } catch {
             logger.error("Proof failed: \(code(of: error), privacy: .public)")

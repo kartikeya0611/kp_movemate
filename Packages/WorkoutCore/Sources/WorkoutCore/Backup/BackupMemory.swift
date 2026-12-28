@@ -186,13 +186,12 @@ public final class BackupMemory {
         hasChanges = false
     }
 
-    /// The store was emptied, to start new. The folder stays, but what is in it isn't a backup of what comes now.
+    /// The store was emptied, to start new. The folder stays, but what is in it isn't a backup of what comes now, and
+    /// what was wrong or asked for before was about data that is gone.
     func dataWasCleared() {
         renewInstall()
-        last = nil
-        waitingSince = nil
-        noFolderSince = nil
-        replaceable = []
+        forgetFilesInFolder()
+        isRequested = false
         finishedCount = 0
         runStartedAt = nil
     }

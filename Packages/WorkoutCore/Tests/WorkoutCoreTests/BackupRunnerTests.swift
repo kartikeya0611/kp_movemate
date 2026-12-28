@@ -519,6 +519,19 @@ struct BackupRunnerTests {
         #expect(memory.problem == nil)
     }
 
+    /// The file is a whole and sound backup, but of other data.
+    @Test func aLastBackupThatHoldsOtherDataIsWrittenAnew() async throws {
+        _ = await runner.run(.finished, now: Self.start)
+        let name = try #require(memory.last?.fileName)
+        await folder.lose(name)
+        await folder.add(name, bytes: try makeBackupFile(makeBackupData(workouts: 3), at: Self.start).bytes)
+
+        #expect(await runner.run(.manual, now: time(hours: 1)) == .failed)
+        #expect(memory.problem == .proofFailed)
+        #expect(await runner.run(.changes, now: time(hours: 2)) == .written)
+        #expect(memory.last?.fileName != name)
+    }
+
     /// The backup is safely in iCloud. Only checking it once more has to wait for the internet.
     @Test func notReachingAGoodBackupToProveItIsNotAProblem() async throws {
         await folder.setNewUpload(.uploaded)

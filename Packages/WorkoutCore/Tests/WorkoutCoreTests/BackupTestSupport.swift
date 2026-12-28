@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 @testable import WorkoutCore
 
@@ -122,6 +123,30 @@ func makeBackupFile(
     MadeBackup(
         name: BackupName(date: date, workouts: data.workouts.count, kind: kind, install: install).fileName,
         bytes: try BackupFile.encode(data, createdAt: date, appVersion: "0.1.0", install: install).bytes)
+}
+
+/// The same as another version of the app might write it: spaced out, and with its rows in another order.
+func makeBackupFileLaidOutDifferently(_ data: BackupData, at date: Date) throws -> MadeBackup {
+    let normal = try makeBackupFile(data, at: date)
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .prettyPrinted
+    encoder.dateEncodingStrategy = .custom { date, encoder in
+        var container = encoder.singleValueContainer()
+        try container.encode(BackupDate.text(date))
+    }
+    var data = data
+    data.exercises.reverse()
+    data.workoutSets.reverse()
+    let body = try encoder.encode(data)
+    var header = try BackupFile.read(normal.bytes).header
+    header.checksum = SHA256.hash(data: body).map { String(format: "%02x", $0) }.joined()
+    encoder.outputFormatting = []
+    var bytes = Data(#"{"header":"#.utf8)
+    bytes.append(try encoder.encode(header))
+    bytes.append(Data(",\n\"data\":".utf8))
+    bytes.append(body)
+    bytes.append(Data("}".utf8))
+    return MadeBackup(name: normal.name, bytes: bytes)
 }
 
 /// The made-up finished data with only its first workouts, and what belongs to them.

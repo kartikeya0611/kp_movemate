@@ -161,6 +161,28 @@ struct RestoreSessionTests {
         }
     }
 
+    /// The phone lost power within seconds of a restore: the store was saved, but the settings weren't. The starter data
+    /// must not be added, also when the backup has no plan, and also when the app is closed again at any moment.
+    @Test(arguments: [true, false])
+    func restoredDataIsNotMixedWithStarterDataWhenTheSettingsAreLost(hasPlan: Bool) async throws {
+        var data = makeFinishedBackupData()
+        if !hasPlan {
+            data.planDays = []
+            data.planExercises = []
+            for index in data.workouts.indices { data.workouts[index].planDay = nil }
+        }
+        let app = try App()
+        try BackupRestorer.replaceAll(in: app.context, with: data)
+        let moments = try await moments(of: app) { _ = try app.session.settleAtLaunch(now: Self.now) }
+        #expect(moments.count > 1)
+        for restarted in try [app] + moments.map({ try $0.restart() }) {
+            #expect(try restarted.session.settleAtLaunch(now: Self.now) == .ready)
+            try restarted.setUp()
+            #expect(try restarted.data == data.sorted())
+            #expect(try restarted.session.canStillRestore() == false)
+        }
+    }
+
     // MARK: Start new
 
     @Test func startNewLoadsTheStarterDataOnce() throws {
@@ -184,6 +206,44 @@ struct RestoreSessionTests {
         #expect(try app.session.settleAtLaunch(now: Self.now) == .ready)
         try app.setUp()
         try expectStarterData(app)
+    }
+
+    /// Only a restore that didn't finish leaves data that may be thrown away. Anything else would be mixed with the
+    /// starter data, or lost.
+    @Test func startNewIsRefusedOverDataThatMayBeTheUsers() async throws {
+        let app = try App()
+        let candidate = try await candidate()
+        try await app.restore(candidate)
+        var writes = 0
+        app.defaults.onWrite = { writes += 1 }
+
+        #expect(throws: RestoreError.storeIsInUse) { try app.session.startNew() }
+        #expect(writes == 0)
+        try expectRestored(app, candidate)
+    }
+
+    /// A backup was asked for, and failed, before the restore that didn't finish. That was about data that is gone, so
+    /// the starter data mustn't become the newest backup because of it.
+    @Test func startNewOwesNoBackupAndHasNoProblem() async throws {
+        let app = try await app(.starterData)
+        let memory = app.memory
+        memory.folderChosen(bookmark: Data([7]), name: "Backups")
+        memory.requestBackup()
+        memory.problem = .phoneFull
+        memory.runProblem = .phoneFull
+        memory.failingSince = Self.now
+        memory.restore = try record(of: try await candidate())
+        try app.startNew()
+
+        #expect(memory.problem == nil)
+        #expect(memory.runProblem == nil)
+        #expect(memory.failingSince == nil)
+        #expect(memory.folderName == "Backups")
+        let folder = MemoryBackupFolder()
+        let runner = BackupRunner(container: app.context.container, memory: memory, appVersion: "0.1.0")
+        runner.folder = folder
+        #expect(await runner.run(.changes, now: Self.now) == .upToDate)
+        #expect(await folder.names.isEmpty)
     }
 
     /// An unfinished workout is in no backup, so the data looks untouched, but it would be lost.
@@ -323,7 +383,8 @@ struct RestoreSessionTests {
     }
 
     /// Restored over a backup that was under way: its end must not say anything about the new data.
-    @Test func aBackupUnderWayDoesNotOverruleTheRestore() async throws {
+    @Test(arguments: [true, false])
+    func aBackupUnderWayDoesNotOverruleTheRestore(isChangedAfterwards: Bool) async throws {
         let app = try App()
         try app.startNew()
         let memory = app.memory
@@ -336,6 +397,8 @@ struct RestoreSessionTests {
         await folder.arrival(of: .write)
         let candidate = try await candidate()
         try await app.restore(candidate)
+        // As the app marks it after a save.
+        if isChangedAfterwards { memory.hasChanges = true }
         await folder.release(.write)
 
         #expect(await outcome == .failed)
@@ -343,17 +406,18 @@ struct RestoreSessionTests {
         #expect(memory.folderName == "Backups")
         #expect(memory.problem == nil)
         #expect(memory.runStartedAt == nil)
+        #expect(memory.isRequested == false)
+        #expect(memory.hasChanges == isChangedAfterwards)
     }
 
     /// Another version may have laid the bytes out differently. The file's own checksum is then not the one the store
     /// is compared by.
     @Test func aFileLaidOutDifferentlyIsStillRecognised() async throws {
-        let normal = try await candidate()
-        var header = normal.header
-        header.checksum = "another"
-        let candidate = RestoreCandidate(
-            fileName: normal.fileName, header: header, data: normal.data, checksum: normal.checksum, skipped: [],
-            fullerDate: nil)
+        let file = try makeBackupFileLaidOutDifferently(makeFinishedBackupData(), at: Self.now.addingTimeInterval(-60))
+        let folder = MemoryBackupFolder()
+        await folder.add(file.name, bytes: file.bytes)
+        let candidate = try #require(try await RestoreFinder.find(in: folder).candidate)
+        #expect(candidate.checksum != candidate.header.checksum)
         let app = try App()
         var closed: InMemoryDefaults?
         app.defaults.onWrite = {
@@ -364,6 +428,12 @@ struct RestoreSessionTests {
         let later = try App(context: ModelContext(app.context.container), defaults: try #require(closed))
         #expect(try later.session.settleAtLaunch(now: Self.now) == .ready)
         try expectRestored(later, candidate)
+
+        // "Back up now" finds the same data in it.
+        let runner = BackupRunner(container: later.context.container, memory: later.memory, appVersion: "0.1.0")
+        runner.folder = folder
+        #expect(await runner.run(.manual, now: Self.now) == .upToDate)
+        #expect(later.memory.problem == nil)
     }
 
     @Test func theWrongBackupCanBePutRight() async throws {

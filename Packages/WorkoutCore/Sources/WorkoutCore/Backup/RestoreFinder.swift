@@ -21,7 +21,8 @@ public struct RestoreCandidate: Sendable {
     /// Of `data`, as this version writes it. Not taken from the header: a file whose bytes were laid out differently has
     /// another one there, and then the store could never be recognised as holding this backup.
     let checksum: String
-    /// Newer ones that can't be used, newest first.
+    /// Newer ones that can't be used, newest first. When the candidate is a renamed file, it is every damaged one,
+    /// whatever its age, because a damaged file doesn't tell when it was made.
     public let skipped: [SkippedBackup]
     /// The date of an older one with more workouts in it: the one with the most.
     public let fullerDate: Date?
@@ -54,7 +55,7 @@ public enum RestoreFinder {
     /// restoring it into a temporary store.
     ///
     /// Files are downloaded one at a time, and no more of them than needed. Files with other names, such as renamed
-    /// backups, only count when no other is there. Then each must be read, because only its content has the date.
+    /// backups, only count when no other can be used. Then each must be read, because only its content has the date.
     ///
     /// Thrown is what isn't one file's fault: no internet, or a folder that can't be used. When the task is cancelled
     /// it throws `.cancelled`, as soon as the folder lets go of the call it is waiting for.
@@ -67,36 +68,46 @@ public enum RestoreFinder {
         let backups = backups(in: files)
 
         var skipped: [SkippedBackup] = []
-        var foreign: [SkippedBackup] = []
-        var candidates: [(fileName: String, date: Date?)] = []
-        if let fileName {
-            candidates = [(fileName, BackupName(fileName: fileName)?.date)]
-        } else if !backups.isEmpty {
-            candidates = backups.map { ($0.fileName, $0.date) }
-        } else {
-            for file in files where file.fileName.lowercased().hasSuffix(".json") {
-                // Only the date is kept, so that a folder full of backups isn't in memory all at once.
-                switch try await read(file.fileName, in: folder) {
-                case .good(let header, _, _): candidates.append((file.fileName, header.createdAt))
-                case .bad(let message): skipped.append(SkippedBackup(date: nil, message: message))
-                case .foreign(let message): foreign.append(SkippedBackup(date: nil, message: message))
-                }
-            }
-            candidates.sort { ($0.date ?? .distantPast, $0.fileName) > ($1.date ?? .distantPast, $1.fileName) }
+        let named = fileName.map { [($0, BackupName(fileName: $0)?.date)] } ?? backups.map { ($0.fileName, $0.date) }
+        if let candidate = try await firstUsable(of: named, among: backups, skipped: &skipped, in: folder) {
+            return (candidate, skipped)
         }
+        guard fileName == nil else { return (nil, skipped) }
 
-        for (fileName, date) in candidates {
+        var others: [(fileName: String, date: Date?)] = []
+        var foreign: [SkippedBackup] = []
+        for file in files
+        where file.fileName.lowercased().hasSuffix(".json") && BackupName(fileName: file.fileName) == nil {
+            // Only the date is kept, so that a folder full of backups isn't in memory all at once.
+            switch try await read(file.fileName, in: folder) {
+            case .good(let header, _, _): others.append((file.fileName, header.createdAt))
+            case .bad(let message): skipped.append(SkippedBackup(date: nil, message: message))
+            case .foreign(let message): foreign.append(SkippedBackup(date: nil, message: message))
+            }
+        }
+        others.sort { ($0.date ?? .distantPast, $0.fileName) > ($1.date ?? .distantPast, $1.fileName) }
+        // Those with proper names were all tried, so none of them is worth naming as fuller.
+        let candidate = try await firstUsable(of: others, among: [], skipped: &skipped, in: folder)
+        // Files of other apps are only worth a word when there is nothing else to say.
+        return (candidate, candidate == nil && skipped.isEmpty ? foreign : skipped)
+    }
+
+    /// Reads and proves `files` one after the other until one can be used. The others are added to `skipped`.
+    private static func firstUsable(
+        of files: [(fileName: String, date: Date?)], among backups: [BackupName], skipped: inout [SkippedBackup],
+        in folder: any BackupFolder
+    ) async throws(BackupProblem) -> RestoreCandidate? {
+        for (fileName, date) in files {
             switch try await read(fileName, in: folder, proving: true) {
             case .good(let header, let data, let checksum):
-                let candidate = RestoreCandidate(
+                return RestoreCandidate(
                     fileName: fileName, header: header, data: data, checksum: checksum, skipped: skipped,
                     fullerDate: fullerDate(in: backups, before: date, than: data.workouts.count))
-                return (candidate, skipped)
             case .bad(let message), .foreign(let message):
                 skipped.append(SkippedBackup(date: date, message: message))
             }
         }
-        return (nil, skipped + foreign)
+        return nil
     }
 
     /// Of the older ones with more workouts, the one with the most, and of those the newest.

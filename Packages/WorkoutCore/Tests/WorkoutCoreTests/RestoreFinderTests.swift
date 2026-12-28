@@ -153,6 +153,31 @@ struct RestoreFinderTests {
         #expect(await read == [named])
     }
 
+    @Test func aRenamedBackupIsFoundWhenEveryOtherIsDamaged() async throws {
+        try await add(day: 4, damage)
+        // Its name says that it has more workouts in it, but it can't be used either.
+        try await add(day: 1, workouts: 4, damage)
+        try await add(day: 2, workouts: 3, named: "older.json")
+        try await add(day: 3, workouts: 3, named: "newer.json")
+        await folder.add("shopping.json", bytes: Data("[]".utf8))
+
+        let found = try await RestoreFinder.find(in: folder)
+        #expect(found.candidate?.fileName == "newer.json")
+        #expect(found.candidate?.fullerDate == nil)
+        let damaged = [4, 1].map { SkippedBackup(date: day($0), message: "This backup is damaged.") }
+        #expect(found.skipped == damaged)
+
+        // One that was asked for by name isn't swapped.
+        let chosen = try #require(await folder.names.first)
+        #expect(try await RestoreFinder.find(chosen, in: folder).candidate == nil)
+        // When there is no good one at all, other apps' files aren't worth a word.
+        await folder.lose("older.json")
+        await folder.lose("newer.json")
+        let none = try await RestoreFinder.find(in: folder)
+        #expect(none.candidate == nil)
+        #expect(none.skipped == damaged)
+    }
+
     @Test func onlyFilesOfOtherAppsAreThere() async throws {
         await folder.add("shopping.json", bytes: Data("[]".utf8))
         let found = try await RestoreFinder.find(in: folder)

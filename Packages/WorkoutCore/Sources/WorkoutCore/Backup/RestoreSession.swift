@@ -13,6 +13,8 @@ public struct RestoreRecord: Codable, Equatable, Sendable {
 public enum RestoreError: Error, Equatable, Sendable {
     /// After restoring, the store didn't hold what the backup does. The restore counts as unfinished.
     case notAsInBackup
+    /// Start new was asked for, but what is in the store may be the user's data.
+    case storeIsInUse
 }
 
 /// Decides at every launch whether the store holds the user's data, and replaces all of it with a backup.
@@ -62,7 +64,13 @@ public struct RestoreSession {
         }
         // Looked at first, so that somebody who has used the app is never asked, even with everything deleted.
         if defaults.bool(forKey: LaunchSetup.planSeededKey) || memory.startIsChosen { return .ready }
-        return try storeIsEmpty() ? .welcome : .ready
+        if try storeIsEmpty() { return .welcome }
+        // Data without any note of where it came from: the phone lost power right after a restore, before the settings
+        // were saved, or the data is from before these notes existed. The starter data must not be added to it. The
+        // plan's note goes last, because only without it is this done again.
+        defaults.set(true, forKey: LaunchSetup.historyLoadedKey)
+        defaults.set(true, forKey: LaunchSetup.planSeededKey)
+        return .ready
     }
 
     /// Fetched, not counted: see `PlanImporter.seedIfEmpty`.
@@ -128,13 +136,17 @@ public struct RestoreSession {
 
     // MARK: Starting new
 
-    /// The user wants no backup back. After a restore that didn't finish, the store is emptied first. `LaunchSetup` and
-    /// `setupFinished` must follow at once, with no `await` in between.
+    /// The user wants no backup back. After a restore that didn't finish, the store is emptied first. Otherwise it must
+    /// be empty already: `storeIsInUse` is thrown and nothing changes if it isn't, because its data may be the user's.
+    ///
+    /// `LaunchSetup` and `setupFinished` must follow at once, with no `await` in between.
     public func startNew() throws {
         if memory.restoreIsUnfinished {
             try BackupRestorer.removeAll(in: context)
             forgetWhatWasAboutTheOldData()
             memory.dataWasCleared()
+        } else if try !storeIsEmpty() {
+            throw RestoreError.storeIsInUse
         }
         defaults.set(false, forKey: LaunchSetup.planSeededKey)
         defaults.set(false, forKey: LaunchSetup.historyLoadedKey)
