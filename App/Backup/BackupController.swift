@@ -29,6 +29,9 @@ final class BackupController {
     private(set) var isRunning = false
     /// Whether the store holds nothing of the user's yet, as `checkCanRestore` found. Any save puts it back to false.
     private(set) var canRestore = false
+    /// Why the folder just chosen wasn't taken. The one before stays in use, so `status` doesn't change. It goes with the
+    /// next choice, or with `forgetRefusal`.
+    private(set) var refusal: String?
 
     /// In UI tests, the folder that "Choose folder" takes at once, without Apple's picker. Nil otherwise.
     let fakeFolderURL: URL?
@@ -53,12 +56,11 @@ final class BackupController {
     private var isSetUp = false
     private var isActive = false
     private var openings = 0
-    /// Whether the folder was looked at since the app was opened. Before that, `notice` could be out of date.
+    /// Whether the folder was looked at since the app was opened. Until then `notice` could be out of date, so there is
+    /// none.
     private var hasLooked = false
     /// Goes up with every folder chosen, so that only the last choice counts.
     private var choices = 0
-    /// Why the folder just chosen wasn't taken. The one before stays in use, so this isn't kept.
-    private var choiceProblem: BackupProblem?
     /// The looks after the last backup.
     private var looks: Task<Void, Never>?
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
@@ -126,10 +128,11 @@ final class BackupController {
     // MARK: - The user's choices
 
     /// Uses the folder at `url`, from the picker, from now on, and starts a backup there. If it can't be used, the one
-    /// before stays and `status` says why. Returns before the backup has ended.
+    /// before stays and `refusal` says why. Returns before the backup has ended.
     func chooseFolder(_ url: URL) async {
         choices += 1
         let choice = choices
+        refusal = nil
         let folder: FolderChoice
         do throws(BackupProblem) {
             folder = try await describeFolder(url)
@@ -137,13 +140,11 @@ final class BackupController {
         } catch {
             guard choice == choices else { return }
             Logger.backup.notice("Folder not taken: \(String(describing: error), privacy: .public)")
-            choiceProblem = error
-            show()
+            refusal = error.advice
             return
         }
         guard choice == choices else { return }
         Logger.backup.notice("Folder chosen")
-        choiceProblem = nil
         // No `await` in here: a backup must never see the new folder with what was known about the old one.
         memory.folderChosen(bookmark: folder.bookmark, name: folder.name)
         memory.requestBackup()
@@ -153,12 +154,16 @@ final class BackupController {
         if let kind = schedule.manual() { start(kind) }
     }
 
+    /// Call it when the screen that shows `refusal` closes.
+    func forgetRefusal() {
+        refusal = nil
+    }
+
     /// Returns when the backup has ended, with its outcome. Nil at once without a folder, or while another is under
     /// way: then this one comes after it.
     @discardableResult
     func backUpNow() async -> BackupRunner.Outcome? {
         guard runner.folder != nil else { return nil }
-        choiceProblem = nil
         memory.requestBackup()
         guard let kind = schedule.manual() else { return nil }
         return await start(kind).value
@@ -191,7 +196,9 @@ final class BackupController {
         isSetUp = true
         isActive = true
         openings += 1
-        hasLooked = false
+        notice = nil
+        // Now and not when the look has ended, because the app may be left before that.
+        schedule.opened()
         guard runner.folder != nil else {
             hasLooked = true
             show()
@@ -211,23 +218,20 @@ final class BackupController {
 
     /// The folder was looked at, or that takes too long. Only the first of both counts.
     private func lookEnded(_ opening: Int) {
-        guard opening == openings, !hasLooked else { return }
+        // Left meanwhile: then `appLeft` has seen to what changed, and the next opening looks again.
+        guard opening == openings, isActive, !hasLooked else { return }
         hasLooked = true
         show()
-        // Left meanwhile: then `appLeft` has seen to what changed, and the next opening tries again.
-        guard isActive, mayBackUp else { return }
-        if let kind = schedule.opened(needsBackup: memory.needsBackup, isHeldBack: isHeldBack()) { start(kind) }
+        guard mayBackUp else { return }
+        if let kind = schedule.lookedAtFolder(needsBackup: memory.needsBackup, isHeldBack: isHeldBack()) { start(kind) }
         Task { await runner.removeOldFiles() }
     }
 
     /// Called as soon as the app is no longer active, for the reasons given at `MuseConnector.appLeft`.
     func appLeft() {
         isActive = false
+        hasLooked = false
         looks?.cancel()
-        if choiceProblem != nil {
-            choiceProblem = nil
-            show()
-        }
         guard mayBackUp else { return }
         let leaving = schedule.left(
             hasChanges: memory.hasChanges, isHeldBack: isHeldBack(), workoutIsEnding: appState.pendingEnd != nil)
@@ -313,7 +317,8 @@ final class BackupController {
             Logger.backup.notice("Backup finished: \(last.counts.workouts) workouts, \(outcome, privacy: .public)")
         }
         let (next, isIdle) = schedule.ended(
-            succeeded: outcome != .failed, hasChanges: memory.hasChanges && mayBackUp, isHeldBack: isHeldBack())
+            succeeded: outcome != .failed, hasChanges: memory.hasChanges, isHeldBack: isHeldBack(),
+            mayBackUp: mayBackUp)
         isRunning = false
         show()
         lookAgainLater()
@@ -384,8 +389,9 @@ final class BackupController {
         appState.rest.skip()
         appState.closeEverything()
         museConnector?.refresh()
+        schedule.dataWasReplaced()
         choices += 1
-        choiceProblem = nil
+        refusal = nil
         canRestore = false
         openChosenFolder()
         show()
@@ -398,7 +404,7 @@ final class BackupController {
 
     /// Copies what the screens show. Call it after everything that may have changed `BackupMemory`.
     private func show() {
-        status = Self.status(memory, problem: choiceProblem ?? memory.problem, isOnline: isOnline)
+        status = Self.status(memory, problem: memory.problem, isOnline: isOnline)
         guard hasLooked else { return }
         notice = BackupNotice(
             failingSince: memory.failingSince, waitingSince: memory.waitingSince, noFolderSince: memory.noFolderSince,
@@ -420,6 +426,7 @@ final class BackupController {
     /// Only the kind of error: its description could quote the user's data.
     private func log(_ error: any Error, while action: String) {
         let error = error as NSError
-        Logger.backup.error("\(action, privacy: .public) failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
+        let code = "\(error.domain) \(error.code)"
+        Logger.backup.error("\(action, privacy: .public) failed: \(code, privacy: .public)")
     }
 }

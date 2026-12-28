@@ -148,10 +148,12 @@ struct RootView: View {
     /// Only the kind of error.
     private func log(_ error: any Error, while action: String) {
         let error = error as NSError
-        Logger.backup.error("\(action, privacy: .public) failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
+        let code = "\(error.domain) \(error.code)"
+        Logger.backup.error("\(action, privacy: .public) failed: \(code, privacy: .public)")
     }
 
-    /// First-launch work: seed Muse's plan, then load the bundled history. Each step is guarded by a flag and logs its own failure.
+    /// First-launch work: seed Muse's plan, then load the bundled history. Each step is guarded by a flag and logs its
+    /// own failure.
     private func runLaunchSetup() {
         // UI tests use a throwaway store, so they get throwaway flags and no personal history.
         let inMemory = ProcessInfo.processInfo.arguments.contains("-uiTestInMemory")

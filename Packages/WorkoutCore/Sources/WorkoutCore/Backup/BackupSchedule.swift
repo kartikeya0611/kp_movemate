@@ -20,11 +20,16 @@ public struct BackupSchedule: Sendable {
     private var hasFailed = false
     /// Whether the app was left while a workout was being ended, and the save that does it hasn't come yet.
     private var workoutIsEnding = false
+    /// Whether all data was replaced since the backup under way was started, which cuts that one short.
+    private var runIsCutShort = false
+    /// Whether all data was replaced and backups haven't been allowed since. Then `manualIsOwed` is about the new data.
+    private var isJustReplaced = false
 
     public init() {}
 
     private mutating func start(_ kind: BackupKind) -> BackupKind {
         isRunning = true
+        runIsCutShort = false
         runCoversFinished = finishedIsOwed
         finishedIsOwed = false
         return kind
@@ -37,18 +42,25 @@ public struct BackupSchedule: Sendable {
 
     // MARK: What happens in the app
 
-    /// The app was opened. `needsBackup`: something isn't backed up, there is a problem, or no backup yet.
-    /// This also gives one more try after a failure.
-    public mutating func opened(needsBackup: Bool, isHeldBack: Bool) -> BackupKind? {
+    /// The app was opened. This gives one more try after a failure, also if the app is left again before
+    /// `lookedAtFolder`.
+    public mutating func opened() {
         hasFailed = false
         workoutIsEnding = false
-        guard needsBackup, !isHeldBack, !isRunning else { return nil }
+    }
+
+    /// After `opened`, the folder was looked at, or that takes too long. `needsBackup`: something isn't backed up,
+    /// there is a problem, or no backup yet.
+    public mutating func lookedAtFolder(needsBackup: Bool, isHeldBack: Bool) -> BackupKind? {
+        isJustReplaced = false
+        guard needsBackup, !isHeldBack, !isRunning, !hasFailed else { return nil }
         return startOwed()
     }
 
     /// Something was saved. A finished workout is backed up at once, and anything else when the app is left.
     /// `finishedRose`: there are more finished workouts than before.
     public mutating func saved(finishedRose: Bool, isHeldBack: Bool) -> BackupKind? {
+        isJustReplaced = false
         if finishedRose { finishedIsOwed = true }
         guard !isHeldBack else { return nil }
         // The app has been left already, so nothing else would start the backup of what changed meanwhile.
@@ -64,6 +76,7 @@ public struct BackupSchedule: Sendable {
     public mutating func left(
         hasChanges: Bool, isHeldBack: Bool, workoutIsEnding: Bool
     ) -> (start: BackupKind?, needsBackgroundTime: Bool) {
+        isJustReplaced = false
         self.workoutIsEnding = workoutIsEnding
         let starts = hasChanges && !isHeldBack && !workoutIsEnding && !isRunning && !hasFailed
         let kind = starts ? startOwed() : nil
@@ -85,22 +98,36 @@ public struct BackupSchedule: Sendable {
         return nil
     }
 
-    /// The backup under way has ended. A change during it leads to another, and so does the user's wish. When `isIdle`, the extra time can be
-    /// given back.
+    /// The backup under way has ended. A change during it leads to another, and so does the user's wish. Without
+    /// `mayBackUp` nothing follows, except what the user asked for after a restore; `BackupMemory` keeps the rest.
+    /// When `isIdle`, the extra time can be given back.
     public mutating func ended(
-        succeeded: Bool, hasChanges: Bool, isHeldBack: Bool
+        succeeded: Bool, hasChanges: Bool, isHeldBack: Bool, mayBackUp: Bool
     ) -> (next: BackupKind?, isIdle: Bool) {
         isRunning = false
-        hasFailed = !succeeded
-        if !succeeded, runCoversFinished { finishedIsOwed = true }
+        // One cut short by a restore was about data that is gone.
+        hasFailed = !succeeded && !runIsCutShort
+        if hasFailed, runCoversFinished { finishedIsOwed = true }
+        if mayBackUp { isJustReplaced = false }
+
         let next: BackupKind?
-        if manualIsOwed {
-            manualIsOwed = false
+        if manualIsOwed, mayBackUp || isJustReplaced {
             next = start(.manual)
         } else {
-            next = succeeded && hasChanges && !isHeldBack ? startOwed() : nil
+            next = !hasFailed && hasChanges && !isHeldBack && mayBackUp ? startOwed() : nil
         }
+        manualIsOwed = false
         return (next, next == nil && !workoutIsEnding)
+    }
+
+    /// Everything was replaced by a restore, or emptied to start new. What was owed or had failed was about data that is
+    /// gone. A backup under way still has to end.
+    public mutating func dataWasReplaced() {
+        let wasRunning = isRunning
+        self = BackupSchedule()
+        isRunning = wasRunning
+        runIsCutShort = wasRunning
+        isJustReplaced = true
     }
 
     // MARK: Unfinished workouts

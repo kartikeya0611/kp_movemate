@@ -61,7 +61,7 @@ public struct BackupStatus: Equatable, Sendable {
 
 extension BackupProblem {
     /// What is wrong and what to do about it.
-    var advice: String {
+    public var advice: String {
         switch self {
         case .folderMissing: "The folder can't be found. Choose it again."
         case .accessWithdrawn: "The app may not open the folder any more. Choose it again."

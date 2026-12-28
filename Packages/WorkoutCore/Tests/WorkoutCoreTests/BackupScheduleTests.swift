@@ -9,8 +9,16 @@ struct BackupScheduleTests {
     private final class Phone {
         private var schedule = BackupSchedule()
 
+        /// The app was opened, and the look at the folder has ended too.
         func opened(needsBackup: Bool = false, isHeldBack: Bool = false) -> BackupKind? {
-            schedule.opened(needsBackup: needsBackup, isHeldBack: isHeldBack)
+            onlyOpened()
+            return looked(needsBackup: needsBackup, isHeldBack: isHeldBack)
+        }
+
+        func onlyOpened() { schedule.opened() }
+
+        func looked(needsBackup: Bool = false, isHeldBack: Bool = false) -> BackupKind? {
+            schedule.lookedAtFolder(needsBackup: needsBackup, isHeldBack: isHeldBack)
         }
 
         func saved(finishedRose: Bool = false, isHeldBack: Bool = false) -> BackupKind? {
@@ -25,11 +33,13 @@ struct BackupScheduleTests {
 
         func workoutEndingIsOver() -> Bool { schedule.workoutEndingIsOver() }
         func manual() -> BackupKind? { schedule.manual() }
+        func dataWasReplaced() { schedule.dataWasReplaced() }
 
         func ended(
-            succeeded: Bool = true, hasChanges: Bool = false, isHeldBack: Bool = false
+            succeeded: Bool = true, hasChanges: Bool = false, isHeldBack: Bool = false, mayBackUp: Bool = true
         ) -> (next: BackupKind?, isIdle: Bool) {
-            schedule.ended(succeeded: succeeded, hasChanges: hasChanges, isHeldBack: isHeldBack)
+            schedule.ended(
+                succeeded: succeeded, hasChanges: hasChanges, isHeldBack: isHeldBack, mayBackUp: mayBackUp)
         }
     }
 
@@ -230,5 +240,86 @@ struct BackupScheduleTests {
         #expect(phone.manual() == .manual)
         _ = phone.ended()
         #expect(phone.left(hasChanges: true).start == .changes)
+    }
+
+    /// The look can take 10 seconds, and the app is often left before that.
+    @Test func leavingBeforeTheLookHasEndedTriesAgainAfterAFailure() {
+        #expect(phone.opened(needsBackup: true) == .changes)
+        _ = phone.ended(succeeded: false, hasChanges: true)
+        phone.onlyOpened()
+        #expect(phone.left(hasChanges: true).start == .changes)
+    }
+
+    @Test func theLookDoesNotRepeatABackupThatFailedSinceTheOpening() {
+        phone.onlyOpened()
+        #expect(phone.saved(finishedRose: true) == .finished)
+        _ = phone.ended(succeeded: false, hasChanges: true)
+        #expect(phone.looked(needsBackup: true) == nil)
+        #expect(phone.opened(needsBackup: true) == .finished)
+    }
+
+    // MARK: Restoring
+
+    @Test func aBackupCutShortByARestoreIsNoFailure() {
+        #expect(phone.saved(finishedRose: true) == .finished)
+        phone.dataWasReplaced()
+
+        let after = phone.ended(succeeded: false)
+        #expect(after.next == nil)
+        #expect(after.isIdle)
+        // Only a change, not the workout that is gone.
+        #expect(phone.left(hasChanges: true).start == .changes)
+    }
+
+    @Test func aRestoreEndsTheWaitAfterAnEarlierFailure() {
+        #expect(phone.saved(finishedRose: true) == .finished)
+        _ = phone.ended(succeeded: false, hasChanges: true)
+        phone.dataWasReplaced()
+        #expect(phone.left(hasChanges: true).start == .changes)
+    }
+
+    /// The run the restore cut short is still ending. Leaving can't start anything then.
+    @Test func aChangeAfterARestoreFollowsTheBackupItCutShort() {
+        #expect(phone.manual() == .manual)
+        phone.dataWasReplaced()
+        #expect(phone.left(hasChanges: true).start == nil)
+        #expect(phone.ended(succeeded: false, hasChanges: true).next == .changes)
+        // An ordinary one again, so its failure counts.
+        _ = phone.ended(succeeded: false, hasChanges: true)
+        #expect(phone.left(hasChanges: true).start == nil)
+    }
+
+    @Test func oneAskedForBeforeARestoreIsDropped() {
+        #expect(phone.saved(finishedRose: true) == .finished)
+        #expect(phone.manual() == nil)
+        phone.dataWasReplaced()
+        #expect(phone.ended(succeeded: false).next == nil)
+    }
+
+    /// The screens for restoring are open, but nothing was restored yet.
+    @Test func nothingStartsWhileBackupsMayNot() {
+        #expect(phone.saved(finishedRose: true) == .finished)
+        #expect(phone.manual() == nil)
+        let after = phone.ended(hasChanges: true, mayBackUp: false)
+        #expect(after.next == nil)
+        #expect(after.isIdle)
+    }
+
+    /// The last screen of a restore can ask for a backup folder, and is still open then.
+    @Test func oneAskedForAfterARestoreIsMade() {
+        #expect(phone.saved(finishedRose: true) == .finished)
+        phone.dataWasReplaced()
+        #expect(phone.manual() == nil)
+        #expect(phone.ended(succeeded: false, mayBackUp: false).next == .manual)
+        #expect(phone.manual() == nil)
+        #expect(phone.ended(mayBackUp: false).next == .manual)
+        #expect(phone.ended(hasChanges: true, mayBackUp: false).next == nil)
+    }
+
+    @Test func aRestoreLongAgoDoesNotLetOneStartWhileBackupsMayNot() {
+        phone.dataWasReplaced()
+        #expect(phone.left(hasChanges: true).start == .changes)
+        #expect(phone.manual() == nil)
+        #expect(phone.ended(mayBackUp: false).next == nil)
     }
 }
