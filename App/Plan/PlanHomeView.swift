@@ -7,6 +7,7 @@ import WorkoutCore
 struct PlanHomeView: View {
     @Environment(AppState.self) private var appState
     @Environment(MuseConnector.self) private var museConnector: MuseConnector?
+    @Environment(BackupController.self) private var backupController: BackupController?
     @Environment(\.modelContext) private var modelContext
     /// Unsorted, and may still hold a day deleted a moment ago; the screen shows `days`.
     @Query private var storedDays: [PlanDay]
@@ -26,6 +27,9 @@ struct PlanHomeView: View {
                     PlanGreetingView()
                     if let notice = museConnector?.notice {
                         MusePlanLine(notice: notice) { open(notice) }
+                    }
+                    if let notice = backupController?.notice {
+                        BackupPlanLine(notice: notice, open: appState.openBackup)
                     }
                     if days.isEmpty {
                         EmptyPlanView()

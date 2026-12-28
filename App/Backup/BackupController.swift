@@ -154,6 +154,12 @@ final class BackupController {
         if let kind = schedule.manual() { start(kind) }
     }
 
+    /// The picker couldn't hand over a folder. (Not when the user cancels it.)
+    func pickingFailed(_ error: any Error) {
+        log(error, while: "Picking a folder")
+        refusal = BackupProblem.other("Picking failed").advice
+    }
+
     /// Call it when the screen that shows `refusal` closes.
     func forgetRefusal() {
         refusal = nil

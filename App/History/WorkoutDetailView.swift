@@ -156,7 +156,7 @@ struct WorkoutDetailView: View {
     // MARK: - Actions
 
     private func delete() {
-        if appState.historyFocus == workout { appState.historyFocus = nil }
+        if appState.historyFocus == .workout(workout) { appState.historyFocus = nil }
         modelContext.delete(workout)
         do {
             try modelContext.save()

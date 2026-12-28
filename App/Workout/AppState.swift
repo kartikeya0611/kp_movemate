@@ -17,8 +17,8 @@ final class AppState {
     var selectedTab: AppTab = .plan
     /// The plan days pushed on the Plan tab. Kept here so opening a file can go back to the top.
     var planPath: [PlanDay] = []
-    /// A finished workout History should open (set by Finish; History opens it and clears this).
-    var historyFocus: Workout?
+    /// What History should open: a workout after Finish, or the Backup screen. History opens it and clears this.
+    var historyFocus: HistoryRoute?
     /// The finished workout open in the History edit sheet, or nil.
     var editingWorkout: Workout?
     /// Set to show the plan editor sheet; nil when it is closed.
@@ -131,7 +131,13 @@ final class AppState {
     }
 
     private func openInHistory(_ workout: Workout) {
-        historyFocus = workout
+        historyFocus = .workout(workout)
+        selectedTab = .history
+    }
+
+    /// Shows the Backup screen, from the line on the Plan tab.
+    func openBackup() {
+        historyFocus = .backup
         selectedTab = .history
     }
 
