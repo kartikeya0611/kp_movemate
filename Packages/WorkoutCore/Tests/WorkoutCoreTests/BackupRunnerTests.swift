@@ -476,10 +476,67 @@ struct BackupRunnerTests {
         #expect(await runner.run(.manual, now: time(hours: 1)) == .failed)
         #expect(memory.problem == nil)
         #expect(memory.failingSince == nil)
-        #expect(await runner.run(.changes, now: time(hours: 2)) == .upToDate)
+
+        // The check is still owed, and that isn't a problem either.
+        #expect(await runner.run(.changes, now: time(hours: 2)) == .failed)
+        #expect(memory.problem == nil)
+        await folder.fail(.read, with: nil)
+        #expect(await runner.run(.changes, now: time(hours: 3)) == .upToDate)
+        #expect(memory.isRequested == false)
+    }
+
+    /// "Back up now" promises a proof. When that one failed, the next backup makes good on it, also an automatic one.
+    @Test(arguments: [true, false])
+    func aBackupAskedForIsProvedByTheAutomaticOneThatMakesUpForIt(fileIsThere: Bool) async throws {
+        _ = await runner.run(.finished, now: Self.start)
+        if !fileIsThere { try addWeight() }
+        await folder.fail(.read, with: .other("NSCocoaErrorDomain 1"))
+        #expect(await runner.run(.manual, now: time(hours: 1)) == .failed)
+        #expect(memory.isRequested)
+
+        await folder.forgetCalls()
+        #expect(await runner.run(.changes, now: time(hours: 2)) == .failed)
+        #expect(memory.isRequested)
+
+        await folder.fail(.read, with: nil)
+        await folder.forgetCalls()
+        #expect(await runner.run(.changes, now: time(hours: 3)) == (fileIsThere ? .upToDate : .written))
+        #expect(await folder.calls.contains(.read(try #require(memory.last?.fileName))))
+        #expect(memory.isRequested == false)
+        #expect(memory.problem == nil)
     }
 
     // MARK: Another folder
+
+    /// The app is closed right after the user chose a folder, before the first backup into it has begun.
+    @Test func aRequestedBackupIsMadeAndProvedAfterARelaunch() async throws {
+        memory.untouchedChecksum = try BackupFile.checksum(of: try storeData)
+        memory.hasChanges = false
+        memory.requestBackup()
+
+        let laterMemory = BackupMemory(defaults: defaults.copy())
+        let laterRunner = try Self.runner(context.container, laterMemory)
+        laterRunner.folder = folder
+        #expect(laterMemory.hasChanges)
+        #expect(await laterRunner.run(.changes, now: Self.start) == .written)
+        let name = try #require(laterMemory.last?.fileName)
+        #expect(await folder.calls.contains(.read(name)))
+        #expect(laterMemory.isRequested == false)
+    }
+
+    /// The automatic backup that is cut short knows nothing of the wish that came with the new folder.
+    @Test func aBackupRequestedDuringAnAutomaticOneStaysOwed() async throws {
+        await folder.hold(.files)
+        async let outcome = runner.run(.changes, now: Self.start)
+        await folder.arrival(of: .files)
+        memory.folderChosen(bookmark: Data([2]), name: "Other")
+        memory.requestBackup()
+        runner.folder = MemoryBackupFolder()
+        await folder.release(.files)
+        #expect(await outcome == .failed)
+        #expect(memory.isRequested)
+        #expect(memory.hasChanges)
+    }
 
     /// Review Focus 4.
     @Test func aNewFolderGetsABackupOfUnchangedDataAndTheOldOneIsLeftAlone() async throws {

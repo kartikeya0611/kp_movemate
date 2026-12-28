@@ -116,8 +116,9 @@ public final class BackupRunner {
             return outcome
         } catch {
             memory.hasChanges = true
-            // It may have been made, but in a folder that isn't the user's choice any more.
-            memory.isRequested = isRequested
+            // It may have been made, but in a folder that isn't the user's choice any more. (One asked for
+            // meanwhile, for the new folder, stays asked for.)
+            if isRequested { memory.isRequested = true }
             memory.runStartedAt = nil
             if let failure = error as? Failure, isCurrent(start) {
                 failed(failure, now: now)
@@ -148,7 +149,7 @@ public final class BackupRunner {
         let files = try await during(.listing, start) { try await start.folder.files() }
         if let last = start.last, last.checksum == checksum,
            let file = files.first(where: { $0.fileName == last.fileName }) {
-            if kind == .manual { try await prove(last.fileName, holds: data, checksum: checksum, start) }
+            if memory.isRequested { try await prove(last.fileName, holds: data, checksum: checksum, start) }
             worked(now: now)
             sawUpload(file.upload, now: now)
             return .upToDate
@@ -163,8 +164,9 @@ public final class BackupRunner {
         // Until it is known to be good.
         memory.doubtful.insert(name)
         try await during(.writing, start) { try await start.folder.write(backup.bytes, as: name) }
-        // The first in a folder, and the first after a proof that failed, are proved too.
-        if kind == .manual || start.last?.checksum.isEmpty != false {
+        // One the user asked for is proved, also when an automatic backup makes up for it. So are the first in a
+        // folder and the first after a proof that failed.
+        if memory.isRequested || start.last?.checksum.isEmpty != false {
             try await prove(name, holds: data, checksum: checksum, start)
         }
         let new = LastBackup(

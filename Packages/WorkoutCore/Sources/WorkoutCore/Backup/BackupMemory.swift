@@ -118,6 +118,13 @@ public final class BackupMemory {
         set { defaults.set(newValue, forKey: Key.isRequested.rawValue) }
     }
 
+    /// The user wants a backup, whatever the data is: they asked for one, or chose a folder for them. Stored before
+    /// one is started, so the wish survives the app being closed.
+    public func requestBackup() {
+        isRequested = true
+        hasChanges = true
+    }
+
     /// How many finished workouts there were when last looked at. More than that means one was finished.
     public var finishedCount: Int? {
         get { value(.finishedCount) }
