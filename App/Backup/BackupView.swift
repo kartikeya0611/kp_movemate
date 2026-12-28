@@ -11,17 +11,16 @@ struct BackupView: View {
     private static let timeBetweenLooks = Duration.seconds(10)
 
     @State private var isPicking = false
-    /// How many chosen folders are being looked at. That can take long, and another can be chosen meanwhile.
-    @State private var choosing = 0
 
     var body: some View {
         if let backupController {
             BackupContent(
-                status: backupController.status, isRunning: backupController.isRunning, isChoosing: choosing > 0,
-                refusal: backupController.refusal, chooseFolder: pickFolder, backUpNow: backupController.backUpNow)
+                status: backupController.status, isRunning: backupController.isRunning,
+                isChoosing: backupController.isChoosing, refusal: backupController.refusal, chooseFolder: pickFolder,
+                backUpNow: backupController.backUpNow)
                 .fileImporter(isPresented: $isPicking, allowedContentTypes: [.folder], onCompletion: picked)
                 .task { await keepLooking(backupController) }
-                .onDisappear(perform: backupController.forgetRefusal)
+                .onAppear(perform: backupController.forgetRefusal)
         }
     }
 
@@ -43,12 +42,8 @@ struct BackupView: View {
 
     private func choose(_ url: URL) {
         guard let backupController else { return }
-        choosing += 1
         // Goes on if the screen is closed meanwhile.
-        Task {
-            await backupController.chooseFolder(url)
-            choosing -= 1
-        }
+        Task { await backupController.chooseFolder(url) }
     }
 
     /// A backup can reach iCloud at any moment, so the folder is looked at for as long as the screen is open.

@@ -61,7 +61,7 @@ public struct BackupStatus: Equatable, Sendable {
 
 extension BackupProblem {
     /// What is wrong and what to do about it.
-    public var advice: String {
+    var advice: String {
         switch self {
         case .folderMissing: "The folder can't be found. Choose it again."
         case .accessWithdrawn: "The app may not open the folder any more. Choose it again."
@@ -71,6 +71,14 @@ extension BackupProblem {
         case .phoneFull: "The iPhone has no space left."
         case .proofFailed: "The backup didn't match your data. The app will try again."
         case .offline, .other: "Something went wrong. The app will try again."
+        }
+    }
+
+    /// Why a folder the user just picked isn't taken. Unlike a backup, the app doesn't try that again by itself.
+    public var refusal: String {
+        switch self {
+        case .offline, .other: "The folder couldn't be used. Choose it again, or another one."
+        default: advice
         }
     }
 }

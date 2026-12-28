@@ -258,6 +258,18 @@ struct BackupScheduleTests {
         #expect(phone.opened(needsBackup: true) == .finished)
     }
 
+    /// Such as one that went on in the background. It isn't the try that comes with opening the app.
+    @Test func aBackupFromBeforeTheOpeningThatFailsIsTriedAgain() {
+        #expect(phone.saved(finishedRose: true) == .finished)
+        phone.onlyOpened()
+        #expect(phone.ended(succeeded: false, hasChanges: true).next == nil)
+        #expect(phone.looked(needsBackup: true) == .finished)
+        // This one was the try.
+        _ = phone.ended(succeeded: false, hasChanges: true)
+        #expect(phone.looked(needsBackup: true) == nil)
+        #expect(phone.left(hasChanges: true).start == nil)
+    }
+
     // MARK: Restoring
 
     @Test func aBackupCutShortByARestoreIsNoFailure() {

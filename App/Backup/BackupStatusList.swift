@@ -81,7 +81,10 @@ struct BackupStatusList: View {
             Button(action: chooseFolder) {
                 LabeledContent("Folder") {
                     HStack(spacing: 6) {
+                        // With very large text the row's name stands above this, and the arrow stays at the edge.
                         Text(folderName)
+                            .frame(
+                                maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, alignment: .leading)
                         if isChoosing {
                             ProgressView()
                         } else {

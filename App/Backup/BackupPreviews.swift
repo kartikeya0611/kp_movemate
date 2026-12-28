@@ -22,7 +22,7 @@ import WorkoutCore
 
 #Preview("Refused folder") {
     NavigationStack {
-        PreviewBackup.screen(PreviewBackup.normal, refusal: BackupProblem.notInICloudDrive.advice)
+        PreviewBackup.screen(PreviewBackup.normal, refusal: BackupProblem.notInICloudDrive.refusal)
     }
 }
 #endif

@@ -22,6 +22,9 @@ public struct BackupSchedule: Sendable {
     private var workoutIsEnding = false
     /// Whether all data was replaced since the backup under way was started, which cuts that one short.
     private var runIsCutShort = false
+    /// Whether the backup under way was started before the app was last opened. Then it isn't the try that comes with
+    /// opening the app.
+    private var runIsFromBefore = false
     /// Whether all data was replaced and backups haven't been allowed since. Then `manualIsOwed` is about the new data.
     private var isJustReplaced = false
 
@@ -30,6 +33,7 @@ public struct BackupSchedule: Sendable {
     private mutating func start(_ kind: BackupKind) -> BackupKind {
         isRunning = true
         runIsCutShort = false
+        runIsFromBefore = false
         runCoversFinished = finishedIsOwed
         finishedIsOwed = false
         return kind
@@ -46,6 +50,7 @@ public struct BackupSchedule: Sendable {
     /// `lookedAtFolder`.
     public mutating func opened() {
         hasFailed = false
+        runIsFromBefore = isRunning
         workoutIsEnding = false
     }
 
@@ -106,15 +111,16 @@ public struct BackupSchedule: Sendable {
     ) -> (next: BackupKind?, isIdle: Bool) {
         isRunning = false
         // One cut short by a restore was about data that is gone.
-        hasFailed = !succeeded && !runIsCutShort
-        if hasFailed, runCoversFinished { finishedIsOwed = true }
+        let failed = !succeeded && !runIsCutShort
+        hasFailed = failed && !runIsFromBefore
+        if failed, runCoversFinished { finishedIsOwed = true }
         if mayBackUp { isJustReplaced = false }
 
         let next: BackupKind?
         if manualIsOwed, mayBackUp || isJustReplaced {
             next = start(.manual)
         } else {
-            next = !hasFailed && hasChanges && !isHeldBack && mayBackUp ? startOwed() : nil
+            next = !failed && hasChanges && !isHeldBack && mayBackUp ? startOwed() : nil
         }
         manualIsOwed = false
         return (next, next == nil && !workoutIsEnding)

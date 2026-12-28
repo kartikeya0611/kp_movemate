@@ -96,6 +96,16 @@ struct BackupStatusTests {
         #expect(try status(last: iso, problem: .phoneFull).problem?.title == title)
     }
 
+    /// The app doesn't try a refused folder again, so it mustn't say so.
+    @Test func aRefusedFolderSaysWhatToDo() {
+        let general = "The folder couldn't be used. Choose it again, or another one."
+        #expect(BackupProblem.other("Made up").refusal == general)
+        #expect(BackupProblem.offline.refusal == general)
+        #expect(BackupProblem.notInICloudDrive.refusal
+            == "Choose a folder in iCloud Drive. One on the iPhone would be lost with it.")
+        #expect(BackupProblem.folderMissing.refusal == "The folder can't be found. Choose it again.")
+    }
+
     @Test(arguments: [
         (.folderMissing, "The folder can't be found. Choose it again.", true),
         (.accessWithdrawn, "The app may not open the folder any more. Choose it again.", true),

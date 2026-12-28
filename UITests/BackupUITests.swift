@@ -1,6 +1,7 @@
 import XCTest
 
-/// Sets up backups in the app's fake folder, and gets stopped ones going again. Apple's folder picker is never opened.
+/// Sets up backups in the app's fake folder, gets stopped ones going again, and has a folder refused. Apple's folder
+/// picker is never opened.
 @MainActor
 final class BackupUITests: XCTestCase {
     func testSetUpAndBackUp() {
@@ -43,6 +44,29 @@ final class BackupUITests: XCTestCase {
         tap(app.tabBars.buttons["Plan"], "there is a Plan tab")
         XCTAssertTrue(app.buttons["Muse"].waitForExistence(timeout: 5))
         XCTAssertTrue(line.waitForNonExistence(timeout: 5), "the line is gone")
+    }
+
+    func testRefusedFolder() {
+        let app = launchApp("-uiTestBackupRefused")
+        tap(app.tabBars.buttons["History"], "there is a History tab")
+        tap(app.buttons["Backup"], "History has a Backup button")
+        tap(app.buttons["Choose folder"], "the screen has a Choose folder button")
+        let folder = row("Folder", in: app)
+        wait(for: row("In iCloud", in: app), toContain: "Yes")
+
+        // Another folder, which isn't taken. The one before still works, so nothing else changes.
+        folder.tap()
+        let refusal = app.staticTexts["The folder couldn't be used. Choose it again, or another one."]
+        XCTAssertTrue(refusal.waitForExistence(timeout: 5), "the screen says why nothing happened")
+        XCTAssertTrue(folder.label.contains("Workout Backups"), folder.label)
+        XCTAssertTrue(row("In iCloud", in: app).label.contains("Yes"))
+        XCTAssertFalse(row("No backup since", in: app).exists, "backups haven't stopped")
+        XCTAssertTrue(app.buttons["Back up now"].exists)
+
+        app.navigationBars["Backup"].buttons.firstMatch.tap()
+        tap(app.buttons["Backup"], "the back button leads to History")
+        XCTAssertTrue(folder.waitForExistence(timeout: 5))
+        XCTAssertFalse(refusal.exists, "it goes when the screen closes")
     }
 
     // MARK: - Steps

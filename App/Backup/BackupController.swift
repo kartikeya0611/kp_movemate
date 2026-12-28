@@ -29,6 +29,8 @@ final class BackupController {
     private(set) var isRunning = false
     /// Whether the store holds nothing of the user's yet, as `checkCanRestore` found. Any save puts it back to false.
     private(set) var canRestore = false
+    /// Whether the folder chosen last is still being looked at.
+    private(set) var isChoosing = false
     /// Why the folder just chosen wasn't taken. The one before stays in use, so `status` doesn't change. It goes with the
     /// next choice, or with `forgetRefusal`.
     private(set) var refusal: String?
@@ -133,6 +135,11 @@ final class BackupController {
         choices += 1
         let choice = choices
         refusal = nil
+        isChoosing = true
+        // An earlier look may never end, so only the last one counts.
+        defer {
+            if choice == choices { isChoosing = false }
+        }
         let folder: FolderChoice
         do throws(BackupProblem) {
             folder = try await describeFolder(url)
@@ -140,7 +147,7 @@ final class BackupController {
         } catch {
             guard choice == choices else { return }
             Logger.backup.notice("Folder not taken: \(String(describing: error), privacy: .public)")
-            refusal = error.advice
+            refusal = error.refusal
             return
         }
         guard choice == choices else { return }
@@ -157,10 +164,11 @@ final class BackupController {
     /// The picker couldn't hand over a folder. (Not when the user cancels it.)
     func pickingFailed(_ error: any Error) {
         log(error, while: "Picking a folder")
-        refusal = BackupProblem.other("Picking failed").advice
+        refusal = BackupProblem.other("Picking failed").refusal
     }
 
-    /// Call it when the screen that shows `refusal` closes.
+    /// Call it when the screen that shows `refusal` opens: one from the last time, or that came after it was closed, is
+    /// old news.
     func forgetRefusal() {
         refusal = nil
     }
@@ -397,6 +405,7 @@ final class BackupController {
         museConnector?.refresh()
         schedule.dataWasReplaced()
         choices += 1
+        isChoosing = false
         refusal = nil
         canRestore = false
         openChosenFolder()
