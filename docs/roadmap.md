@@ -17,12 +17,28 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 6 | HealthKit write | **Parked** by the user (2026-12-25, see Standing decisions) | n/a | n/a |
 | 7 | Lock Screen rest timer (Live Activity), then progress screens and body weight | Done, installed on iPhone. **Most iPhone checks still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`, `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md` | `a2fb213`, `d756125` |
 | 8 | Direct Muse connector (free-tier cloud inbox) | Done, live on Cloudflare, on iPhone, used with real data. **Part of the manual test still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-26-slice-8-muse-connector-design.md` | `d1caa36` |
-| 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **After slice 10** (the user's order, 2026-12-26). Mockups before anything is built. Brief ready: `docs/slices/slice-9-brief.md` | n/a | n/a |
+| 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **Built together with slice 13** (the user's order, 2026-12-29). Its brief, `docs/slices/slice-9-brief.md`, will be worked into the slice 13 brief | n/a | n/a |
 | 10 | Cloud backup and restore | **In progress** (2026-12-29), branch `slice-10-backup`. Brief: `docs/slices/slice-10-brief.md` | n/a | n/a |
-| 11 | Known issues: go through the backlog's defects and missing tests | **Planned**, asked for by the user (2026-12-26). After 9 and 10; brief not written | n/a | n/a |
-| 12 | Gym fixes: one "Rest over" instead of two, a countdown for treadmill and other cardio, less tapping on the Watch | **Asked for by the user after a gym session (2026-12-29).** Order to be confirmed; brief not written. Notes below, "Slice 12" | n/a | n/a |
-| 13 | New look for the whole app, with a muscle map | **Asked for by the user (2026-12-29).** Proposed: together with slice 9, so the Plan tab is designed once. To be confirmed; brief not written. Notes below, "Slice 13" | n/a | n/a |
-| 14 | Our own exercise animations with the target muscles highlighted, plus a skill to make them | **Asked for by the user (2026-12-29).** Proposed: after 13, starting with a trial of 3 exercises. To be confirmed; brief not written. Notes below, "Slice 14" | n/a | n/a |
+| 11 | Known issues: go through the backlog's defects and missing tests | **Last**, after 14. Brief not written | n/a | n/a |
+| 12 | Gym fixes: one "Rest over" instead of two, a countdown for treadmill and other cardio, less tapping on the Watch | **Next, after slice 10.** Brief: `docs/slices/slice-12-brief.md` | n/a | n/a |
+| 13 | New look for the whole app, with a muscle map | **After slice 12, together with slice 9.** Brief not written. Notes below, "Slice 13" | n/a | n/a |
+| 14 | Many more exercises, and our own animations with the target muscles highlighted (with a skill to make them) | **After slice 13.** Brief not written. Notes below, "Slice 14" | n/a | n/a |
+
+## The plan from here (agreed with the user, 2026-12-29)
+
+One slice at a time. After each one the coordinator checks the hand-off and writes the next brief.
+
+1. **Slice 10, backup.** In progress. Afterwards the user's data is safe on iCloud Drive.
+2. **Slice 12, gym fixes.** One notice when a rest ends, a countdown for the treadmill, fewer touches on the Watch.
+3. **Slices 13 and 9, the new look.** Research on the web, a few clearly different directions for the user to choose from (they like Hevy), then mockups. Then the muscle map, and the Plan tab changes in the new style: no "+", a clear Muse button, completed days and next workout, calendar.
+4. **Slice 14, exercises and animations.**
+   - A: a trial of 3 animations. The user says whether they like the style; if not, the animations stop here and B goes on.
+   - B: a much larger exercise list, each with 2 "do" and 2 "avoid" tips and a YouTube video.
+   - C: the skill, then animations for all exercises in batches, each checked by a separate Claude reviewer.
+5. **Slice 11, known issues.** Last, because the new look changes many of the same screens.
+6. **The user's manual tests** from all slices, in one go. Alerts and Muse will partly be tested by normal gym sessions before that.
+
+Along the way, for the user: renew the app every week, register the Watch on a borrowed Mac when one is available, and look at Cloudflare's computing time in mid to late January 2027.
 
 ## Open follow-ups
 
@@ -64,7 +80,7 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 - The device a set is ticked on owns the rest alert; Watch ticks always buzz the wrist (2026-12-25).
 - **Apple Health (slice 6) is parked.** The user starts Apple's Workout app on the Watch for the whole session, so saving a second workout would duplicate it (2026-12-25). Confirmed on 2026-12-29: they don't want to stop using it for any session, so our app must not start its own workout session on the Watch.
 - **Demo videos stream from YouTube** (ads accepted); nothing is stored in the app. Each exercise has 2 "do" and 2 "avoid" tips that work offline, and a "Find on YouTube" button. We choose the videos (views, length, one channel if possible) without waiting for the user's approval (2026-12-25).
-- **Adding an exercise in a new app version:** we research it and add its tips and video. More exercises come after all 8 slices.
+- **Adding an exercise in a new app version:** we research it and add its tips and video. Many more exercises come with slice 14.
 - Simulators slow this Mac down: boot them only for a specific check and shut them down straight after. No need to ask first (2026-12-26).
 
 ## Backlog (picked up only when the user says so)
@@ -90,9 +106,16 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 - Hevy's animations can't be copied. No free, openly licensed set was found (web search, 2026-12-29): the big free collections hold GIFs that belong to Gym Visual. Bought sets cost money (one seller's gym pack is listed at 249, currency not shown).
 - Proposed: draw them in code, a simple figure moving between positions, in the style and with the body from slice 13. Offline, tiny, no video files, so the "no video files, no GIFs" rule holds. YouTube videos stay for the real form.
 - Trial first with 3 different ones (for example Lat Pulldown, Dumbbell Incline Bench Press, Machine Hack Squat). If the user doesn't like them, stop.
-- Checking: a separate reviewer compares start, middle and end pictures with the tips, form cues and the chosen YouTube video; then the user looks at each one. Nothing ships unapproved.
+- Checking: a separate reviewer compares start, middle and end pictures with the tips, form cues and the chosen YouTube video; and anything that fails is redone. **The user chose the Claude reviewer alone (2026-12-29):** they don't approve each animation, only the style in the trial.
 
-**Slice 11 takes the defects and missing tests from the lists below.** New features there (equipment variants, reading Apple Health) stay in the backlog until the user picks them.
+- **Many more exercises (user, 2026-12-29).** The app has about 36. Use other apps' lists to see what is missing, but write our own names and texts; free-exercise-db (Unlicense) is an open list to start from. Suggested size: about 150, covering each muscle and each kind of equipment, with the variants the user asked for earlier (standing and seated, EZ bar and straight bar). The user sees the list before the work starts.
+  - The starter plan loads only on a new install (`PlanImporter.seedIfEmpty`), so the phone in use needs its own way to get new exercises, without doubles and without changing what Muse or the user edited.
+  - Muse receives the whole library with the plan. Four times as many exercises must stay within the limits in `inbox/worker.js` and Cloudflare's 10 ms.
+  - The picker needs a filter by muscle or equipment at that size.
+  - Secondary muscles would help the muscle map. Keeping them in the guide file avoids a data-model change.
+  - Pictures: mixed styles and unclear licences today. The animations could replace them.
+
+**Slice 11 takes the defects and missing tests from the lists below.** Reading Apple Health stays in the backlog until the user picks it. The equipment variants moved to slice 14.
 
 From slice 8 (rarer cases are under "Known limits" in its hand-off):
 - Undo goes back one Muse update only.
