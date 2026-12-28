@@ -20,13 +20,13 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **Built together with slice 13** (the user's order, 2026-12-29). Its brief, `docs/slices/slice-9-brief.md`, will be worked into the slice 13 brief | n/a | n/a |
 | 10 | Cloud backup and restore | **In progress** (2026-12-29), branch `slice-10-backup`. Brief: `docs/slices/slice-10-brief.md` | n/a | n/a |
 | 11 | Known issues: go through the backlog's defects and missing tests | **Last**, after 14. Brief not written | n/a | n/a |
-| 12 | Gym fixes: one "Rest over" instead of two, a countdown for treadmill and other cardio, less tapping on the Watch | **Next, after slice 10.** Brief: `docs/slices/slice-12-brief.md` | n/a | n/a |
+| 12 | Gym fixes: one "Rest over" instead of two, a countdown for treadmill and other cardio, less tapping on the Watch | **Started next to slice 10** (2026-12-29), in the folder `kp_movemate-slice-12`; merged after it. Brief: `docs/slices/slice-12-brief.md` | n/a | n/a |
 | 13 | New look for the whole app, with a muscle map | **After slice 12, together with slice 9.** Brief not written. Notes below, "Slice 13" | n/a | n/a |
 | 14 | Many more exercises, and our own animations with the target muscles highlighted (with a skill to make them) | **After slice 13.** Brief not written. Notes below, "Slice 14" | n/a | n/a |
 
 ## The plan from here (agreed with the user, 2026-12-29)
 
-One slice at a time. After each one the coordinator checks the hand-off and writes the next brief.
+Slices may run side by side when each has its own folder and simulator (2026-12-29). They are merged one at a time, in this order, and the iPhone is used by one at a time. After each one the coordinator checks the hand-off and writes the next brief.
 
 1. **Slice 10, backup.** In progress. Afterwards the user's data is safe on iCloud Drive.
 2. **Slice 12, gym fixes.** One notice when a rest ends, a countdown for the treadmill, fewer touches on the Watch.
@@ -169,4 +169,4 @@ From slice 2b:
 3. **Worker** finishes by writing `docs/slices/slice-N-handoff.md`: what shipped, the merge commit, the rulings it made, what wasn't verified, and new backlog items. It then commits that file.
 4. **Coordinator** reads the hand-off, updates this file, and writes the next brief.
 
-One worker at a time. Each slice must run on the iPhone before the next starts, and there's one phone, one Xcode run destination and one simulator setup.
+Two workers can run side by side if each has its own folder (git worktree), branch and simulator, and the brief says how they share the iPhone. Merges and iPhone installs happen one at a time, and the later slice takes in `main` and tests again before it merges.

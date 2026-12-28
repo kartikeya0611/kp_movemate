@@ -1,6 +1,19 @@
 # Slice 12 brief: gym fixes
 
-From the coordinator session, 2026-12-29. You are the worker for this slice. **It starts after slice 10 (backup) is merged.** Read this brief, then `CLAUDE.md`, `docs/roadmap.md`, `docs/slices/slice-10-handoff.md`, `docs/slices/slice-7-handoff.md` and `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`. Take the test counts from the slice 10 hand-off.
+From the coordinator session, 2026-12-29. You are the worker for this slice. **It runs at the same time as slice 10 (backup), in its own folder: read "Working next to slice 10" first.** Then read `CLAUDE.md`, `docs/roadmap.md`, `docs/slices/slice-7-handoff.md` and `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`. Baseline on `main`, without slice 10: 845 package tests, 58 inbox tests, 21 UI tests.
+
+## Working next to slice 10
+
+Another session is building the backup in `/Users/coditas/Desktop/kp_projects/kp_movemate`, on branch `slice-10-backup`. You work in `/Users/coditas/Desktop/kp_projects/kp_movemate-slice-12`, on branch `slice-12-gym-fixes`. The coordinator has set that folder up.
+
+- **Never edit, build, commit or switch branches in the other folder,** and check that every absolute path you use, including XcodeBuildMCP's project path, points to yours.
+- **Simulator:** use **iPhone 17**. Slice 10 uses iPhone 17e. Stop only simulators you started, and shut them down when you're done.
+- **UI tests** that paste use the Mac's shared clipboard, so they can fail while the other session runs its own. Run a failed one again before looking for a bug.
+- **Most checks run on the simulator:** screens, countdown, relaunch, logging, the card's look. The iPhone is needed only for what a simulator can't show: alerts, sound and touch on a locked phone, and the Watch.
+- **The iPhone is shared.** For the Part 1 trial use a small separate test app with its own name and bundle ID, so the real app isn't touched. Ask the user before each use, in case slice 10 needs the phone. Remove the test app afterwards.
+- **Never install this branch's Workout app on the iPhone before slice 10 is merged into it.** It would replace the version with the backup.
+- **Slice 10 is merged first.** When it is, merge `main` into your branch, solve conflicts keeping both sides, run all tests again, then do the iPhone checks and merge. If you finish earlier, stop there and tell the user.
+- Files both slices are likely to change: `WorkoutApp.swift`, `RootView.swift`, `AppState.swift`, README and `docs/spec.md`. Keep your changes there small.
 
 ## Goal
 
@@ -80,7 +93,7 @@ If nothing helps further, say so plainly in the hand-off. Don't build Watch feat
 - **UI:** clean screens, nothing that needs explaining. The whole app gets a new look in slice 13, so keep changes small and in today's style.
 - **No data-model change.** If one seems needed, ask first.
 - **Timer logic goes in WorkoutCore,** with unit tests.
-- **Work location:** this folder, branch `slice-12-gym-fixes`, not a separate worktree.
+- **Work location:** the separate folder and branch above.
 - **Commits** use the GitHub no-reply address already set for this repo. The repo is public: no secrets or real workouts.
 - **Simulators:** no need to ask before booting them. Shut them down straight after. Alerts on a locked phone can only be judged on the iPhone.
 - **iPhone:** make a backup first (slice 10), then install over the existing app with the skill `renewing-the-iphone-app` or the Xcode MCP. **Never delete the app.**
