@@ -20,7 +20,8 @@ struct PickedBackupFolder: BackupFolder {
     private let onNewBookmark: @Sendable (Data) -> Void
 
     /// `onNewBookmark` gets the bookmark to keep from now on, when iOS says the old one is out of date. It is not
-    /// called on the main actor.
+    /// called on the main actor, and it can come late, when another folder has been chosen meanwhile. This one goes on
+    /// using the old bookmark, so it comes again with every call until the folder is made anew.
     init(bookmark: Data, onNewBookmark: @escaping @Sendable (Data) -> Void) {
         self.bookmark = bookmark
         self.onNewBookmark = onNewBookmark
@@ -162,8 +163,13 @@ struct PickedBackupFolder: BackupFolder {
     }
 
     /// For a folder that is only on the phone, iOS gave no value at all instead of "no".
-    private static func isInICloudDrive(_ folder: URL) throws -> Bool {
-        try folder.resourceValues(forKeys: [.isUbiquitousItemKey]).isUbiquitousItem == true
+    private static func isInICloudDrive(_ folder: URL) throws(BackupProblem) -> Bool {
+        do {
+            return try folder.resourceValues(forKeys: [.isUbiquitousItemKey]).isUbiquitousItem == true
+        } catch {
+            // It is about the folder, also while a file is being written.
+            throw problem(error, at: "asking about iCloud Drive", .folder)
+        }
     }
 
     /// What says that the folder is in Recently Deleted. The bookmark follows it there and it can still
@@ -210,6 +216,7 @@ struct PickedBackupFolder: BackupFolder {
 
     private static func storedFiles(_ entries: [URL]) -> [StoredFile] {
         var uploads: [String: UploadState] = [:]
+        var errors: [any Error] = []
         // The files themselves first, so that a stand-in left beside its file doesn't count.
         for entry in entries.sorted(by: { !$0.lastPathComponent.hasPrefix(".") && $1.lastPathComponent.hasPrefix(".") }) {
             let name = realName(entry)
@@ -219,7 +226,11 @@ struct PickedBackupFolder: BackupFolder {
             ])
             guard values?.isDirectory != true else { continue }
             uploads[name] = uploadState(values)
+            if values?.ubiquitousItemIsUploaded == false, let error = values?.ubiquitousItemUploadingError {
+                errors.append(error)
+            }
         }
+        logUploads(errors)
         return uploads.map { StoredFile(fileName: $0.key, upload: $0.value) }.sorted { $0.fileName < $1.fileName }
     }
 
@@ -227,10 +238,19 @@ struct PickedBackupFolder: BackupFolder {
         guard let isUploaded = values?.ubiquitousItemIsUploaded else { return .unknown }
         if isUploaded { return .uploaded }
         guard let error = values?.ubiquitousItemUploadingError else { return .waiting }
-        switch problem(error, at: "uploading", .file) {
+        switch kind(of: error, .file) {
         case .iCloudFull: return .iCloudFull
         case .offline: return .waiting
         default: return .unknown
+        }
+    }
+
+    /// One line for the whole folder: many files can wait for the same reason. Being offline is nothing wrong.
+    private static func logUploads(_ errors: [any Error]) {
+        if let error = errors.first(where: { kind(of: $0, .file) != .offline }) {
+            logger.error("Folder, uploading: \(codes(error), privacy: .public)")
+        } else if let error = errors.first {
+            logger.info("Folder, uploading: \(codes(error), privacy: .public)")
         }
     }
 
@@ -267,13 +287,18 @@ struct PickedBackupFolder: BackupFolder {
         case file
     }
 
-    /// Tells the problems apart by their codes, and logs the codes.
+    /// Which problem it is, with its codes logged.
     private static func problem(
         _ error: any Error, at step: String, _ subject: Subject
     ) -> BackupProblem {
         // Already told apart, and logged if it had a code.
         if let problem = error as? BackupProblem { return problem }
         logger.error("Folder, \(step, privacy: .public): \(codes(error), privacy: .public)")
+        return kind(of: error, subject)
+    }
+
+    /// Tells the problems apart by their codes.
+    private static func kind(of error: any Error, _ subject: Subject) -> BackupProblem {
         for error in chain(error) {
             switch (error.domain, error.code) {
             case (NSFileProviderErrorDomain, NSFileProviderError.insufficientQuota.rawValue),
