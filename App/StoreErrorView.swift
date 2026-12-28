@@ -4,6 +4,8 @@ import SwiftUI
 /// The store file is left untouched so nothing is lost.
 struct StoreErrorView: View {
     let message: String
+    /// Whether the user has chosen a folder for backups.
+    let hasBackupFolder: Bool
 
     var body: some View {
         ScrollView {
@@ -12,6 +14,9 @@ struct StoreErrorView: View {
                     .font(.title2.bold())
                     .foregroundStyle(Theme.lime)
                 Text("Your data couldn't be opened. Nothing was deleted. Please send this to Claude:")
+                if hasBackupFolder {
+                    Text("Your backups in iCloud Drive are not affected.")
+                }
                 Text(message)
                     .font(.footnote.monospaced())
                     .textSelection(.enabled)
@@ -25,5 +30,5 @@ struct StoreErrorView: View {
 }
 
 #Preview {
-    StoreErrorView(message: "SwiftDataError(unknownDataStoreSchema)")
+    StoreErrorView(message: "SwiftDataError(unknownDataStoreSchema)", hasBackupFolder: true)
 }

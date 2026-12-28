@@ -8,12 +8,13 @@ struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Environment(MuseConnector.self) private var museConnector: MuseConnector?
+    @Environment(BackupController.self) private var backupController: BackupController?
     /// Made by `WorkoutApp`, which has already restored the rest.
     @Bindable var appState: AppState
     /// Shown only once the Import sheet has closed, so the alert isn't lost behind it.
     @State private var showingImportMessage = false
-    /// Set once the first-launch work is done. The connector starts after it, so that it never sees a plan
-    /// that hasn't been loaded yet.
+    /// Set once the first-launch work is done. The connector and the backups start after it, so that they never see
+    /// a plan that hasn't been loaded yet.
     @State private var isSetUp = false
 
     var body: some View {
@@ -67,15 +68,14 @@ struct RootView: View {
                 openFile(at: url)
             }
         }
-        .task {
-            runLaunchSetup()
-            isSetUp = true
-        }
+        .task { setUp() }
         .onChange(of: isSetUp && scenePhase == .active) { _, isActive in
             if isActive {
                 museConnector?.appBecameActive()
+                backupController?.appBecameActive()
             } else {
                 museConnector?.appLeft()
+                backupController?.appLeft()
             }
         }
         // For a plan that came while a screen was open or a workout was unfinished.
@@ -94,6 +94,7 @@ struct RootView: View {
     private func workoutClosed() {
         appState.completePendingEnd(in: modelContext)
         museConnector?.workoutEndingIsOver()
+        backupController?.workoutEndingIsOver()
         appState.openPendingImportIfAny()
     }
 
@@ -111,11 +112,50 @@ struct RootView: View {
         }
     }
 
+    /// Everything that comes before the app is used. For somebody who has used it already, nothing is left to do.
+    ///
+    /// No `await` in here: nothing may be backed up between `startNew` and `setupFinished`.
+    private func setUp() {
+        let session = appState.restoreSession(in: modelContext)
+        let isNew = appState.launch != .ready
+        if isNew {
+            // TASK 10: show Welcome here instead, except in UI tests without -uiTestWelcome. "Start new" then goes on below.
+            guard !appState.backupMemory.restoreIsUnfinished else {
+                // What is in the store isn't the user's data. Nothing is added to it, shared or backed up.
+                Logger.backup.error("A restore didn't finish")
+                return
+            }
+            do {
+                try session.startNew()
+            } catch {
+                log(error, while: "Starting new")
+                return
+            }
+        }
+        runLaunchSetup()
+        do {
+            try session.setupFinished()
+        } catch {
+            log(error, while: "Noting the starter data")
+        }
+        if isNew {
+            appState.launch = .ready
+            appState.openPendingImportIfAny()
+        }
+        isSetUp = true
+    }
+
+    /// Only the kind of error.
+    private func log(_ error: any Error, while action: String) {
+        let error = error as NSError
+        Logger.backup.error("\(action, privacy: .public) failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
+    }
+
     /// First-launch work: seed Muse's plan, then load the bundled history. Each step is guarded by a flag and logs its own failure.
     private func runLaunchSetup() {
         // UI tests use a throwaway store, so they get throwaway flags and no personal history.
         let inMemory = ProcessInfo.processInfo.arguments.contains("-uiTestInMemory")
-        let defaults = inMemory ? (UserDefaults(suiteName: UUID().uuidString) ?? .standard) : .standard
+        let defaults = appState.importDefaults
 
         if let url = Bundle.main.url(forResource: "plan", withExtension: "json") {
             do {

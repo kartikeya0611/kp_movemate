@@ -169,8 +169,18 @@ struct BackupScheduleTests {
         #expect(phone.saved(isHeldBack: true) == nil)
         #expect(phone.manual() == .manual)
         #expect(phone.manual() == nil)
-        _ = phone.ended(isHeldBack: true)
-        #expect(phone.manual() == .manual)
+    }
+
+    /// Choosing another folder cuts the one under way short, so that one fails.
+    @Test(arguments: [true, false])
+    func oneAskedForDuringABackupComesOnceAfterIt(firstSucceeds: Bool) {
+        #expect(phone.saved(finishedRose: true) == .finished)
+        #expect(phone.manual() == nil)
+
+        let after = phone.ended(succeeded: firstSucceeds, hasChanges: true, isHeldBack: true)
+        #expect(after.next == .manual)
+        #expect(after.isIdle == false)
+        #expect(phone.ended().next == nil)
     }
 
     // MARK: Opening and failing

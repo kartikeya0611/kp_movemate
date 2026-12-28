@@ -14,6 +14,8 @@ public struct BackupSchedule: Sendable {
     private var finishedIsOwed = false
     /// Whether the backup under way is one of a finished workout.
     private var runCoversFinished = false
+    /// Whether the user asked for one while another was under way.
+    private var manualIsOwed = false
     /// Whether one failed since the app was opened. Trying again at once would mostly fail the same way.
     private var hasFailed = false
     /// Whether the app was left while a workout was being ended, and the save that does it hasn't come yet.
@@ -75,12 +77,15 @@ public struct BackupSchedule: Sendable {
         return !isRunning
     }
 
-    /// The user tapped "Back up now". Nil while a backup is running.
+    /// The user tapped "Back up now" or chose a folder. Nil while a backup is running; theirs then comes after it,
+    /// however that one ends: choosing a folder cuts it short.
     public mutating func manual() -> BackupKind? {
-        isRunning ? nil : start(.manual)
+        guard isRunning else { return start(.manual) }
+        manualIsOwed = true
+        return nil
     }
 
-    /// The backup under way has ended. A change during it leads to another. When `isIdle`, the extra time can be
+    /// The backup under way has ended. A change during it leads to another, and so does the user's wish. When `isIdle`, the extra time can be
     /// given back.
     public mutating func ended(
         succeeded: Bool, hasChanges: Bool, isHeldBack: Bool
@@ -88,7 +93,13 @@ public struct BackupSchedule: Sendable {
         isRunning = false
         hasFailed = !succeeded
         if !succeeded, runCoversFinished { finishedIsOwed = true }
-        let next = succeeded && hasChanges && !isHeldBack ? startOwed() : nil
+        let next: BackupKind?
+        if manualIsOwed {
+            manualIsOwed = false
+            next = start(.manual)
+        } else {
+            next = succeeded && hasChanges && !isHeldBack ? startOwed() : nil
+        }
         return (next, next == nil && !workoutIsEnding)
     }
 

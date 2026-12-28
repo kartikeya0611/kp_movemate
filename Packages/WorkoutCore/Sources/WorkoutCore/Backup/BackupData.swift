@@ -63,6 +63,12 @@ public struct BackupData: Codable, Equatable, Sendable {
 /// How much a backup holds, for the header and the restore screen.
 public struct BackupCounts: Codable, Equatable, Sendable {
     public var workouts, planDays, bodyMetrics: Int
+
+    public init(workouts: Int, planDays: Int, bodyMetrics: Int) {
+        self.workouts = workouts
+        self.planDays = planDays
+        self.bodyMetrics = bodyMetrics
+    }
 }
 
 /// An `Exercise`.

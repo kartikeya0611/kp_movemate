@@ -109,6 +109,21 @@ public final class BackupMemory {
         set { defaults.set(newValue, forKey: Key.hasChanges.rawValue) }
     }
 
+    /// Something was saved. Returns whether a workout was finished or imported by it. `finishedCount`: how many finished
+    /// workouts there are now; nil if that couldn't be read.
+    public func dataWasSaved(finishedCount count: Int?) -> Bool {
+        hasChanges = true
+        guard let count else { return false }
+        let before = finishedCount ?? count
+        finishedCount = count
+        return count > before
+    }
+
+    /// Whether to try a backup when the app opens: something isn't in one, there is a problem, or there is none yet.
+    public var needsBackup: Bool {
+        hasChanges || problem != nil || last == nil
+    }
+
     /// When the backup being made was started. Still being set at launch means that the app was closed half way,
     /// after `hasChanges` was cleared.
     var runStartedAt: Date? {
