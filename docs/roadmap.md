@@ -18,8 +18,9 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 7 | Lock Screen rest timer (Live Activity), then progress screens and body weight | Done, installed on iPhone. **Most iPhone checks still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`, `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md` | `a2fb213`, `d756125` |
 | 8 | Direct Muse connector (free-tier cloud inbox) | Done, live on Cloudflare, on iPhone, used with real data. **Part of the manual test still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-26-slice-8-muse-connector-design.md` | `d1caa36` |
 | 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **After slice 10** (the user's order, 2026-12-26). Mockups before anything is built. Brief ready: `docs/slices/slice-9-brief.md` | n/a | n/a |
-| 10 | Cloud backup and restore | **Next, before slice 9** (the user's order, 2026-12-26). Brief: `docs/slices/slice-10-brief.md` | n/a | n/a |
+| 10 | Cloud backup and restore | **In progress** (2026-12-29), branch `slice-10-backup`. Brief: `docs/slices/slice-10-brief.md` | n/a | n/a |
 | 11 | Known issues: go through the backlog's defects and missing tests | **Planned**, asked for by the user (2026-12-26). After 9 and 10; brief not written | n/a | n/a |
+| 12 | Gym fixes: one "Rest over" instead of two, a countdown for treadmill and other cardio, less tapping on the Watch | **Asked for by the user after a gym session (2026-12-29).** Order to be confirmed; brief not written. Notes below, "Slice 12" | n/a | n/a |
 
 ## Open follow-ups
 
@@ -34,7 +35,7 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
   - a plan arriving during a workout;
   - removing a day, with both Remove and Keep.
 - **Check Cloudflare's computing time again in mid to late January 2027** (Worker → Metrics → CPU time). On day one 99% of requests stayed under 7.3 ms of the 10 ms allowed; it may rise as the history grows. What to do if it climbs: `docs/slices/slice-8-handoff.md`.
-- **Do the slice 7 checks on the iPhone.** Open because the user hasn't started real workouts yet (2026-12-26). Full lists in the README, "Manual test — slice 7". The ones that matter most:
+- **Do the slice 7 checks on the iPhone.** The user first used the app in the gym on 2026-12-29 and reported three things (slice 12), not these checks one by one. Full lists in the README, "Manual test — slice 7". The ones that matter most:
   - exactly one "Rest over" with the Watch on, with it off, and with Apple's Workout app running;
   - no "Rest over" after tapping Skip on the locked phone;
   - the card on the Watch: readable, up to date, and not taking the screen from Apple's Workout app;
@@ -69,6 +70,12 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 **Slice 10: cloud backup of workouts.** Asked for on 2026-12-26 as its own slice. Until it ships the only full copy of their data is inside the app on the iPhone; the Muse inbox follows the phone and isn't a backup.
 - Idea: after every finished workout, save a full backup file to a folder the user picks once in iCloud Drive, and keep the last few. "Restore from backup" brings back workouts, plan and body weight on a new phone.
 - iCloud sync (CloudKit) needs the paid account. Saving to a picked folder hasn't been tried on the iPhone. Details in `docs/slices/slice-7-handoff.md`, "Suggested next".
+
+**Slice 12: from the user's first gym session (2026-12-29).**
+- **Two notices when a rest ends.** The Lock Screen card stays on 0:00 with the next set, and "Rest over" below it names the same set. The user wants one: the timer turning into the next-exercise notice. The app is paused on a locked phone, so it can't change the card at that moment. To try on the iPhone first: ActivityKit can schedule a card with its own alert for a set time (`request(…alertConfiguration:start:)`), while the resting card is ended with a removal time. A scheduled card can only be requested with the app on screen, or from a Live Activity button, so ticks from the Watch need another answer. "Exactly one alert, always heard or felt" still holds.
+- **Cardio countdown.** Treadmill and other cardio rows have only a minutes box and a tick; `RestRules` starts no timer for them. The user wants to start a countdown from the row's minutes and be told when it ends, also with the phone locked. To settle: whether the end ticks the row, pausing, and stopping early.
+- **The Watch keeps showing Apple's Workout app,** so the timer or next set takes 2 or 3 touches. Apple runs one workout session at a time and brings back the app that owns it. Our Watch app could own it and show the set and rest instead, but then Apple's Workout app isn't used: this reopens the parked slice 6 and needs the user's decision. It also needs the Watch registered first, and a check that a free account may use HealthKit on the Watch (not confirmed).
+- AlarmKit was looked at: its alert breaks through silent mode and shows on the Watch, but has to be stopped by hand. Perhaps right for the treadmill, too much for every rest.
 
 **Slice 11 takes the defects and missing tests from the lists below.** New features there (equipment variants, reading Apple Health) stay in the backlog until the user picks them.
 
