@@ -34,7 +34,7 @@ public final class BackupMemory {
         case install = "backupInstall"
         case last = "backupLast"
         case hasChanges = "backupHasChanges"
-        case runIsUnfinished = "backupRunIsUnfinished"
+        case runStartedAt = "backupRunStartedAt"
         case finishedCount = "backupFinishedCount"
         case problem = "backupProblem"
         case problemNeedsBackup = "backupProblemNeedsBackup"
@@ -102,11 +102,11 @@ public final class BackupMemory {
         set { defaults.set(newValue, forKey: Key.hasChanges.rawValue) }
     }
 
-    /// Set while `BackupRunner` is making a backup. Still being set at launch means that the app was closed half
-    /// way, after `hasChanges` was cleared.
-    var runIsUnfinished: Bool {
-        get { defaults.bool(forKey: Key.runIsUnfinished.rawValue) }
-        set { defaults.set(newValue, forKey: Key.runIsUnfinished.rawValue) }
+    /// When the backup being made was started. Still being set at launch means that the app was closed half way,
+    /// after `hasChanges` was cleared.
+    var runStartedAt: Date? {
+        get { value(.runStartedAt) }
+        set { set(newValue, .runStartedAt) }
     }
 
     /// How many finished workouts there were when last looked at. More than that means one was finished.
@@ -141,8 +141,8 @@ public final class BackupMemory {
         set { set(newValue, .problem) }
     }
 
-    /// Whether only a backup that works ends `problem`, because it came from making one. False when it was seen
-    /// by looking at the folder; then looking again can end it too.
+    /// Whether only a backup that works ends `problem`, because making one has failed since the last that did.
+    /// False when all that is wrong was seen by looking at the folder; then looking again can end it too.
     var problemNeedsBackup: Bool {
         get { defaults.bool(forKey: Key.problemNeedsBackup.rawValue) }
         set { defaults.set(newValue, forKey: Key.problemNeedsBackup.rawValue) }
@@ -154,7 +154,8 @@ public final class BackupMemory {
         set { set(newValue, .failingSince) }
     }
 
-    /// When the first backup was made since the newest one was last seen in iCloud. Nil while it is there.
+    /// Since when the newest backup isn't in iCloud: when the first one was made since one was last seen there, or
+    /// when it was seen not to be there any more. Nil while it is.
     public var waitingSince: Date? {
         get { value(.waitingSince) }
         set { set(newValue, .waitingSince) }

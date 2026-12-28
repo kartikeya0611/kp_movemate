@@ -191,6 +191,14 @@ struct BackupScheduleTests {
         #expect(phone.opened(needsBackup: true) == .changes)
     }
 
+    /// The opening itself starts nothing during a workout, but leaving after it does.
+    @Test func openingDuringAWorkoutEndsTheWaitAfterAFailure() {
+        #expect(phone.opened(needsBackup: true) == .changes)
+        _ = phone.ended(succeeded: false, hasChanges: true)
+        #expect(phone.opened(needsBackup: true, isHeldBack: true) == nil)
+        #expect(phone.left(hasChanges: true).start == .changes)
+    }
+
     @Test func aFailedBackupOfAWorkoutIsStillOneOfAWorkout() {
         #expect(phone.saved(finishedRose: true) == .finished)
         #expect(phone.ended(succeeded: false, hasChanges: true).next == nil)

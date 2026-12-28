@@ -16,6 +16,8 @@ public final class BackupRunner {
     /// Where a backup failed.
     private enum Step: String {
         case reading, listing, writing, proving
+        /// The proof of a file that was already the last backup.
+        case provingAgain
     }
 
     private struct Failure: Error {
@@ -24,6 +26,9 @@ public final class BackupRunner {
     }
 
     private struct FolderChanged: Error {}
+
+    /// A backup under way for longer isn't slow, it is stuck. (Not shorter: the app may have been asleep.)
+    private static let longestRun: TimeInterval = 24 * 3600
 
     /// What a call started with.
     private struct Start {
@@ -57,10 +62,28 @@ public final class BackupRunner {
         self.memory = memory
         self.appVersion = appVersion
         self.calendar = calendar
-        if memory.runIsUnfinished {
+        if let startedAt = memory.runStartedAt {
             memory.hasChanges = true
-            memory.runIsUnfinished = false
+            neverEnded(startedAt: startedAt)
+            memory.runStartedAt = nil
         }
+    }
+
+    /// A backup was cut off or is stuck, so it can't tell itself that it failed. If that happens every time, it
+    /// must not stay hidden.
+    private func neverEnded(startedAt: Date) {
+        if memory.problem == nil { memory.problem = .other("The backup never ended") }
+        memory.problemNeedsBackup = true
+        if memory.failingSince == nil { memory.failingSince = startedAt }
+    }
+
+    /// Dates in the future were stored while the phone's clock was wrong. Left alone, nobody would be told about
+    /// the trouble until 3 days after them.
+    private func correctDates(now: Date) {
+        if let date = memory.failingSince, date > now { memory.failingSince = now }
+        if let date = memory.waitingSince, date > now { memory.waitingSince = now }
+        if let date = memory.noFolderSince, date > now { memory.noFolderSince = now }
+        if let date = memory.runStartedAt, date > now { memory.runStartedAt = now }
     }
 
     private func start() -> Start? {
@@ -77,12 +100,13 @@ public final class BackupRunner {
 
     /// Backs up the data unless that is already done. It never throws: what went wrong is in `memory.problem`.
     public func run(_ kind: BackupKind, now: Date) async -> Outcome {
+        correctDates(now: now)
         guard let start = start() else {
             memory.hasChanges = true
             return .failed
         }
         // Cleared before reading, so that a save from here on marks the data as changed again.
-        memory.runIsUnfinished = true
+        memory.runStartedAt = now
         memory.hasChanges = false
         do {
             let outcome = try await backUp(kind, from: start, now: now)
@@ -90,7 +114,7 @@ public final class BackupRunner {
             return outcome
         } catch {
             memory.hasChanges = true
-            memory.runIsUnfinished = false
+            memory.runStartedAt = nil
             if let failure = error as? Failure, isCurrent(start) {
                 failed(failure, now: now)
             } else {
@@ -107,7 +131,11 @@ public final class BackupRunner {
         // After a save during the reading the app has counted more recently.
         if !memory.hasChanges { memory.finishedCount = data.workouts.count }
         let checksum = backup.header.checksum
-        if kind != .manual, checksum == memory.untouchedChecksum {
+        // Restored data is untouched too, but then `last` is the file it came from, and that must still be there.
+        if kind != .manual, checksum == memory.untouchedChecksum, start.last == nil {
+            // Nothing is owed, so a "Back up now" that failed is over. A folder that can't be reached is still
+            // worth knowing, and `refresh` sees when that has passed.
+            if memory.problemNeedsBackup { clearProblem() }
             ended()
             return .upToDate
         }
@@ -116,8 +144,13 @@ public final class BackupRunner {
         if let last = start.last, last.checksum == checksum,
            let file = files.first(where: { $0.fileName == last.fileName }) {
             if kind == .manual { try await prove(last.fileName, holds: data, checksum: checksum, start) }
-            isUpToDate(file.upload, now: now)
+            worked(now: now)
+            sawUpload(file.upload, now: now)
             return .upToDate
+        }
+        if let last = start.last, !files.contains(where: { $0.fileName == last.fileName }) {
+            // The files it took the place of are needed again.
+            memory.replaceable = []
         }
 
         let name = Self.freeName(
@@ -157,12 +190,16 @@ public final class BackupRunner {
 
     /// Reads the file back from the folder and restores it into a temporary store.
     private func prove(_ fileName: String, holds data: BackupData, checksum: String, _ start: Start) async throws {
-        let bytes = try await during(.proving, start) { try await start.folder.read(fileName) }
-        let isGood = try await during(.proving, start) { await Self.isGood(bytes, holds: data, checksum: checksum) }
+        let isLast = fileName == start.last?.fileName
+        let step = isLast ? Step.provingAgain : .proving
+        let bytes = try await during(step, start) { try await start.folder.read(fileName) }
+        let isGood = try await during(step, start) { await Self.isGood(bytes, holds: data, checksum: checksum) }
         guard isGood else {
             memory.doubtful.insert(fileName)
             memory.last?.checksum = ""
-            throw Failure(step: .proving, problem: .proofFailed)
+            // The files it took the place of are needed again.
+            if isLast { memory.replaceable = [] }
+            throw Failure(step: step, problem: .proofFailed)
         }
         Self.logger.info("Proof ok")
     }
@@ -206,39 +243,40 @@ public final class BackupRunner {
         if let previous = start.last, takesThePlace(new, of: previous) {
             memory.replaceable.insert(previous.fileName)
         }
-        let fullSince = memory.problem == .iCloudFull ? memory.failingSince : nil
-        clearProblem()
-        if memory.waitingSince == nil { memory.waitingSince = now }
-        ended()
+        worked(now: now)
 
         // The new file may not be listed yet, and then nothing is known about it.
         let files = try? await start.folder.files()
         guard isCurrent(start) else { throw FolderChanged() }
         guard let files else { return }
         if let file = files.first(where: { $0.fileName == new.fileName }) {
-            sawUpload(file.upload, now: fullSince ?? now)
+            sawUpload(file.upload, now: now)
         }
         await removeOld(files, last: new.fileName, start)
+        guard isCurrent(start) else { throw FolderChanged() }
     }
 
-    private func isUpToDate(_ upload: UploadState, now: Date) {
-        // Being up to date doesn't empty iCloud; only an upload shows that there is space again.
-        if memory.problem != .iCloudFull || upload == .uploaded { clearProblem() }
+    /// The data is in the folder.
+    private func worked(now: Date) {
+        // A new file doesn't empty iCloud: when that was full, only an upload shows that there is space again.
+        if memory.problem != .iCloudFull || memory.problemNeedsBackup { clearProblem() }
         if memory.waitingSince == nil { memory.waitingSince = now }
-        sawUpload(upload, now: now)
         ended()
     }
 
     private func failed(_ failure: Failure, now: Date) {
         Self.logger.error("Backup failed at \(failure.step.rawValue, privacy: .public): \(String(describing: failure.problem), privacy: .public)")
+        defer { ended() }
+        // The backup is there. Only looking inside it once more has to wait for the internet.
+        if failure.step == .provingAgain, failure.problem == .offline { return }
         memory.problem = failure.problem
-        memory.problemNeedsBackup = failure.step != .listing
+        // Never set to false here: a passing problem with the folder must not hide an older one with writing.
+        if failure.step != .listing || !failure.problem.isAboutTheFolder { memory.problemNeedsBackup = true }
         if memory.failingSince == nil { memory.failingSince = now }
-        ended()
     }
 
     private func ended() {
-        memory.runIsUnfinished = false
+        memory.runStartedAt = nil
         runsEnded += 1
     }
 
@@ -263,6 +301,10 @@ public final class BackupRunner {
     /// Looks whether the last backup is still in the folder and whether it is in iCloud. It also notices that the
     /// folder can't be reached, so that the user needn't wait for the next backup to hear of it.
     public func refresh(now: Date) async {
+        correctDates(now: now)
+        if let startedAt = memory.runStartedAt, now.timeIntervalSince(startedAt) >= Self.longestRun {
+            neverEnded(startedAt: startedAt)
+        }
         guard let start = start() else { return }
         let runsEndedBefore = runsEnded
         let files: [StoredFile]
@@ -272,7 +314,6 @@ public final class BackupRunner {
             Self.logger.info("Looking at the backups failed: \(String(describing: error), privacy: .public)")
             guard error.isAboutTheFolder, isCurrent(start), runsEnded == runsEndedBefore else { return }
             memory.problem = error
-            memory.problemNeedsBackup = false
             if memory.failingSince == nil { memory.failingSince = now }
             return
         }
@@ -294,6 +335,7 @@ public final class BackupRunner {
     /// The folder told how the last backup stands.
     private func sawUpload(_ upload: UploadState, now: Date) {
         memory.last?.upload = upload
+        if upload != .uploaded, memory.waitingSince == nil { memory.waitingSince = now }
         switch upload {
         case .uploaded:
             memory.waitingSince = nil

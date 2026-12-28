@@ -59,7 +59,9 @@ struct BackupRunnerTests {
         get throws { try BackupReader.readAll(in: ModelContext(context.container)) }
     }
 
-    private func notice(at now: Date) -> BackupNotice? {
+    private func notice(at now: Date) -> BackupNotice? { notice(at: now, memory) }
+
+    private func notice(at now: Date, _ memory: BackupMemory) -> BackupNotice? {
         BackupNotice(
             failingSince: memory.failingSince, waitingSince: memory.waitingSince,
             noFolderSince: memory.noFolderSince, now: now)
@@ -164,6 +166,41 @@ struct BackupRunnerTests {
         #expect(await runner.run(.changes, now: time(hours: 1)) == .written)
     }
 
+    /// After a restore the data is untouched too, but its file must be there.
+    @Test func aRestoredBackupWhoseFileIsGoneIsWrittenAgain() async throws {
+        _ = await runner.run(.manual, now: Self.start)
+        memory.untouchedChecksum = memory.last?.checksum
+        memory.renewInstall()
+        #expect(await runner.run(.changes, now: time(hours: 1)) == .upToDate)
+        #expect(await folder.names.count == 1)
+
+        await folder.lose(try #require(memory.last?.fileName))
+        await runner.refresh(now: time(hours: 2))
+        #expect(await runner.run(.changes, now: time(hours: 2)) == .written)
+        #expect(await folder.names == [try #require(memory.last?.fileName)])
+    }
+
+    /// There is nothing of the user's to lose, so backups haven't stopped.
+    @Test func aBackupByHandThatFailedIsForgottenWhileTheDataIsUntouched() async throws {
+        memory.untouchedChecksum = try BackupFile.checksum(of: try storeData)
+        await folder.fail(.write, with: .phoneFull)
+        #expect(await runner.run(.manual, now: Self.start) == .failed)
+        #expect(memory.problem == .phoneFull)
+
+        #expect(await runner.run(.changes, now: time(days: 1)) == .upToDate)
+        #expect(memory.problem == nil)
+        #expect(memory.failingSince == nil)
+    }
+
+    @Test func aMissingFolderIsShownAlsoWhileTheDataIsUntouched() async throws {
+        memory.untouchedChecksum = try BackupFile.checksum(of: try storeData)
+        await folder.fail(.files, with: .folderMissing)
+        await runner.refresh(now: Self.start)
+        #expect(await runner.run(.changes, now: time(days: 1)) == .upToDate)
+        #expect(memory.problem == .folderMissing)
+        #expect(memory.failingSince == Self.start)
+    }
+
     // MARK: Changes that must not be forgotten
 
     @Test(arguments: [MemoryBackupFolder.Step.write, .read, .files])
@@ -197,6 +234,68 @@ struct BackupRunnerTests {
         // One that ended leaves nothing behind.
         _ = try Self.runner(context.container, memory)
         #expect(memory.hasChanges == false)
+    }
+
+    /// Every backup is cut off, each in a launch of its own, so none of them ever fails or works.
+    @Test func backupsThatAreAlwaysCutOffAreNoticedAfterThreeDays() async throws {
+        var (memory, defaults) = (memory, defaults)
+        for day in 0..<4 {
+            let now = time(days: Double(day))
+            let runner = try Self.runner(context.container, memory)
+            let folder = MemoryBackupFolder()
+            runner.folder = folder
+            await runner.refresh(now: now)
+            #expect(notice(at: now, memory) == (day < 3 ? nil : .stopped))
+            if day > 0 {
+                #expect(memory.failingSince == Self.start)
+                #expect(memory.problem?.advice == "Something went wrong. The app will try again.")
+            }
+
+            await folder.hold(.write)
+            async let outcome = runner.run(.finished, now: now)
+            await folder.arrival(of: .write)
+            defaults = defaults.copy()
+            await folder.release(.write)
+            _ = await outcome
+            memory = BackupMemory(defaults: defaults)
+        }
+
+        let runner = try Self.runner(context.container, memory)
+        runner.folder = folder
+        #expect(await runner.run(.finished, now: time(days: 4)) == .written)
+        #expect(memory.problem == nil)
+        #expect(memory.failingSince == nil)
+    }
+
+    /// The app can stay open for days, waiting for a folder that never answers.
+    @Test func aBackupThatNeverEndsIsNoticedAfterThreeDays() async throws {
+        await folder.hold(.write)
+        async let outcome = runner.run(.finished, now: Self.start)
+        await folder.arrival(of: .write)
+        // The app was only asleep for a while.
+        await runner.refresh(now: time(hours: 8))
+        #expect(memory.problem == nil)
+
+        await runner.refresh(now: time(days: 3))
+        #expect(memory.problem != nil)
+        #expect(notice(at: time(days: 3)) == .stopped)
+
+        await folder.release(.write)
+        #expect(await outcome == .written)
+        #expect(memory.problem == nil)
+        #expect(memory.failingSince == nil)
+    }
+
+    @Test func aStuckBackupStartedUnderAWrongClockIsNoticedToo() async throws {
+        await folder.hold(.write)
+        async let outcome = runner.run(.finished, now: time(days: 365))
+        await folder.arrival(of: .write)
+        await runner.refresh(now: Self.start)
+        await runner.refresh(now: time(days: 3))
+        #expect(memory.failingSince == Self.start)
+        #expect(notice(at: time(days: 3)) == .stopped)
+        await folder.release(.write)
+        _ = await outcome
     }
 
     // MARK: Problems
@@ -272,6 +371,17 @@ struct BackupRunnerTests {
         #expect(memory.problem == nil)
     }
 
+    /// The backup is safely in iCloud. Only checking it once more has to wait for the internet.
+    @Test func notReachingAGoodBackupToProveItIsNotAProblem() async throws {
+        await folder.setNewUpload(.uploaded)
+        _ = await runner.run(.finished, now: Self.start)
+        await folder.fail(.read, with: .offline)
+        #expect(await runner.run(.manual, now: time(hours: 1)) == .failed)
+        #expect(memory.problem == nil)
+        #expect(memory.failingSince == nil)
+        #expect(await runner.run(.changes, now: time(hours: 2)) == .upToDate)
+    }
+
     // MARK: Another folder
 
     /// Review Focus 4.
@@ -311,6 +421,21 @@ struct BackupRunnerTests {
         #expect(memory.waitingSince == nil)
         #expect(await newFolder.calls.isEmpty)
         #expect(await folder.removed.isEmpty)
+    }
+
+    @Test func aFolderChosenWhileABackupRemovesOldFilesCutsItShort() async throws {
+        try await makeDailyBackups(30)
+        try addWeight()
+        await folder.hold(.remove)
+        async let outcome = runner.run(.finished, now: time(days: 30))
+        await folder.arrival(of: .remove)
+        memory.folderChosen(bookmark: Data([2]), name: "Other")
+        runner.folder = MemoryBackupFolder()
+        await folder.release(.remove)
+
+        #expect(await outcome == .failed)
+        #expect(memory.hasChanges)
+        #expect(memory.last == nil)
     }
 
     @Test func aFolderChosenDuringARefreshIsNotJudgedByTheOldOne() async throws {
@@ -416,6 +541,35 @@ struct BackupRunnerTests {
         #expect(memory.failingSince == nil)
     }
 
+    @Test func aBackupThatIsNoLongerInICloudIsNoticedAfterThreeDays() async throws {
+        await folder.setNewUpload(.uploaded)
+        _ = await runner.run(.finished, now: Self.start)
+        #expect(memory.waitingSince == nil)
+        await folder.setUpload(.waiting)
+        await runner.refresh(now: time(days: 1))
+        await runner.refresh(now: time(days: 4))
+        #expect(memory.waitingSince == time(days: 1))
+        #expect(notice(at: time(days: 4)) == .notReachingICloud)
+
+        await folder.setUpload(.uploaded)
+        await runner.refresh(now: time(days: 4))
+        #expect(notice(at: time(days: 4)) == nil)
+    }
+
+    /// A new file waits at first, and only later iOS says that there is no space for it either.
+    @Test func newBackupsDoNotHideThatICloudIsFull() async throws {
+        for day in 0..<4 {
+            let now = time(days: Double(day))
+            try addWeight()
+            #expect(await runner.run(.finished, now: now) == .written)
+            #expect(memory.problem == (day == 0 ? nil : .iCloudFull))
+            await folder.setUpload(.iCloudFull)
+            await runner.refresh(now: now)
+            #expect(memory.failingSince == Self.start)
+        }
+        #expect(notice(at: time(days: 3)) == .stopped)
+    }
+
     // MARK: Looking at the folder
 
     @Test(arguments: folderProblems)
@@ -468,6 +622,51 @@ struct BackupRunnerTests {
         #expect(memory.problem == problem)
         #expect(memory.failingSince == time(days: 1))
         #expect(notice(at: time(days: 4)) == .stopped)
+    }
+
+    /// The folder can't be reached for a moment every second day. That passes, but writing never works.
+    @Test(arguments: [true, false])
+    func aPassingProblemWithTheFolderDoesNotHideOneWithWriting(seenByRefresh: Bool) async throws {
+        await folder.setNewUpload(.uploaded)
+        _ = await runner.run(.finished, now: Self.start)
+        try addWeight()
+        await folder.fail(.write, with: .phoneFull)
+        for day in stride(from: 1.0, through: 5, by: 2) {
+            await runner.refresh(now: time(days: day))
+            #expect(await runner.run(.changes, now: time(days: day)) == .failed)
+            await folder.fail(.files, with: .iCloudOff)
+            if seenByRefresh {
+                await runner.refresh(now: time(days: day + 1))
+            } else {
+                #expect(await runner.run(.changes, now: time(days: day + 1)) == .failed)
+            }
+            #expect(memory.problem == .iCloudOff)
+            await folder.fail(.files, with: nil)
+        }
+        await runner.refresh(now: time(days: 7))
+        #expect(await runner.run(.changes, now: time(days: 7)) == .failed)
+        #expect(memory.problem == .phoneFull)
+        #expect(memory.failingSince == time(days: 1))
+        #expect(notice(at: time(days: 7)) == .stopped)
+    }
+
+    /// The phone's clock was a year ahead when it began. The line mustn't wait for that date.
+    @Test(arguments: [true, false])
+    func aDateFromAWrongClockIsPutRight(byRefresh: Bool) async throws {
+        try addWeight()
+        await folder.fail(.write, with: .phoneFull)
+        #expect(await runner.run(.changes, now: time(days: 365)) == .failed)
+        memory.waitingSince = time(days: 365)
+        memory.noFolderSince = time(days: 365)
+
+        if byRefresh {
+            await runner.refresh(now: Self.start)
+        } else {
+            #expect(await runner.run(.changes, now: Self.start) == .failed)
+        }
+        #expect(memory.failingSince == Self.start)
+        #expect(memory.waitingSince == Self.start)
+        #expect(memory.noFolderSince == Self.start)
     }
 
     @Test func aRefreshFromBeforeAFailureDoesNotHideIt() async throws {
@@ -591,6 +790,34 @@ struct BackupRunnerTests {
         await runner.removeOldFiles()
         #expect(memory.replaceable == [good])
         #expect(await folder.names.count == 3)
+    }
+
+    /// The backup that took the place of a good one is broken or was deleted. A newer one with less in it doesn't
+    /// make up for that.
+    @Test(arguments: [true, false])
+    func aGoodBackupStaysWhenTheOneThatReplacedItIsLost(isBroken: Bool) async throws {
+        await folder.setNewUpload(.uploaded)
+        _ = await runner.run(.changes, now: Self.start)
+        let good = try #require(memory.last?.fileName)
+        await folder.setNewUpload(.waiting)
+        try addWeight()
+        _ = await runner.run(.changes, now: time(hours: 1))
+        #expect(memory.replaceable == [good])
+        let replacement = try #require(memory.last?.fileName)
+        if isBroken {
+            await folder.damage(replacement)
+            #expect(await runner.run(.manual, now: time(hours: 2)) == .failed)
+        } else {
+            await folder.lose(replacement)
+        }
+
+        try removeAWeight()
+        try removeAWeight()
+        await folder.setUpload(.uploaded)
+        await folder.setNewUpload(.uploaded)
+        #expect(await runner.run(.changes, now: time(hours: 3)) == .written)
+        await runner.removeOldFiles()
+        #expect(await folder.names.contains(good))
     }
 
     /// Files that failed don't count towards the 30, or a month of them would push out every good one.
