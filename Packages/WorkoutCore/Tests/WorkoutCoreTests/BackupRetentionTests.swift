@@ -25,7 +25,7 @@ struct BackupRetentionTests {
     }
 
     private func removable(
-        _ files: [StoredFile], last: String? = nil, replaceable: Set<String> = []
+        _ files: [StoredFile], last: String?, replaceable: Set<String> = []
     ) -> [String] {
         BackupRetention.removable(files, install: Self.install, last: last, replaceable: replaceable)
     }
@@ -91,66 +91,113 @@ struct BackupRetentionTests {
 
     @Test func keepsThirty() {
         let files = (1...35).map { file($0) }.shuffled()
-        #expect(removable(files) == [5, 4, 3, 2, 1].map { name($0) })
+        #expect(removable(files, last: name(35)) == [5, 4, 3, 2, 1].map { name($0) })
     }
 
     @Test(arguments: [UploadState.waiting, .iCloudFull, .unknown])
     func nothingWhileWaiting(upload: UploadState) {
-        let files = (1...100).map { file($0, upload: upload) }
-        #expect(removable(files, replaceable: Set(files.map(\.fileName))).isEmpty)
+        let files = (1...100).map { file($0, kind: .changes, upload: upload) }
+        #expect(removable(files, last: name(100, kind: .changes), replaceable: Set(files.map(\.fileName))).isEmpty)
     }
 
     @Test func filesNotYetUploadedDoNotCountTowardsThirty() {
         let files = (1...30).map { file($0) } + (31...35).map { file($0, upload: .waiting) }
-        #expect(removable(files).isEmpty)
+        #expect(removable(files, last: name(35)).isEmpty)
+    }
+
+    @Test func oldOnesGoWhileTheNewestIsStillWaiting() {
+        let files = (1...31).map { file($0) } + [file(32, upload: .waiting)]
+        #expect(removable(files, last: name(32)) == [name(1)])
     }
 
     @Test func otherInstallations() {
-        let others = (1...30).map { file($0, install: "00000000") }
+        let others = (1...30).map { file($0, kind: .changes, install: "00000000") }
         let own = (31...70).map { file($0) }
-        let result = removable(others + own, replaceable: Set(others.map(\.fileName)))
+        let result = removable(others + own, last: name(70), replaceable: Set(others.map(\.fileName)))
         #expect(result == (31...40).reversed().map { name($0) })
     }
 
     @Test func fullestStays() {
-        let files = [file(1, workouts: 48)] + (2...41).map { file($0) }
-        let result = removable(files, replaceable: [name(1, workouts: 48)])
+        let old = file(1, workouts: 48, kind: .changes)
+        let files = [old] + (2...41).map { file($0) }
+        let result = removable(files, last: name(41), replaceable: [old.fileName])
         #expect(result == (2...11).reversed().map { name($0) })
     }
 
     @Test func onlyTheNewestOfTheFullestStays() {
         let files = (1...2).map { file($0, workouts: 48) } + (3...33).map { file($0) }
-        #expect(removable(files) == [name(3), name(1, workouts: 48)])
+        #expect(removable(files, last: name(33)) == [name(3), name(1, workouts: 48)])
     }
 
     @Test func replaceable() {
-        let files = [file(1), file(2), file(3)]
-        #expect(removable(files, replaceable: [name(2)]) == [name(2)])
+        let files = [file(1), file(2, kind: .changes), file(3)]
+        let second = name(2, kind: .changes)
+        #expect(removable(files, last: name(3), replaceable: [second]) == [second])
+    }
+
+    @Test(arguments: [BackupKind.finished, .manual])
+    func onlyABackupOfChangesIsReplaceable(kind: BackupKind) {
+        let files = [file(1, kind: kind), file(2)]
+        #expect(removable(files, last: name(2), replaceable: [name(1, kind: kind)]).isEmpty)
     }
 
     @Test func replaceableStaysWithoutANewerUploadedOwnFile() {
-        let files = [file(1), file(2, upload: .waiting), file(3, install: "00000000")]
-        #expect(removable(files, replaceable: [name(1)]).isEmpty)
+        let files = [file(1, kind: .changes), file(2, upload: .waiting), file(3, install: "00000000")]
+        #expect(removable(files, last: name(2), replaceable: [name(1, kind: .changes)]).isEmpty)
     }
 
     /// Two files of the same second: neither is newer, so neither replaces the other.
     @Test func replaceableStaysBesideAFileOfTheSameDate() {
-        let files = [file(1), file(1, kind: .manual)]
-        #expect(removable(files, replaceable: Set(files.map(\.fileName))).isEmpty)
+        let files = [file(1, workouts: 1, kind: .changes), file(1, kind: .changes)]
+        let result = removable(files, last: files[1].fileName, replaceable: Set(files.map(\.fileName)))
+        #expect(result.isEmpty)
     }
 
     @Test func filesOfTheSameDateAreOrderedByName() {
         let tied = [file(1, kind: .changes), file(1, kind: .manual)]
         let files = tied + (2...30).map { file($0) }
-        #expect(removable(files) == [name(1, kind: .changes)])
-        #expect(removable(files.reversed()) == [name(1, kind: .changes)])
+        #expect(removable(files, last: name(30)) == [name(1, kind: .changes)])
+        #expect(removable(files.reversed(), last: name(30)) == [name(1, kind: .changes)])
+    }
+
+    // MARK: A wrong clock
+
+    @Test(arguments: [nil, "My backup.json"])
+    func nothingGoesWithoutKnowingTheLastBackup(last: String?) {
+        let files = (1...35).map { file($0) }
+        #expect(removable(files, last: last).isEmpty)
     }
 
     /// Review Focus 2: the clock was set back, so the backup just written looks like the oldest.
     @Test func clockSetBack() {
-        let files = (1...35).map { file($0) }
-        let result = removable(files, last: name(1), replaceable: [name(1)])
-        #expect(result == [5, 4, 3, 2].map { name($0) })
+        let files = (1...35).map { file($0, kind: .changes) }
+        let first = name(1, kind: .changes)
+        #expect(removable(files, last: first, replaceable: [first]).isEmpty)
+    }
+
+    /// The new one hasn't gone up, so the one before it is the newest content iCloud has.
+    @Test func clockSetBackWhileTheNewBackupIsWaiting() {
+        let files = [file(1), file(2, upload: .waiting)] + (10...39).map { file($0) }
+        #expect(removable(files, last: name(2)).isEmpty)
+    }
+
+    /// A file dated in the future is not a newer copy of anything.
+    @Test func aFileFromTheFutureReplacesNothing() {
+        let files = [file(1, kind: .changes), file(2, kind: .changes, upload: .waiting), file(100)]
+        let result = removable(
+            files, last: name(2, kind: .changes), replaceable: [name(1, kind: .changes)])
+        #expect(result.isEmpty)
+    }
+
+    @Test(arguments: [UploadState.uploaded, .waiting, .iCloudFull, .unknown])
+    func aLaterOwnFileInAnyStateStopsRemoval(upload: UploadState) {
+        let files = (1...35).map { file($0) } + [file(36, upload: upload)]
+        #expect(removable(files, last: name(35)).isEmpty)
+    }
+
+    @Test func aLaterFileOfAnotherInstallationStopsNothing() {
+        let files = (1...31).map { file($0) } + [file(100, install: "00000000")]
+        #expect(removable(files, last: name(31)) == [name(1)])
     }
 
     /// Review Focus 5: a copy or a file the user renamed is theirs.
@@ -158,6 +205,6 @@ struct BackupRetentionTests {
         let copy = name(0).replacing(".json", with: " 2.json")
         let renamed = [copy, "My backup.json"].map { StoredFile(fileName: $0, upload: .uploaded) }
         let files = renamed + (1...31).map { file($0) }
-        #expect(removable(files, replaceable: Set(renamed.map(\.fileName))) == [name(1)])
+        #expect(removable(files, last: name(31), replaceable: Set(renamed.map(\.fileName))) == [name(1)])
     }
 }
