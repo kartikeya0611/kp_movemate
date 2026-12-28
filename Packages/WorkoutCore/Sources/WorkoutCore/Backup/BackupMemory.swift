@@ -35,9 +35,10 @@ public final class BackupMemory {
         case last = "backupLast"
         case hasChanges = "backupHasChanges"
         case runStartedAt = "backupRunStartedAt"
+        case isRequested = "backupIsRequested"
         case finishedCount = "backupFinishedCount"
         case problem = "backupProblem"
-        case problemNeedsBackup = "backupProblemNeedsBackup"
+        case runProblem = "backupRunProblem"
         case failingSince = "backupFailingSince"
         case waitingSince = "backupWaitingSince"
         case replaceable = "backupReplaceable"
@@ -67,13 +68,14 @@ public final class BackupMemory {
     }
 
     /// Another folder, or the same one chosen again. What was known about the backups in the old one goes, so
-    /// the next backup is written whatever the data is. What is about the data itself stays.
+    /// the next backup is written whatever the data is. What is about the data itself stays, and so does a backup
+    /// the user asked for.
     public func folderChosen(bookmark: Data, name: String) {
         self.bookmark = bookmark
         folderName = name
         last = nil
         problem = nil
-        problemNeedsBackup = false
+        runProblem = nil
         failingSince = nil
         waitingSince = nil
         noFolderSince = nil
@@ -109,14 +111,21 @@ public final class BackupMemory {
         set { set(newValue, .runStartedAt) }
     }
 
+    /// Whether the user asked for a backup that isn't made yet. Then one is owed even of data that is untouched.
+    /// `hasChanges` is set too for as long as no run is under way.
+    var isRequested: Bool {
+        get { defaults.bool(forKey: Key.isRequested.rawValue) }
+        set { defaults.set(newValue, forKey: Key.isRequested.rawValue) }
+    }
+
     /// How many finished workouts there were when last looked at. More than that means one was finished.
     public var finishedCount: Int? {
         get { value(.finishedCount) }
         set { set(newValue, .finishedCount) }
     }
 
-    /// The checksum of the starter data, or of what was just restored. While the data is still that, there is
-    /// nothing of the user's to back up.
+    /// The checksum of the starter data, or of what was just restored. While the data is still that, nothing of
+    /// the user's can be lost by restoring, and without a backup yet, none is made unless they ask for one.
     public var untouchedChecksum: String? {
         get { value(.untouchedChecksum) }
         set { set(newValue, .untouchedChecksum) }
@@ -141,11 +150,12 @@ public final class BackupMemory {
         set { set(newValue, .problem) }
     }
 
-    /// Whether only a backup that works ends `problem`, because making one has failed since the last that did.
-    /// False when all that is wrong was seen by looking at the folder; then looking again can end it too.
-    var problemNeedsBackup: Bool {
-        get { defaults.bool(forKey: Key.problemNeedsBackup.rawValue) }
-        set { defaults.set(newValue, forKey: Key.problemNeedsBackup.rawValue) }
+    /// What went wrong with making a backup since the last one that worked, and only one that works ends it. While
+    /// the folder can't be reached, `problem` says that instead, and this again afterwards. Nil when all that is
+    /// wrong was seen by looking at the folder; then looking again can end it too.
+    var runProblem: BackupProblem? {
+        get { value(.runProblem) }
+        set { set(newValue, .runProblem) }
     }
 
     /// When the first problem since the last good backup came up.

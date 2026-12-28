@@ -55,6 +55,12 @@ struct BackupRunnerTests {
         memory.hasChanges = true
     }
 
+    private func removeWeights(of kilos: Double) throws {
+        try context.fetch(FetchDescriptor<BodyMetric>()).filter { $0.weightKg == kilos }.forEach(context.delete)
+        try context.save()
+        memory.hasChanges = true
+    }
+
     private var storeData: BackupData {
         get throws { try BackupReader.readAll(in: ModelContext(context.container)) }
     }
@@ -180,16 +186,110 @@ struct BackupRunnerTests {
         #expect(await folder.names == [try #require(memory.last?.fileName)])
     }
 
-    /// There is nothing of the user's to lose, so backups haven't stopped.
-    @Test func aBackupByHandThatFailedIsForgottenWhileTheDataIsUntouched() async throws {
+    /// The user asked for it, so it is made as soon as it can be, though nothing of theirs is in it yet.
+    @Test func aBackupOfStarterDataAskedForInVainIsMadeByTheNextRun() async throws {
         memory.untouchedChecksum = try BackupFile.checksum(of: try storeData)
         await folder.fail(.write, with: .phoneFull)
         #expect(await runner.run(.manual, now: Self.start) == .failed)
-        #expect(memory.problem == .phoneFull)
+        #expect(await runner.run(.changes, now: time(days: 3)) == .failed)
+        #expect(notice(at: time(days: 3)) == .stopped)
+
+        await folder.fail(.write, with: nil)
+        #expect(await runner.run(.changes, now: time(days: 4)) == .written)
+        #expect(memory.problem == nil)
+        #expect(notice(at: time(days: 4)) == nil)
+        #expect(memory.hasChanges == false)
+        #expect(memory.isRequested == false)
+    }
+
+    /// Restored from a folder outside iCloud Drive, so the only backup is one that would be lost with the phone.
+    private func restoreAndChooseAFolder() throws {
+        memory.untouchedChecksum = try BackupFile.checksum(of: try storeData)
+        memory.noFolderSince = Self.start
+        memory.folderChosen(bookmark: Data([2]), name: "Workout Backups")
+    }
+
+    @Test func restoredDataIsOwedABackupInTheNewFolderUntilItIsMade() async throws {
+        try restoreAndChooseAFolder()
+        await folder.fail(.write, with: .phoneFull)
+        #expect(await runner.run(.manual, now: Self.start) == .failed)
+        for day in 1...5 {
+            let now = time(days: Double(day))
+            await runner.refresh(now: now)
+            #expect(await runner.run(.changes, now: now) == .failed)
+            #expect(memory.problem == .phoneFull)
+            #expect(memory.hasChanges)
+            #expect(notice(at: now) == (day < 3 ? nil : .stopped))
+        }
+
+        await folder.fail(.write, with: nil)
+        #expect(await runner.run(.changes, now: time(days: 6)) == .written)
+        #expect(memory.problem == nil)
+    }
+
+    @Test func restoredDataIsStillOwedABackupAfterThePassingProblemThatStoppedIt() async throws {
+        try restoreAndChooseAFolder()
+        await folder.fail(.files, with: .iCloudOff)
+        #expect(await runner.run(.manual, now: Self.start) == .failed)
+        await folder.fail(.files, with: nil)
+        await runner.refresh(now: time(hours: 1))
+        #expect(memory.problem == nil)
+        #expect(memory.hasChanges)
+
+        #expect(await runner.run(.changes, now: time(hours: 1)) == .written)
+        #expect(await folder.names.count == 1)
+    }
+
+    @Test func aBackupByHandCutOffByTheAppClosingIsMadeAtTheNextLaunch() async throws {
+        try restoreAndChooseAFolder()
+        await folder.hold(.files)
+        async let outcome = runner.run(.manual, now: Self.start)
+        await folder.arrival(of: .files)
+        let laterMemory = BackupMemory(defaults: defaults.copy())
+        await folder.release(.files)
+        _ = await outcome
+
+        let laterRunner = try Self.runner(context.container, laterMemory)
+        let laterFolder = MemoryBackupFolder()
+        laterRunner.folder = laterFolder
+        #expect(laterMemory.hasChanges)
+        #expect(await laterRunner.run(.changes, now: time(hours: 1)) == .written)
+        #expect(await laterFolder.names.count == 1)
+        #expect(laterMemory.problem == nil)
+    }
+
+    /// The file was written, but in the folder the user has just replaced.
+    @Test func aBackupByHandIsStillOwedWhenAnotherFolderIsChosenAtItsEnd() async throws {
+        try restoreAndChooseAFolder()
+        await folder.hold(.write)
+        async let outcome = runner.run(.manual, now: Self.start)
+        await folder.arrival(of: .write)
+        await folder.hold(.files)
+        await folder.release(.write)
+        await folder.arrival(of: .files)
+        #expect(memory.last != nil)
+        let newFolder = MemoryBackupFolder()
+        memory.folderChosen(bookmark: Data([3]), name: "Other")
+        runner.folder = newFolder
+        await folder.release(.files)
+        #expect(await outcome == .failed)
+
+        #expect(await runner.run(.changes, now: time(hours: 1)) == .written)
+        #expect(await newFolder.names.count == 1)
+    }
+
+    /// The only change was taken back, and nobody asked for a backup. Nothing is owed, so backups haven't stopped.
+    @Test func aProblemEndsWhenTheDataIsUntouchedAgain() async throws {
+        memory.untouchedChecksum = try BackupFile.checksum(of: try storeData)
+        try addWeight()
+        await folder.fail(.write, with: .phoneFull)
+        #expect(await runner.run(.changes, now: Self.start) == .failed)
+        try removeWeights(of: 71)
 
         #expect(await runner.run(.changes, now: time(days: 1)) == .upToDate)
         #expect(memory.problem == nil)
         #expect(memory.failingSince == nil)
+        #expect(await folder.names.isEmpty)
     }
 
     @Test func aMissingFolderIsShownAlsoWhileTheDataIsUntouched() async throws {
@@ -326,10 +426,7 @@ struct BackupRunnerTests {
         try addWeight()
         await folder.fail(.write, with: .phoneFull)
         #expect(await runner.run(.changes, now: time(hours: 1)) == .failed)
-        let added = try #require(try context.fetch(
-            FetchDescriptor<BodyMetric>(predicate: #Predicate { $0.weightKg == 71 })).first)
-        context.delete(added)
-        try context.save()
+        try removeWeights(of: 71)
 
         #expect(await runner.run(.changes, now: time(hours: 2)) == .upToDate)
         #expect(memory.problem == nil)
@@ -648,6 +745,26 @@ struct BackupRunnerTests {
         #expect(memory.problem == .phoneFull)
         #expect(memory.failingSince == time(days: 1))
         #expect(notice(at: time(days: 7)) == .stopped)
+    }
+
+    /// While the folder can't be reached that is what to fix first. Then the older problem is still there.
+    @Test(arguments: [true, false])
+    func theProblemWithWritingIsShownAgainOnceTheFolderIsBack(seenByRefresh: Bool) async throws {
+        await folder.fail(.write, with: .phoneFull)
+        #expect(await runner.run(.finished, now: Self.start) == .failed)
+        await folder.fail(.files, with: .iCloudOff)
+        if seenByRefresh {
+            await runner.refresh(now: time(days: 1))
+        } else {
+            #expect(await runner.run(.changes, now: time(days: 1)) == .failed)
+        }
+        #expect(memory.problem == .iCloudOff)
+
+        await folder.fail(.files, with: nil)
+        await runner.refresh(now: time(days: 3))
+        #expect(memory.problem == .phoneFull)
+        #expect(memory.failingSince == Self.start)
+        #expect(notice(at: time(days: 3)) == .stopped)
     }
 
     /// The phone's clock was a year ahead when it began. The line mustn't wait for that date.
