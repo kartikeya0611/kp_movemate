@@ -108,3 +108,28 @@ func makeFinishedBackupData() -> BackupData {
     }
     return data
 }
+
+/// A made-up backup file, under the name the app gives it.
+struct MadeBackup {
+    let name: String
+    let bytes: Data
+}
+
+/// Made by another installation unless `install` says otherwise.
+func makeBackupFile(
+    _ data: BackupData, at date: Date, kind: BackupKind = .finished, install: String = "0123abcd"
+) throws -> MadeBackup {
+    MadeBackup(
+        name: BackupName(date: date, workouts: data.workouts.count, kind: kind, install: install).fileName,
+        bytes: try BackupFile.encode(data, createdAt: date, appVersion: "0.1.0", install: install).bytes)
+}
+
+/// The made-up finished data with only its first workouts, and what belongs to them.
+func makeBackupData(workouts: Int) -> BackupData {
+    var data = makeFinishedBackupData()
+    data.workouts = Array(data.workouts.prefix(workouts))
+    let ids = Set(data.workouts.map(\.id))
+    data.workoutExercises.removeAll { $0.workout.map { !ids.contains($0) } ?? false }
+    data.workoutSets.removeAll { $0.workout.map { !ids.contains($0) } ?? false }
+    return data
+}

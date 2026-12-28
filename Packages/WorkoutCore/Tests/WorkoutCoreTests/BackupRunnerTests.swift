@@ -398,6 +398,57 @@ struct BackupRunnerTests {
         _ = await outcome
     }
 
+    // MARK: While a restore isn't completed
+
+    private var record: RestoreRecord {
+        RestoreRecord(last: LastBackup(
+            fileName: "a", date: Self.start, checksum: "00", counts: BackupCounts(workouts: 1, planDays: 1, bodyMetrics: 1),
+            kind: .finished, upload: .unknown))
+    }
+
+    /// The store may hold neither the user's data nor the backup. That must never become the newest backup.
+    @Test(arguments: [BackupKind.finished, .changes, .manual], [true, false])
+    func nothingIsBackedUpOrRemovedWhileARestoreIsUnfinished(kind: BackupKind, isReadable: Bool) async throws {
+        for day in 0..<33 {
+            let name = BackupName(date: time(days: Double(day)), workouts: 4, kind: .finished, install: memory.install)
+            await folder.add(name.fileName)
+        }
+        let newest = try #require(await folder.names.last)
+        memory.last = LastBackup(
+            fileName: newest, date: time(days: 32), checksum: "00",
+            counts: BackupCounts(workouts: 4, planDays: 3, bodyMetrics: 3), kind: .finished, upload: .uploaded)
+        if isReadable {
+            memory.restore = record
+        } else {
+            defaults.set(Data("nonsense".utf8), forKey: BackupMemory.Key.restore.rawValue)
+        }
+
+        #expect(await runner.run(kind, now: time(days: 40)) == .failed)
+        await runner.removeOldFiles()
+        #expect(await folder.calls.isEmpty)
+        #expect(memory.problem == nil)
+        #expect(memory.failingSince == nil)
+        #expect(memory.hasChanges)
+
+        // Nothing but the restore held them back.
+        memory.restore = nil
+        await runner.removeOldFiles()
+        #expect(await folder.names.count == 30)
+        #expect(await runner.run(kind, now: time(days: 40)) == .written)
+    }
+
+    @Test func aBackupUnderWayWhenARestoreBeginsIsCutShort() async throws {
+        await folder.hold(.files)
+        async let outcome = runner.run(.finished, now: Self.start)
+        await folder.arrival(of: .files)
+        memory.restore = record
+        await folder.release(.files)
+        #expect(await outcome == .failed)
+        #expect(await folder.names.isEmpty)
+        #expect(memory.problem == nil)
+        #expect(memory.last == nil)
+    }
+
     // MARK: Problems
 
     @Test(arguments: allProblems, [MemoryBackupFolder.Step.files, .write, .read])

@@ -267,6 +267,16 @@ public final class MuseMemory {
         lastUpdate = nil
     }
 
+    /// The whole store was replaced by a backup, so nothing about earlier updates fits the plan any more. What was sent
+    /// is compared afresh too. The connection, the plans already handled and the results not yet reported stay.
+    public func forgetPlanUpdates() {
+        forgetUpdate()
+        removalQuestion = nil
+        problem = nil
+        batchHasChangedPlan = false
+        lastSentFingerprint = nil
+    }
+
     // MARK: Storing
 
     private func value<Value: Decodable>(_ key: Key) -> Value? {

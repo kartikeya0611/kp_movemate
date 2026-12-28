@@ -9,7 +9,7 @@ import OSLog
 /// A rest started on the Watch is shown here too, but normally only the Watch announces its end (`AlertPolicy`).
 @Observable @MainActor
 public final class RestController: RestHolding {
-    private static let storageKey = "restTimer"
+    static let storageKey = "restTimer"
     private static let askedKey = "askedNotificationPermission"
     private static let logger = Logger(subsystem: "io.github.kartikeya0611.workout", category: "workout")
 

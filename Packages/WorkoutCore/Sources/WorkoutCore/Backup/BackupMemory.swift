@@ -46,6 +46,7 @@ public final class BackupMemory {
         case untouchedChecksum = "backupUntouchedChecksum"
         case noFolderSince = "backupNoFolderSince"
         case startIsChosen = "backupStartIsChosen"
+        case restore = "backupRestore"
     }
 
     private let defaults: UserDefaults
@@ -73,6 +74,10 @@ public final class BackupMemory {
     public func folderChosen(bookmark: Data, name: String) {
         self.bookmark = bookmark
         folderName = name
+        forgetFilesInFolder()
+    }
+
+    private func forgetFilesInFolder() {
         last = nil
         problem = nil
         runProblem = nil
@@ -142,6 +147,54 @@ public final class BackupMemory {
     public var startIsChosen: Bool {
         get { defaults.bool(forKey: Key.startIsChosen.rawValue) }
         set { defaults.set(newValue, forKey: Key.startIsChosen.rawValue) }
+    }
+
+    // MARK: Restoring
+
+    /// The restore under way: written down before the store is touched, and removed as the very last step. Also nil
+    /// when what is stored can't be read, so ask `restoreIsUnfinished` whether there is one.
+    public var restore: RestoreRecord? {
+        get { value(.restore) }
+        set { set(newValue, .restore) }
+    }
+
+    /// Whether a restore was begun and not completed. Then nobody knows whether the store holds the user's data, so
+    /// nothing is backed up, and the user is asked again what to do. True also for a record that can't be read.
+    public var restoreIsUnfinished: Bool {
+        defaults.data(forKey: Key.restore.rawValue) != nil
+    }
+
+    /// The store now holds exactly what `record` says. The file it came from is the newest backup, if its folder is
+    /// the backup folder from now on. Can be done again after being cut off.
+    func dataWasRestored(_ record: RestoreRecord, now: Date) {
+        // From here on, a backup under way counts as cut short, and the files found in the folder are never removed.
+        renewInstall()
+        if let bookmark = record.bookmark, let folderName = record.folderName {
+            folderChosen(bookmark: bookmark, name: folderName)
+        } else {
+            bookmark = nil
+            folderName = nil
+            forgetFilesInFolder()
+            noFolderSince = now
+        }
+        last = record.last
+        finishedCount = record.last.counts.workouts
+        untouchedChecksum = record.last.checksum
+        startIsChosen = true
+        isRequested = false
+        runStartedAt = nil
+        hasChanges = false
+    }
+
+    /// The store was emptied, to start new. The folder stays, but what is in it isn't a backup of what comes now.
+    func dataWasCleared() {
+        renewInstall()
+        last = nil
+        waitingSince = nil
+        noFolderSince = nil
+        replaceable = []
+        finishedCount = 0
+        runStartedAt = nil
     }
 
     // MARK: How backups stand

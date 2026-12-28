@@ -92,13 +92,21 @@ actor MemoryBackupFolder: BackupFolder {
         paused.removeValue(forKey: step)?.resume()
     }
 
+    /// Like the real folder, a call that waits ends at once when its task is cancelled.
     private func pause(_ step: Step) async {
         guard held.remove(step) != nil else { return }
-        await withCheckedContinuation { continuation in
-            paused[step] = continuation
-            waiting.removeValue(forKey: step)?.resume()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                paused[step] = continuation
+                waiting.removeValue(forKey: step)?.resume()
+            }
+        } onCancel: {
+            Task { await release(step) }
         }
     }
+
+    /// What the real folder was seen to throw then.
+    private static let cancelled = BackupProblem.other("NSCocoaErrorDomain 3072")
 
     // MARK: BackupFolder
 
@@ -106,6 +114,7 @@ actor MemoryBackupFolder: BackupFolder {
         calls.append(.files)
         let (files, problem) = (stored.map(\.file), problems[.files])
         await pause(.files)
+        if Task.isCancelled { throw Self.cancelled }
         if let problem { throw problem }
         return files
     }
@@ -126,6 +135,7 @@ actor MemoryBackupFolder: BackupFolder {
         calls.append(.read(fileName))
         let (bytes, problem) = (bytes(of: fileName), problems[.read])
         await pause(.read)
+        if Task.isCancelled { throw Self.cancelled }
         if let problem { throw problem }
         guard let bytes else { throw .other("no such file") }
         return bytes

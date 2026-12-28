@@ -86,14 +86,17 @@ public final class BackupRunner {
         if let date = memory.runStartedAt, date > now { memory.runStartedAt = now }
     }
 
+    /// Nil without a folder, and while a restore isn't completed: what is in the store then may be neither the user's
+    /// data nor the backup, and must not become the newest backup.
     private func start() -> Start? {
-        guard let folder else { return nil }
+        guard let folder, !memory.restoreIsUnfinished else { return nil }
         return Start(folder: folder, folderNumber: folderNumber, install: memory.install, last: memory.last)
     }
 
-    /// Whether the folder, and the installation's mark, are still the ones the call started with.
+    /// Whether the folder, and the installation's mark, are still the ones the call started with. A restore changes the
+    /// mark, and until it is completed nothing counts.
     private func isCurrent(_ start: Start) -> Bool {
-        folderNumber == start.folderNumber && memory.install == start.install
+        folderNumber == start.folderNumber && memory.install == start.install && !memory.restoreIsUnfinished
     }
 
     // MARK: Making a backup
@@ -123,7 +126,7 @@ public final class BackupRunner {
             if let failure = error as? Failure, isCurrent(start) {
                 failed(failure, now: now)
             } else {
-                Self.logger.info("Backup cut short: the folder changed")
+                Self.logger.info("Backup cut short: the folder or the data was replaced")
             }
             return .failed
         }
@@ -223,7 +226,7 @@ public final class BackupRunner {
         }
     }
 
-    /// Runs one step. It fails when the step does, and also when the folder was changed meanwhile.
+    /// Runs one step. It fails when the step does, and also when the folder was changed or a restore began meanwhile.
     private func during<Value>(
         _ step: Step, _ start: Start, _ work: () async throws -> Value
     ) async throws -> Value {

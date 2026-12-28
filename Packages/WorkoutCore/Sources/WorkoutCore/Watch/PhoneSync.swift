@@ -98,6 +98,26 @@ public final class PhoneSync {
         defaults.set(encoded, forKey: Self.storageKey)
     }
 
+    /// The whole store was replaced by a backup: no workout or rest seen before counts any more, and no late tick may
+    /// bring one back. The revision stays, so the Watch takes the next snapshot for newer than the ones it has, and so
+    /// do the commands already dealt with.
+    public func forgetWorkouts() {
+        record.forgetWorkouts()
+        Self.forgetWorkouts(in: defaults)
+    }
+
+    /// The same for the stored record only, for when no `PhoneSync` exists yet.
+    static func forgetWorkouts(in defaults: UserDefaults) {
+        guard defaults.data(forKey: storageKey) != nil else { return }
+        var record = loadRecord(from: defaults)
+        record.forgetWorkouts()
+        if let encoded = try? JSONEncoder().encode(record) {
+            defaults.set(encoded, forKey: storageKey)
+        } else {
+            defaults.removeObject(forKey: storageKey)
+        }
+    }
+
     private static func loadRecord(from defaults: UserDefaults) -> Record {
         guard let data = defaults.data(forKey: storageKey) else { return Record() }
         do {
@@ -156,6 +176,13 @@ extension PhoneSync {
         /// Remembers that a command was dealt with, so the Watch stops sending it.
         mutating func addAppliedCommand(_ id: UUID) {
             appliedCommandIDs = Array((appliedCommandIDs + [id]).suffix(Self.maxCommandIDs))
+        }
+
+        mutating func forgetWorkouts() {
+            info = nil
+            rest = nil
+            changes = [:]
+            closedWorkouts = []
         }
 
         /// Based on the clock, so a reinstalled phone app still counts on from its old snapshots.
