@@ -3,21 +3,24 @@ import SwiftData
 
 /// Writes a backup into a store, and proves that a backup can be restored.
 ///
-/// A restore replaces everything, in one save: the store ends up holding the backup, or stays as it was. The
-/// app's store may only be passed in on the main actor, like every save and delete there; only a temporary
-/// in-memory store is written off it.
+/// A restore replaces everything, in one save: the store ends up holding the backup, or stays as it was. Like
+/// every save and delete in the app, that happens on the main actor; only a temporary in-memory store is
+/// written off it, to prove a backup.
+///
+/// The data must come from `BackupFile.read` or `BackupReader`. Numbers that aren't finite are not refused
+/// here, and the store would not keep them as they are.
 enum BackupRestorer {
     /// Replaces everything in the store with `data`, with the ids it has there. On any error the store is as it
-    /// was. A backup with a repeated id or a link to a row it doesn't have is refused before anything changes.
+    /// was. A backup with a repeated id or a link to a row it doesn't have is refused before any row is touched.
+    @MainActor
     static func replaceAll(in context: ModelContext, with data: BackupData) throws {
-        guard data.linksAreSound else { throw BackupFileError.damaged }
         try PlanEditor.saveOrRollback(in: context) {
-            try deleteEverything(in: context)
-            insert(data, into: context)
+            try replaceUnsaved(in: context, with: data)
         }
     }
 
     /// Empties the store: one save, or nothing.
+    @MainActor
     static func removeAll(in context: ModelContext) throws {
         try PlanEditor.saveOrRollback(in: context) {
             try deleteEverything(in: context)
@@ -29,9 +32,18 @@ enum BackupRestorer {
     @concurrent
     static func proves(_ data: BackupData) async throws -> Bool {
         let container = try WorkoutStore.makeContainer(inMemory: true)
-        try replaceAll(in: ModelContext(container), with: data)
+        let context = ModelContext(container)
+        try replaceUnsaved(in: context, with: data)
+        try context.save()
         // A fresh context, so what is compared is what was saved.
         return try BackupReader.readAll(in: ModelContext(container)) == data.sorted()
+    }
+
+    /// The restore without its save, so the proof runs the same code as a real one.
+    private static func replaceUnsaved(in context: ModelContext, with data: BackupData) throws {
+        guard data.linksAreSound else { throw BackupFileError.damaged }
+        try deleteEverything(in: context)
+        insert(data, into: context)
     }
 
     // MARK: Deleting

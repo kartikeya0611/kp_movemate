@@ -76,8 +76,7 @@ public enum PlanEditor {
     // MARK: Saving
 
     /// Runs `change` and saves once. If either fails, the store is put back as it was, so there is never half an edit.
-    /// Not tied to the main actor, for `BackupRestorer`, which also writes to a temporary store off it.
-    nonisolated static func saveOrRollback(in context: ModelContext, _ change: () throws -> Void) throws {
+    static func saveOrRollback(in context: ModelContext, _ change: () throws -> Void) throws {
         // Edits still waiting are saved first, so a rollback can't lose them.
         if context.hasChanges { try context.save() }
         do {

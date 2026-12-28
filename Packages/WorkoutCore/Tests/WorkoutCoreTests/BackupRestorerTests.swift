@@ -162,6 +162,21 @@ struct BackupRestorerTests {
 
     // MARK: All or nothing
 
+    /// The unfinished workouts with their slots and sets, which the reader leaves out: values and links.
+    private func unfinished(in ctx: ModelContext) throws -> [String] {
+        let open = FetchDescriptor<Workout>(predicate: #Predicate { $0.finishedAt == nil })
+        return try ctx.fetch(open).flatMap { workout in
+            ["\(workout.id) \(workout.title) \(workout.startedAt) \(workout.source) day \(workout.planDay?.id.uuidString ?? "-")"]
+                + workout.sortedExercises.flatMap { slot in
+                    ["slot \(slot.id) of \(slot.exercise?.id.uuidString ?? "-") \(slot.sortOrder) \(slot.targetSets)"]
+                        + slot.sortedSets.map { set in
+                            "set \(set.id) of \(set.exercise?.id.uuidString ?? "-") in \(set.workout?.id.uuidString ?? "-") "
+                                + "\(set.setIndex) \(set.weightKg ?? 0) \(set.reps ?? 0) \(String(describing: set.completedAt))"
+                        }
+                }
+        }
+    }
+
     /// The "save failed … Code=513" lines this prints in the test log are expected.
     @Test func failingSave() throws {
         try withTemporaryStore { url in
@@ -169,20 +184,27 @@ struct BackupRestorerTests {
             try fill(writable)
             // Reading follows every link, so it also shows that none leads to a deleted row.
             let before = try BackupReader.readAll(in: writable)
+            let unfinishedBefore = try unfinished(in: writable)
+            #expect(unfinishedBefore.count == 3)
             let countsBefore = try counts(in: writable)
 
             let readOnly = try makeReadOnlyContext(url: url)
+            @MainActor func expectUnchanged() throws {
+                #expect(!readOnly.hasChanges)
+                #expect(try BackupReader.readAll(in: readOnly) == before)
+                #expect(try unfinished(in: readOnly) == unfinishedBefore)
+                // Counted after those reads: SwiftData answers the first `fetchCount` after a rolled back delete
+                // wrongly (0, say), though the rows are all there.
+                #expect(try counts(in: readOnly) == countsBefore)
+            }
+
             #expect(throws: (any Error).self) {
                 try BackupRestorer.replaceAll(in: readOnly, with: makeFinishedBackupData())
             }
-            #expect(!readOnly.hasChanges)
-            #expect(try BackupReader.readAll(in: readOnly) == before)
-            #expect(try counts(in: readOnly) == countsBefore)
+            try expectUnchanged()
 
             #expect(throws: (any Error).self) { try BackupRestorer.removeAll(in: readOnly) }
-            #expect(!readOnly.hasChanges)
-            #expect(try BackupReader.readAll(in: readOnly) == before)
-            #expect(try counts(in: readOnly) == countsBefore)
+            try expectUnchanged()
         }
     }
 
