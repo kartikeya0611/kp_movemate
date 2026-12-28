@@ -82,15 +82,6 @@ struct BackupReaderTests {
         try ctx.save()
     }
 
-    /// The made-up backup without its unfinished workout, which a backup never holds.
-    private func finishedData() -> BackupData {
-        var data = makeBackupData()
-        for index in data.workouts.indices where data.workouts[index].finishedAt == nil {
-            data.workouts[index].finishedAt = data.workouts[index].startedAt.addingTimeInterval(60)
-        }
-        return data
-    }
-
     private func filled(_ data: BackupData) throws -> ModelContainer {
         let container = try makeContainer()
         try insert(data, into: ModelContext(container))
@@ -98,15 +89,15 @@ struct BackupReaderTests {
     }
 
     @Test func everyField() async throws {
-        let container = try filled(finishedData())
+        let container = try filled(makeFinishedBackupData())
 
         let read = try await BackupReader(modelContainer: container).read()
 
-        #expect(read == finishedData().sorted())
+        #expect(read == makeFinishedBackupData().sorted())
     }
 
     @Test func readAllMatchesRead() async throws {
-        let container = try filled(finishedData())
+        let container = try filled(makeFinishedBackupData())
         let read = try await BackupReader(modelContainer: container).read()
 
         let inMainContext = try BackupReader.readAll(in: container.mainContext)
@@ -148,7 +139,7 @@ struct BackupReaderTests {
 
     /// Every way a slot or set can be missing its workout or slot.
     @Test func rowsWithoutParents() async throws {
-        var data = finishedData()
+        var data = makeFinishedBackupData()
         let finished = data.workouts[0].id
         let orphanSlot = data.workoutExercises[2].id
         func set(_ number: Int, workout: UUID?, slot: UUID?) -> WorkoutSetRow {

@@ -99,3 +99,12 @@ func makeBackupData() -> BackupData {
             BodyMetricRow(id: backupID(703), measuredAt: moment(49), weightKg: 70.6, waistCm: nil),
         ])
 }
+
+/// The made-up backup with its unfinished workout finished, because a backup never holds an unfinished one.
+func makeFinishedBackupData() -> BackupData {
+    var data = makeBackupData()
+    for index in data.workouts.indices where data.workouts[index].finishedAt == nil {
+        data.workouts[index].finishedAt = data.workouts[index].startedAt.addingTimeInterval(60)
+    }
+    return data
+}
