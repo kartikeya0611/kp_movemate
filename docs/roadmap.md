@@ -21,6 +21,7 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 10 | Cloud backup and restore | **In progress** (2026-12-29), branch `slice-10-backup`. Brief: `docs/slices/slice-10-brief.md` | n/a | n/a |
 | 11 | Known issues: go through the backlog's defects and missing tests | **Planned**, asked for by the user (2026-12-26). After 9 and 10; brief not written | n/a | n/a |
 | 12 | Gym fixes: one "Rest over" instead of two, a countdown for treadmill and other cardio, less tapping on the Watch | **Asked for by the user after a gym session (2026-12-29).** Order to be confirmed; brief not written. Notes below, "Slice 12" | n/a | n/a |
+| 13 | New look for the whole app, with a muscle map | **Asked for by the user (2026-12-29).** Proposed: together with slice 9, so the Plan tab is designed once. To be confirmed; brief not written. Notes below, "Slice 13" | n/a | n/a |
 
 ## Open follow-ups
 
@@ -76,6 +77,11 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 - **Cardio countdown.** Treadmill and other cardio rows have only a minutes box and a tick; `RestRules` starts no timer for them. The user wants to start a countdown from the row's minutes and be told when it ends, also with the phone locked. To settle: whether the end ticks the row, pausing, and stopping early.
 - **The Watch keeps showing Apple's Workout app,** so the timer or next set takes 2 or 3 touches. **Decided by the user (2026-12-29): Apple's Workout app keeps running in every session; our app never replaces it.** So Apple's screen stays in front, and the goal is only fewer touches and a rest end that is felt without looking. To check on the user's Watch: the Live Activity settings for our app (Watch app on the iPhone, Smart Stack), and later, once the Watch is registered, our own Watch app's buzz while Apple's app runs.
 - AlarmKit was looked at: its alert breaks through silent mode and shows on the Watch, but has to be stopped by hand. Perhaps right for the treadmill, too much for every rest.
+
+**Slice 13: the look (user, 2026-12-29).** "Fine and easy to use", but no wow; it should look like an app people would pay for.
+- **Muscle map:** show which muscles were trained on a day and highlight them on a body, from that day's workouts. Every exercise already has `primaryMuscles` (20 names in the seed plan, without cardio), but no secondary muscles. Muse can add other names, so an unknown one needs a fallback. The body drawing must be our own or freely licensed.
+- **Seen by the coordinator:** the exercise pictures come from two sources with different styles, and some have an unconfirmed licence. One accent colour and similar dark cards everywhere.
+- Still holds: clean screens, nothing that needs explaining, mockups approved first, $0, Apple frameworks, light on memory.
 
 **Slice 11 takes the defects and missing tests from the lists below.** New features there (equipment variants, reading Apple Health) stay in the backlog until the user picks them.
 
