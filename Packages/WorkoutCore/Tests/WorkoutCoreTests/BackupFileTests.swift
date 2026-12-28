@@ -159,6 +159,23 @@ struct BackupFileTests {
         }
     }
 
+    @Test func onlyWhitespaceMayFollowTheFile() throws {
+        let data = makeBackupData()
+        let bytes = try encode(data).bytes
+
+        for tail in ["\n", " \t\r\n"] {
+            #expect(try BackupFile.read(bytes + Data(tail.utf8)).data == data.sorted())
+        }
+        for tail in ["x", "\n{", " ,", "\u{0}", "\n\u{0}\u{0}", "\u{A0}", "\u{C}"] {
+            expectRefused(bytes + Data(tail.utf8), .damaged, "followed by \(tail.debugDescription)")
+        }
+    }
+
+    @Test func thisVersionWithABrokenHeader() {
+        let broken = "{\"header\":{\"format\":\"workout-backup\",\"version\":1},\n\"data\":{}}"
+        expectRefused(Data(broken.utf8), .damaged, "a version 1 stamp and nothing else")
+    }
+
     @Test func badLinks() throws {
         let missing = backupID(999)
         let breakages: [(Comment, (inout BackupData) -> Void)] = [
@@ -211,8 +228,9 @@ struct BackupFileTests {
     }
 
     /// `Fixtures/backup-v1.json` is a version 1 file as the first app wrote it. Never regenerate it: files like it
-    /// are in the user's iCloud, and every later app has to read them. When a field is added to a row, give it its
-    /// empty value here.
+    /// are in the user's iCloud, and every later app has to read them. A new field, model or enum case raises
+    /// `BackupFile.version`; this file then still reads, with the new field empty or at its default, which is
+    /// what to give it here.
     @Test func fixture() throws {
         let url = try #require(Bundle.module.url(forResource: "Fixtures/backup-v1", withExtension: "json"))
 

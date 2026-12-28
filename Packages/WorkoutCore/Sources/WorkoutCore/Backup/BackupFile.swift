@@ -41,6 +41,8 @@ public struct EncodedBackup: Sendable {
 /// format must keep reading every version before it.
 public enum BackupFile {
     static let format = "workout-backup"
+    /// Any new field, model or enum case raises this, because an older app would silently drop it. Every older
+    /// version must stay readable, so a new field is optional, or gets a default when an older file is read.
     static let version = 1
 
     private static let opening = Data(#"{"header":"#.utf8)
@@ -76,9 +78,10 @@ public enum BackupFile {
         let headerEnd = mark?.lowerBound ?? bytes.firstIndex(of: UInt8(ascii: "\n")) ?? bytes.endIndex
         let header = try header(in: bytes[..<headerEnd])
 
-        guard let mark, let end = bytes[mark.upperBound...].lastIndex(of: UInt8(ascii: "}")) else {
-            throw .damaged
-        }
+        // Only JSON's whitespace may follow the closing brace: anything else means the file was changed.
+        guard let mark, let end = bytes[mark.upperBound...].lastIndex(of: UInt8(ascii: "}")),
+              bytes[bytes.index(after: end)...].allSatisfy({ " \t\r\n".utf8.contains($0) })
+        else { throw .damaged }
         let body = bytes[mark.upperBound..<end]
         // The decoder refuses numbers that aren't finite, so those are covered too.
         guard hash(body) == header.checksum,

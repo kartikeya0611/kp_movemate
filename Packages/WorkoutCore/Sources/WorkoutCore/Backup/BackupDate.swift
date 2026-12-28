@@ -1,10 +1,11 @@
 import Foundation
 
 /// Dates as a backup writes them: UTC, such as `2026-12-28T14:10:05Z`, with nine decimals when the seconds
-/// aren't whole. Reading one back gives the identical `Date`.
+/// aren't whole. Reading one back gives the identical `Date`, except for a few values in the one second before
+/// 1 January 2001, which can come back different by the tiniest step. No workout date can be there.
 ///
 /// The whole seconds and the fraction are written apart and added again, from the number `Date` itself holds
-/// (seconds from 2001), so nothing is lost to rounding on the way.
+/// (seconds from 2001), so nothing is lost to rounding on the way (but for that one second).
 enum BackupDate {
     static func text(_ date: Date) -> String {
         let seconds = date.timeIntervalSinceReferenceDate
@@ -12,7 +13,8 @@ enum BackupDate {
         let base = Date(timeIntervalSinceReferenceDate: whole).formatted(.iso8601)
         guard seconds != whole else { return base }
         // Nine decimals give the number back for any date a workout can have. Within a few months of
-        // 1 January 2001 a `Date` is finer than that, so more are written there.
+        // 1 January 2001 a `Date` is finer than that, so more are written there. In the second before it,
+        // even more can't always help, because the fraction is counted from the second before.
         let fraction = seconds - whole
         var places = 9
         var digits = String(format: "%.*f", places, fraction)
