@@ -45,7 +45,7 @@ What was tried on the iPhone first: `docs/slices/slice-10-step-1-results.md`. Se
 - A folder call that never returns holds up backups until the app is restarted. Never seen; the Plan line would come after 3 days.
 - Workouts logged with a build without slice 10 are noticed when slice 10 is back. A plan change or body weight from such a build is backed up only with the next change.
 - `RestoreModel` (which page follows which result) is tested by a few UI tests; its rarer pages were tried only by hand in the simulator.
-- `testFinishedWorkoutIsBackedUp` (UI test) could fail on a very slow computer: it waits a fixed time for the backup. Only the test is affected.
+- `testFinishedWorkoutIsBackedUp` (UI test) could fail on a slow computer: after the workout it doesn't wait for the new backup, only for "Today". Only the test is affected.
 - If a full test run crashes with `_NSCoreDataException`, look first at the tests' `failingSave` contexts, which can outlive their folder.
 
 ## For the next slices

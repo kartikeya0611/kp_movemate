@@ -143,9 +143,12 @@ An exercise that isn't in the guide file (for example one Muse has just added) s
    - *Slice 7b as built (26 Dec 2026):* the Progress tab. The last workout and its new records, what improved since last month, workouts per week for 8 weeks, all exercises by plan day, one exercise over time (a chart and every time it was done), and body weight with an optional waist. Everything is worked out from the logged sets when a screen is shown; nothing new is stored. History's best set now follows the same rule: rows without reps don't count, and 0 kg reads "BW". All unit and UI tests pass. The user's checks on the iPhone are still open; they are in README, "Manual test — slice 7, Progress". Design: `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md`.
 8. **Direct Muse connector** (free-tier cloud inbox).
    - *Slice 8 as built (26 Dec 2026):* section 2, item 6. The Import screen became the Muse screen (speech bubble on the Plan tab), with the connection, Muse's last change with Undo, and importing by hand. One line on the Plan tab says when Muse changed the plan, suggests removing a day, or has a plan waiting. The connection itself was tried with a throwaway Worker and made-up data; the checks of the finished connector on the iPhone and with Muse are in README, "Manual test — slice 8". Design: `docs/superpowers/specs/2026-12-26-slice-8-muse-connector-design.md`.
-9. **Plan tab.** Remove the "+" (Empty Workout), an understandable Muse button, completed days and the next workout, and a calendar behind the week tile. Asked for by the user on 26 Dec 2026; mockups first. *Built after slice 10.*
+9. **Plan tab.** Remove the "+" (Empty Workout), an understandable Muse button, completed days and the next workout, and a calendar behind the week tile. Asked for by the user on 26 Dec 2026; mockups first. *Built with slice 13.*
 10. **Cloud backup and restore.** The app saves a full copy to a folder the user picks in iCloud Drive, and can restore it on a new phone. *Built before slice 9 (user, 26 Dec 2026).* Design: `docs/superpowers/specs/2026-12-28-slice-10-backup-design.md`. Setup and manual test: README, "Backup".
-11. **Known issues.** The defects and missing tests in the backlog of `docs/roadmap.md`.
+11. **Known issues.** *Built last.* The defects and missing tests in the backlog of `docs/roadmap.md`.
+12. **Gym fixes.** One notice when a rest ends, a countdown for cardio, fewer touches on the Watch. *After slice 10.*
+13. **New look,** with a map of the muscles trained that day. *After slice 12, together with slice 9.*
+14. **More exercises and our own animations** with the target muscles highlighted. *After slice 13.*
 
 Rules: one slice per branch/PR; unit tests for timer, import and prefill logic; manual test note for UI.
 

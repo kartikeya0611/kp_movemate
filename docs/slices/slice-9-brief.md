@@ -1,5 +1,7 @@
 # Slice 9 brief: the Plan tab
 
+> **Don't start from this file (2026-12-29).** The Plan tab is now built together with the new look, slice 13. The coordinator will work this brief into `slice-13-brief.md`.
+
 From the coordinator session, 2026-12-26. **Starts after slice 10 (backup) is merged:** read `docs/slices/slice-10-handoff.md` too, and take the test counts from there. You are the worker for this slice. Read this brief, then `CLAUDE.md`, `docs/roadmap.md`, `docs/slices/slice-8-handoff.md` and `App/Plan/PlanHomeView.swift`.
 
 ## Goal
