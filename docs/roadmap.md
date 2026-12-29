@@ -17,11 +17,11 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 6 | HealthKit write | **Parked** by the user (2026-12-25, see Standing decisions) | n/a | n/a |
 | 7 | Lock Screen rest timer (Live Activity), then progress screens and body weight | Done, installed on iPhone. **Most iPhone checks still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`, `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md` | `a2fb213`, `d756125` |
 | 8 | Direct Muse connector (free-tier cloud inbox) | Done, live on Cloudflare, on iPhone, used with real data. **Part of the manual test still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-26-slice-8-muse-connector-design.md` | `d1caa36` |
-| 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **Next, built inside slice 13** (the user's order, 2026-12-29). Its brief, `docs/slices/slice-9-brief.md`, is read together with slice 13's | n/a | n/a |
+| 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **Built in slice 13, part A** (2026-12-30), simulator only. Its brief, `docs/slices/slice-9-brief.md`, is read together with slice 13's | `docs/superpowers/specs/2026-12-30-slice-13-new-look-design.md` | part A of 13 |
 | 10 | Cloud backup and restore | Done, on iPhone; the first real backup is in iCloud Drive. One check at the next gym workout (see Open follow-ups) | `docs/superpowers/specs/2026-12-28-slice-10-backup-design.md` | `19fa1f1` |
 | 11 | Known issues: go through the backlog's defects and missing tests | **Last**, after 14. Brief not written | n/a | n/a |
 | 12 | Gym fixes: one alert when a rest ends, a countdown for treadmill and other cardio, Watch settings | Done, on iPhone, **not yet used in a gym workout** (see Open follow-ups) | `docs/superpowers/specs/2026-12-29-slice-12-gym-fixes-design.md` | in `f634dbe` |
-| 13 | New look for the whole app, with a muscle map, and the Plan tab (slice 9) | **Next.** Brief: `docs/slices/slice-13-brief.md` | n/a | n/a |
+| 13 | New look for the whole app, with a muscle map, and the Plan tab (slice 9) | **Part A built** (2026-12-30; hand-off `docs/slices/slice-13a-handoff.md`), not yet on iPhone. **Parts B and C to come.** Brief: `docs/slices/slice-13-brief.md` | `docs/superpowers/specs/2026-12-30-slice-13-new-look-design.md` | n/a |
 | 14 | Many more exercises, and our own animations with the target muscles highlighted (with a skill to make them) | **After slice 13.** Brief not written. Notes below, "Slice 14" | n/a | n/a |
 
 ## The plan from here (agreed with the user, 2026-12-29)

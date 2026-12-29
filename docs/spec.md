@@ -148,7 +148,9 @@ An exercise that isn't in the guide file (for example one Muse has just added) s
 11. **Known issues.** *Built last.* The defects and missing tests in the backlog of `docs/roadmap.md`.
 12. **Gym fixes.** One notice when a rest ends, a countdown for cardio, fewer touches on the Watch. *After slice 10.*
    - *Slice 12 as built (29 Dec 2026):* when a rest ends, the Lock Screen card itself changes to "Rest over" with the next set and gives the one alert, even if the app was closed. A notification comes only when the card can't be used. A cardio row has a "Start 15 min" button: the time counts down on the workout screen and the card, the end says "Walk done", and Stop or Finish offers to log the minutes really done. Nothing is logged by itself. The best Watch settings are in README; the Watch app is unchanged. No data-model change. Checked in the simulators only; the check on the iPhone and Watch is the user's next workout (README, "Manual test — slice 12"). Hand-off: `docs/slices/slice-12-handoff.md`. Design: `docs/superpowers/specs/2026-12-29-slice-12-gym-fixes-design.md`.
-13. **New look,** with a map of the muscles trained that day. *After slice 12, together with slice 9.*
+13. **New look,** with a map of the muscles trained that day. *After slice 12, together with slice 9.* Built in three parts. Design: `docs/superpowers/specs/2026-12-30-slice-13-new-look-design.md`.
+   - *Part A as built (30 Dec 2026):* orange and the condensed system font; a body drawing with our own checked list of what each exercise trains; the Plan tab with this week, the body, done and next; a calendar; the Day screen. No data-model change and no new dependency. Checked in the simulator only. Hand-off: `docs/slices/slice-13a-handoff.md`.
+   - *Still to come:* part B (the other screens, the Watch colours, icons, the animation for each set) and part C (muscle map, finish screen, Plan animation, the skill for adding an exercise, final checks).
 14. **More exercises and our own animations** with the target muscles highlighted. *After slice 13.*
 
 Rules: one slice per branch/PR; unit tests for timer, import and prefill logic; manual test note for UI.

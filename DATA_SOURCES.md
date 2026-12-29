@@ -100,3 +100,19 @@ Streamed from YouTube in its embedded player; never downloaded or stored. The ID
 | Cable Wood Chop | [Cable Woodchop (High to Low) / Best Exercise for Core / Rotational Movement Patterns](https://www.youtube.com/watch?v=gcGNypjIQDo) | Rob Morgan | 35 s | 285,032 |
 | Treadmill Incline Walk | [How to properly walk on incline on a treadmill](https://www.youtube.com/watch?v=9ccVxEvWtpA) | VIVEHealthandFitness | 44 s | 98,298 |
 | Incline Press Machine (not in the seed plan) | [Incline machine chest press: train your upper chest \| technique and tips](https://www.youtube.com/watch?v=LiDArz1R2NU) | FIT.nl | 20 s | 10,584 |
+
+## The body drawing
+
+`data/body-drawing.json` comes from **MuscleMap** (https://github.com/Jsplice/MuscleMap), commit `170cfac` (15 September 2026), under the MIT licence (`data/body-drawing-LICENSE.txt`). Only the male front and back shapes are used, not its photo bodies. The exact source files are saved in `docs/superpowers/specs/slice-13-mockups/body-source/`.
+
+**What was changed:** the source's own muscle names are partly wrong, so the shapes were matched to our parts by hand; the chest is cut into upper and lower and the biceps into long and short head by our own lines; shapes that belong to no part are drawn and never lit; and the colours are ours. `scripts/make-body-drawing.py` makes the file from the saved source files (`python3 scripts/make-body-drawing.py`); change the parts there, not in the file.
+
+## What each exercise trains
+
+`data/exercise-muscles.json` lists the main target of each exercise, never helper muscles. Each entry says how sure it is:
+
+- **studied:** research shows it. The entry gives the source as a PubMed or PMC number, or an address. Mostly summaries were read, and several studies test a close relative of the exercise.
+- **usual:** the usual gym advice, not confirmed by a study. For biceps and abs the user chose this knowingly.
+- **choice:** our own decision (the treadmill walk lights nothing).
+
+The table and the source numbers are also in `docs/superpowers/specs/2026-12-30-slice-13-new-look-design.md`, "Which part each exercise lights".

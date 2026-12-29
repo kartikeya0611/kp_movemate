@@ -162,7 +162,7 @@ When `inbox/worker.js` changes later, do these five steps again. The data and th
 > - Import your plan by hand first, then the history. That way the workouts are linked to their plan days, and the exercises keep their details.
 
 1. On the iPhone, open **Workout** and go to the **Plan** tab.
-2. Tap the speech bubble at the top right. The **Muse** screen opens.
+2. Tap the **Muse** button at the top right. The **Muse** screen opens.
 3. In **Address**, type `https://YOUR-ADDRESS`. (With `/mcp` at the end it works too.)
 4. In **Key**, paste the **APP** key from your password manager, not Muse's.
 5. Tap **Connect**. The first time, "Connecting…" stays until everything has been sent.
@@ -240,10 +240,10 @@ For workouts you told Muse about before you logged them in the app. The connecti
    ```
 
 2. Copy only the JSON from Muse's answer, from the first `{` to the last `}`.
-3. In the app, tap the speech bubble on the **Plan** tab, then **Paste**.
+3. In the app, tap the **Muse** button on the **Plan** tab, then **Paste**.
 4. In the preview, check the number of workouts, the dates and a few weights. Nothing is saved yet.
 5. Tap **Import**. If Muse sent several blocks, do steps 2 to 5 for each.
-6. Look at **History** and **Progress**. If something is wrong, tap the speech bubble, then **Undo**: it removes what the last import added.
+6. Look at **History** and **Progress**. If something is wrong, tap the **Muse** button, then **Undo**: it removes what the last import added.
 
 The app then sends these workouts to the inbox by itself. Workout notes can't be imported this way.
 
@@ -265,7 +265,7 @@ The app then sends these workouts to the inbox by itself. Workout notes can't be
 
 **Undo**
 
-1. Tap the speech bubble, then **Undo** under **Last change from Muse**. (**Undo these changes** in the list does the same.)
+1. Tap the **Muse** button, then **Undo** under **Last change from Muse**. (**Undo these changes** in the list does the same.)
 2. Tap **Undo Changes**.
 
 - Undo puts the whole plan and the exercise list back as they were before Muse's last update. Changes you made by hand since then go too; the app warns you first.
@@ -295,7 +295,7 @@ Do this if a key may have been seen by someone else.
 2. In Cloudflare, open your Worker's **Settings**. Under **Variables and Secrets**, choose to edit `APP_KEY`.
 3. Paste the new key as its value. If you can't change the value, remove `APP_KEY` and add it again as a **Secret** with the same name.
 4. Select **Deploy**. The old key stops working.
-5. On the iPhone, tap the speech bubble, then **Address and key**.
+5. On the iPhone, tap the **Muse** button, then **Address and key**.
 6. Paste the new key and tap **Connect**. This also switches sharing on.
 
 **Muse's key**
@@ -423,7 +423,7 @@ In Cloudflare and on the Mac:
 You don't need this for everyday plans once Muse is connected. It works without the connection and without internet, and it is the only way to import past workouts.
 Ask Muse for your plan or workout history as JSON. Then either:
 
-- copy the reply, and in the app tap the speech bubble on the Plan tab, then **Paste**; or
+- copy the reply, and in the app tap the **Muse** button on the Plan tab, then **Paste**; or
 - save the `.json` file and tap **Choose File** there, or share it to **Workout** from Files.
 
 Here you always see what will change first. Nothing is saved until you tap **Import**. (Only plans that Muse sends through the connection are applied by themselves.)
@@ -489,9 +489,30 @@ Do these on the iPhone 13 (tick each box). Edit Plan is the pencil button on the
 - [x] Remove a day's last exercise: the editor and the day screen still work, and the day screen says "No exercises yet".
 - [ ] Turn on VoiceOver, then set the largest text size: every control in the editor can be read and used.
 
+## Plan tab
+
+**This week** shows Monday to Sunday with a tick under each day you trained, your body from the front and back, and one card per plan day.
+
+- **Orange** on the body is what you trained this week. A **white outline** is what the next day trains.
+- **Start** with the day's name (for example "Start Legs") starts the next day at once. The next day is the first one in your plan that you haven't done this week.
+- Tap a card to see that day and what each exercise trains; you can start any day from there.
+- Tap the week's dates for the **calendar**. It is also the calendar button on **History**.
+
+### Manual test — slice 13, part A
+
+No separate session: after the update is on your phone, train as usual and notice these things.
+
+- [ ] Your plan, history and backup are as before, and there is no "Welcome".
+- [ ] Before training, the **Start** button names the day you meant to do, and the ticks are under the days you trained.
+- [ ] After the workout, that day's card has a tick, "Next" has moved on, and the body is orange only where you trained.
+- [ ] On the day's screen, each exercise's picture and words match the muscle you feel. Tell Claude about any that looks wrong.
+- [ ] Starting a workout and logging sets is as quick as before, and the app opens without a new pause.
+- [ ] Tap the week's dates: the calendar shows your past workouts, and one opens when you tap it.
+- [ ] In the gym's light, at your usual text size, the orange and the small words are easy to read.
+
 ## Exercise demos
 
-Tap an exercise's picture (the one with the orange play mark) to see how to do it: 2 "Do this" tips, 2 "Avoid this" tips, a YouTube video and "Find on YouTube".
+On a day's screen, tap an exercise's row. Elsewhere, tap its picture (the one with the orange play mark). You see how to do it: 2 "Do this" tips, 2 "Avoid this" tips, a YouTube video and "Find on YouTube".
 The tips are in the app and work offline. The video needs internet, and is streamed: nothing is saved on the phone.
 An exercise with no guide shows Muse's form cues instead, with no video.
 
@@ -504,7 +525,8 @@ An exercise with no guide shows Muse's form cues instead, with no video.
 2. Choose a video that shows the same exercise with correct form, allows embedding, is HD and short, and has healthy views.
    Prefer the channels already used. Watch it once, and check that it agrees with the tips.
 3. Add the video to the table in `DATA_SOURCES.md`.
-4. Run `swift test` (see Tests). It checks that every exercise in `data/seed/plan.json` has 2 + 2 tips and a video ID.
+4. Add the exercise to `data/exercise-muscles.json`: the parts of the body it mainly trains, the words shown, how sure that is (`studied`, `usual` or `choice`) and the source.
+5. Run `swift test` (see Tests). It checks that every exercise in `data/seed/plan.json` has 2 + 2 tips and a video ID, and is in the muscle list.
 
 ### Manual test — slice 5
 
