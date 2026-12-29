@@ -218,7 +218,17 @@ The user asked for this explicitly: the app must stay light and quick on an iPho
 
 ## The skill
 
-`.claude/skills/adding-an-exercise/`: when asked to add an exercise, or when a new one from Muse isn't in the list, Claude researches the main target and its source, adds it to the list by the rules above, adds 2 do and 2 avoid tips and a checked video, renders the drawing to look at it, and runs the tests. `CLAUDE.md` points to it. It runs only when Claude works on the project, not inside the app.
+`.claude/skills/adding-an-exercise/`: when asked to add an exercise, or when a new one from Muse isn't in the list, Claude researches the main target and its source, adds it to the list by the rules above, adds 2 do and 2 avoid tips and a checked video, renders the muscle drawing to look at it, makes the movement drawing (below), and runs the tests. `CLAUDE.md` points to it.
+
+**The movement drawing** (asked for by the user on 2026-12-30). A poor drawing confuses more than none, so an exercise is finished only when its drawing has passed these steps:
+
+1. Read the exercise's own tips and at least one reliable description. Note the start, the finish, and what must stay still.
+2. Choose the viewing angle for this exercise: the one that shows the working joint and the trained muscle best. Don't default to the side.
+3. Draw start and finish with the shared figure, and only the equipment needed to recognise the exercise.
+4. Look at pictures of the start, middle and finish, large and at list size. Compare them with every "do" and "avoid" tip: the drawing must show the "do" and never an "avoid". Lit muscles must match the list.
+5. If it still isn't clear, change the angle or the poses. If that fails, leave the drawing out and tell the user; never ship a doubtful one.
+
+The skill runs only when Claude works on the project, not inside the app.
 
 ## Building it
 
