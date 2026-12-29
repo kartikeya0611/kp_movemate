@@ -34,7 +34,7 @@ struct HistoryList: View {
                 LazyVStack(spacing: 12) {
                     // A workout deleted a moment ago can still be in the query's results for one update.
                     ForEach(workouts.filter(\.isAlive)) { workout in
-                        NavigationLink(value: workout) {
+                        NavigationLink(value: HistoryRoute.workout(workout)) {
                             HistoryCard(workout: workout, now: now)
                         }
                         .buttonStyle(.plain)

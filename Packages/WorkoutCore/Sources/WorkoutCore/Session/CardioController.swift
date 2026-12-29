@@ -11,8 +11,8 @@ import SwiftData
 /// A Lock Screen card can take the announcing over from the notification (`EndAnnouncing`).
 @Observable @MainActor
 public final class CardioController: EndAnnouncing {
-    private static let countdownKey = "cardioCountdown"
-    private static let endedKey = "endedCardio"
+    static let countdownKey = "cardioCountdown"
+    static let endedKey = "endedCardio"
     private static let logger = Logger(subsystem: "io.github.kartikeya0611.workout", category: "workout")
 
     /// The countdown in progress. It may have run out and not been cleared yet.
@@ -120,7 +120,9 @@ public final class CardioController: EndAnnouncing {
         // No queue, so this runs inside `save`. The main context saves on the main actor.
         // The observer is never removed: the controller lives as long as the app.
         NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: context, queue: nil) { [weak self] _ in
-            MainActor.assumeIsolated { self?.settle() }
+            // In tests this can be another store's save, off the main actor: see `WorkoutCardController.start`.
+            guard let self else { return }
+            MainActor.assumeIsolated { self.settle() }
         }
         settle()
     }

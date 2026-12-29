@@ -82,7 +82,13 @@ final class WatchLink: NSObject {
         }
     }
 
-    private func sendCurrentSnapshot() {
+    /// The whole store was replaced: no workout seen before counts any more. Call `sendCurrentSnapshot` once the rest
+    /// is settled too, because `PhoneSync` may see no change by itself.
+    func forgetWorkouts() {
+        sync.forgetWorkouts()
+    }
+
+    func sendCurrentSnapshot() {
         guard let snapshot = makeCurrentSnapshot() else { return }
         send(snapshot)
     }

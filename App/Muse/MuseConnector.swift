@@ -224,7 +224,9 @@ final class MuseConnector {
         pendingChange?.cancel()
         pendingRetry?.cancel()
         let leaving = schedule.left(
-            sendsChanges: state == .on && memory.sendsChanges, workoutIsUnfinished: checkForUnfinishedWorkout(),
+            // After a restore that broke off, what is in the store isn't the user's.
+            sendsChanges: state == .on && memory.sendsChanges && appState.launch == .ready,
+            workoutIsUnfinished: checkForUnfinishedWorkout(),
             workoutIsEnding: appState.pendingEnd != nil)
         // Asked for before the sync starts, as there may be no time afterwards.
         if leaving.needsBackgroundTime { beginBackgroundTask() }

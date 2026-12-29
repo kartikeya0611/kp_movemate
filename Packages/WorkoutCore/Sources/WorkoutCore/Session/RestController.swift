@@ -10,8 +10,8 @@ import OSLog
 /// A Lock Screen card can take the announcing over from the notification (`EndAnnouncing`).
 @Observable @MainActor
 public final class RestController: RestHolding, EndAnnouncing {
-    private static let storageKey = "restTimer"
-    private static let endedKey = "endedRest"
+    static let storageKey = "restTimer"
+    static let endedKey = "endedRest"
     private static let askedKey = "askedNotificationPermission"
     private static let logger = Logger(subsystem: "io.github.kartikeya0611.workout", category: "workout")
 

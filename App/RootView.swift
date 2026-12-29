@@ -3,29 +3,33 @@ import SwiftData
 import SwiftUI
 import WorkoutCore
 
-/// The app's three tabs. Loads Muse's bundled plan and history on first launch.
+/// The app's three tabs, or `RestoreView` in their place: in a new app, which asks whether to restore a backup or start
+/// new, and while the user restores one. Starting new loads Muse's bundled plan and history.
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Environment(MuseConnector.self) private var museConnector: MuseConnector?
+    @Environment(BackupController.self) private var backupController: BackupController?
     /// Made by `WorkoutApp`, which has already restored the rest.
     @Bindable var appState: AppState
     /// Shown only once the Import sheet has closed, so the alert isn't lost behind it.
     @State private var showingImportMessage = false
-    /// Set once the first-launch work is done. The connector starts after it, so that it never sees a plan
-    /// that hasn't been loaded yet.
+    /// Set once the first-launch work is done, or a backup restored instead. The connector and the backups start after
+    /// it, so that they never see a plan that hasn't been loaded yet.
     @State private var isSetUp = false
 
     var body: some View {
-        TabView(selection: $appState.selectedTab) {
-            Tab("Plan", systemImage: "list.bullet.rectangle", value: AppTab.plan) {
-                PlanHomeView()
-            }
-            Tab("History", systemImage: "clock.arrow.circlepath", value: AppTab.history) {
-                HistoryView()
-            }
-            Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
-                ProgressHomeView()
+        ZStack {
+            if appState.holdsUserData {
+                tabs
+            } else if let backupController, !isStartingNewByItself {
+                RestoreView(model: RestoreModel(
+                    appState: appState, backupController: backupController, context: modelContext,
+                    startNewApp: startNew, openApp: openApp))
+            } else {
+                // Only in UI tests that aren't about Welcome, until `setUp` has started new.
+                Theme.background
+                    .ignoresSafeArea()
             }
         }
         // On launch an unfinished workout only shows the Resume bar; it never opens by itself.
@@ -67,20 +71,33 @@ struct RootView: View {
                 openFile(at: url)
             }
         }
-        .task {
-            runLaunchSetup()
-            isSetUp = true
-        }
-        .onChange(of: isSetUp && scenePhase == .active) { _, isActive in
+        .task { setUp() }
+        .onChange(of: isSetUp && appState.launch == .ready && scenePhase == .active) { _, isActive in
             if isActive {
                 museConnector?.appBecameActive()
+                backupController?.appBecameActive()
             } else {
                 museConnector?.appLeft()
+                backupController?.appLeft()
             }
         }
         // For a plan that came while a screen was open or a workout was unfinished.
         .onChange(of: mayApplyMusePlan) { _, mayApply in
             if mayApply { museConnector?.applyIfPossible() }
+        }
+    }
+
+    private var tabs: some View {
+        TabView(selection: $appState.selectedTab) {
+            Tab("Plan", systemImage: "list.bullet.rectangle", value: AppTab.plan) {
+                PlanHomeView()
+            }
+            Tab("History", systemImage: "clock.arrow.circlepath", value: AppTab.history) {
+                HistoryView()
+            }
+            Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
+                ProgressHomeView()
+            }
         }
     }
 
@@ -94,6 +111,7 @@ struct RootView: View {
     private func workoutClosed() {
         appState.completePendingEnd(in: modelContext)
         museConnector?.workoutEndingIsOver()
+        backupController?.workoutEndingIsOver()
         appState.openPendingImportIfAny()
     }
 
@@ -111,11 +129,74 @@ struct RootView: View {
         }
     }
 
-    /// First-launch work: seed Muse's plan, then load the bundled history. Each step is guarded by a flag and logs its own failure.
+    /// UI tests that aren't about Welcome get the starter plan without being asked.
+    private var startsNewByItself: Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        return arguments.contains("-uiTestInMemory") && !arguments.contains("-uiTestWelcome")
+    }
+
+    /// Whether `setUp` is about to do that. Later, "Restore from backup" works in those tests too.
+    private var isStartingNewByItself: Bool { startsNewByItself && appState.launch != .ready }
+
+    /// Everything that comes before the app is used. For somebody who has used it already, nothing is left to do. In a new
+    /// app, or after a restore that didn't finish, nothing happens until the user has chosen in `RestoreView`.
+    private func setUp() {
+        guard !isSetUp else { return }
+        if appState.launch == .ready {
+            loadStarterData()
+            isSetUp = true
+        } else if startsNewByItself {
+            do {
+                try startNew()
+            } catch {
+                log(error, while: "Starting new")
+            }
+        }
+    }
+
+    /// Throws only if nothing has changed. Once `RestoreSession.startNew` has worked the app opens, whatever else fails:
+    /// it must not be called again.
+    ///
+    /// No `await` in here: nothing may be backed up between `startNew` and `setupFinished`.
+    private func startNew() throws {
+        let wasCutOff = appState.backupMemory.restoreIsUnfinished
+        try appState.restoreSession(in: modelContext).startNew()
+        loadStarterData()
+        // The store held other data before.
+        if wasCutOff { backupController?.restoreFinished() }
+        openApp()
+    }
+
+    /// Shows the tabs, once the user has made their choice or gone back to the app.
+    private func openApp() {
+        appState.launch = .ready
+        appState.isRestoring = false
+        isSetUp = true
+        appState.openPendingImportIfAny()
+    }
+
+    private func loadStarterData() {
+        runLaunchSetup()
+        do {
+            try appState.restoreSession(in: modelContext).setupFinished()
+        } catch {
+            log(error, while: "Noting the starter data")
+        }
+    }
+
+    /// Only the kind of error.
+    private func log(_ error: any Error, while action: String) {
+        let error = error as NSError
+        let code = "\(error.domain) \(error.code)"
+        Logger.backup.error("\(action, privacy: .public) failed: \(code, privacy: .public)")
+    }
+
+    /// First-launch work: seed Muse's plan, then load the bundled history. Each step is guarded by a flag and logs its
+    /// own failure.
     private func runLaunchSetup() {
         // UI tests use a throwaway store, so they get throwaway flags and no personal history.
         let inMemory = ProcessInfo.processInfo.arguments.contains("-uiTestInMemory")
-        let defaults = inMemory ? (UserDefaults(suiteName: UUID().uuidString) ?? .standard) : .standard
+        let defaults = appState.importDefaults
 
         if let url = Bundle.main.url(forResource: "plan", withExtension: "json") {
             do {

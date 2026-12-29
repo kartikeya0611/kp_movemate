@@ -20,6 +20,8 @@ struct WorkoutApp: App {
     /// Shares with Muse and applies its plans. Nil in previews, in UI tests that don't ask for it, or when the
     /// store couldn't open.
     private let museConnector: MuseConnector?
+    /// Makes the backups. Nil in previews, in UI tests that don't ask for it, or when the store couldn't open.
+    private let backupController: BackupController?
     /// Kept alive here: the notification center holds its delegate weakly.
     private let notificationPresenter = ForegroundNotificationPresenter()
 
@@ -31,7 +33,11 @@ struct WorkoutApp: App {
         do {
             let container = try WorkoutStore.makeContainer(inMemory: inMemory)
             store = .success(container)
-            Self.settleMusePlan(in: container.mainContext, defaults: appState.importDefaults)
+            appState.launch = Self.settleRestore(in: container.mainContext, appState: appState)
+            // At a Welcome the plan isn't the user's, and what Muse did to an earlier one is forgotten there.
+            if appState.launch == .ready {
+                Self.settleMusePlan(in: container.mainContext, defaults: appState.importDefaults)
+            }
             appState.rest.restore()
             appState.cardio.restore(at: .now)
             appState.cardio.follow(container.mainContext)
@@ -44,6 +50,9 @@ struct WorkoutApp: App {
                 watchLink = link
             }
             museConnector = Self.makeMuseConnector(container: container, appState: appState, inMemory: inMemory)
+            backupController = Self.makeBackupController(
+                container: container, appState: appState, watchLink: watchLink, museConnector: museConnector,
+                inMemory: inMemory)
         } catch {
             // Never delete the store here: the user's history is in it. Show the error instead.
             Logger.seeding.error("Opening the store failed: \(String(describing: error))")
@@ -51,6 +60,20 @@ struct WorkoutApp: App {
             watchLink = nil
             cardController = nil
             museConnector = nil
+            backupController = nil
+        }
+    }
+
+    /// Completes a restore that was cut off, or finds out that the user must choose first. Must come before anything
+    /// else that reads or changes the store or the settings.
+    private static func settleRestore(in context: ModelContext, appState: AppState) -> RestoreSession.Launch {
+        do {
+            return try appState.restoreSession(in: context).settleAtLaunch(now: .now)
+        } catch {
+            let error = error as NSError
+            Logger.backup.error("Settling a restore failed: \(error.domain, privacy: .public) \(error.code, privacy: .public)")
+            // Without a restore under way, what is in the store is the user's.
+            return appState.backupMemory.restoreIsUnfinished ? .welcomeAfterCutOff : .ready
         }
     }
 
@@ -86,6 +109,29 @@ struct WorkoutApp: App {
         return MuseConnector(container: container, appState: appState)
     }
 
+    /// Call last: after a restore it tells the others.
+    private static func makeBackupController(
+        container: ModelContainer, appState: AppState, watchLink: WatchLink?, museConnector: MuseConnector?,
+        inMemory: Bool
+    ) -> BackupController? {
+        let process = ProcessInfo.processInfo
+        if inMemory {
+            #if DEBUG
+            if let kind = FakeBackupFolder.Kind(arguments: process.arguments) {
+                FakeBackupFolder.prepare(kind, appState.backupMemory)
+                return BackupController(
+                    container: container, appState: appState, museConnector: museConnector,
+                    fakeFolder: FakeBackupFolder(kind))
+            }
+            #endif
+            return nil
+        }
+        // As for Muse.
+        guard process.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" else { return nil }
+        return BackupController(
+            container: container, appState: appState, watchLink: watchLink, museConnector: museConnector)
+    }
+
     /// Call after the countdowns have been restored.
     private static func makeCardController(container: ModelContainer, appState: AppState) -> WorkoutCardController {
         let presenter = ActivityCardPresenter()
@@ -106,6 +152,11 @@ struct WorkoutApp: App {
         return controller
     }
 
+    /// Whether a backup was made in the chosen folder, or restored from it.
+    private var hasBackups: Bool {
+        appState.backupMemory.bookmark != nil && appState.backupMemory.last != nil
+    }
+
     var body: some Scene {
         WindowGroup {
             switch store {
@@ -113,8 +164,10 @@ struct WorkoutApp: App {
                 RootView(appState: appState)
                     .modelContainer(container)
                     .environment(museConnector)
+                    .environment(backupController)
             case .failure(let error):
-                StoreErrorView(message: String(describing: error))
+                StoreErrorView(
+                    message: String(describing: error), hasBackups: hasBackups)
             }
         }
     }

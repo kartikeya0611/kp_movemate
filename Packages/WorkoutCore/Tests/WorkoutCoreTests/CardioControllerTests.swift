@@ -277,6 +277,22 @@ struct CardioControllerTests {
         #expect(relaunched(at: start + 901).ended == nil)
     }
 
+    /// As `WorkoutCardControllerTests.aFreedCardIgnoresSavesOffTheMainActor`. Failing means that the whole test run crashes.
+    @Test func aFreedControllerIgnoresSavesOffTheMainActor() async throws {
+        nonisolated(unsafe) let context = context
+        weak var freed: CardioController?
+        do {
+            let controller = CardioController(defaults: defaults, notifications: notifications, rest: rest)
+            controller.follow(self.context)
+            freed = controller
+        }
+        try #require(freed == nil)
+
+        await Task.detached {
+            NotificationCenter.default.post(name: ModelContext.didSave, object: context)
+        }.value
+    }
+
     @Test func followSettlesAtOnce() throws {
         cardio.start(walk, at: .now)
         try WorkoutSession.tick(walk, at: .now, in: context)

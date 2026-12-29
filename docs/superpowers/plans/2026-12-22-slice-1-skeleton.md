@@ -402,9 +402,9 @@ Match the approved mockup (`.superpowers/brainstorm/67692-1797886714/content/pla
 
   Put it into `Local.xcconfig`, then run `xcodegen`.
 
-- [ ] **Step 2: Build and install on the phone.** Phone UDID `00008110-000968D63432401E`.
+- [ ] **Step 2: Build and install on the phone.** Find the phone's ID with `xcrun devicectl list devices`.
 
-Run: `xcodebuild -scheme Workout -destination 'id=00008110-000968D63432401E' -allowProvisioningUpdates build | xcbeautify`, then `xcrun devicectl device install app --device 00008110-000968D63432401E <path to Workout.app>`.
+Run: `xcodebuild -scheme Workout -destination 'id=<phone-id>' -allowProvisioningUpdates build | xcbeautify`, then `xcrun devicectl device install app --device <phone-id> <path to Workout.app>`.
 Expected: install succeeds.
 
 If the first launch says "Untrusted Developer", tell the user: iPhone Settings → General → VPN & Device Management → your Apple ID → Trust.

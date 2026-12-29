@@ -15,6 +15,14 @@ public enum MuseText {
         }
     }
 
+    /// "today", "yesterday", or else as `day`: a month keeps its capital.
+    static func dayInSentence(
+        _ date: Date, now: Date, calendar: Calendar = .current, locale: Locale = .current
+    ) -> String {
+        let day = day(date, now: now, calendar: calendar, locale: locale)
+        return (0...1).contains(daysAgo(date, now: now, calendar: calendar)) ? day.lowercased() : day
+    }
+
     /// "Today, 7:42 pm".
     public static func moment(
         _ date: Date, now: Date, calendar: Calendar = .current, locale: Locale = .current
@@ -26,11 +34,7 @@ public enum MuseText {
     public static func received(
         _ date: Date, now: Date, calendar: Calendar = .current, locale: Locale = .current
     ) -> String {
-        let day = switch daysAgo(date, now: now, calendar: calendar) {
-        case 0: "today"
-        case 1: "yesterday"
-        default: ProgressFormat.day(date, now: now, calendar: calendar, locale: locale)
-        }
+        let day = dayInSentence(date, now: now, calendar: calendar, locale: locale)
         return "From Muse, \(day) \(time(date, calendar, locale))"
     }
 

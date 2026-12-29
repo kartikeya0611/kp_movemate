@@ -53,7 +53,11 @@ public final class WorkoutCardController {
         // No queue, so this runs inside `save`. The main context saves on the main actor.
         // The observer is never removed: the controller lives as long as the app.
         NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: context, queue: nil) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshSoon() }
+            // Notifications go by the context's address. In tests a freed context's address can be used again by
+            // another store's, which may save off the main actor. The controller keeps its context alive, so if it
+            // is gone, this isn't its save. In the app the main context is never freed.
+            guard let self else { return }
+            MainActor.assumeIsolated { self.refreshSoon() }
         }
         refresh()
     }

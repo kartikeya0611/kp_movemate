@@ -7,13 +7,18 @@ import WorkoutCore
 /// the rest countdown, and the last error to show.
 @Observable @MainActor
 final class AppState {
+    /// Whether the store held the user's data at launch, or they must first choose between restoring and starting new.
+    /// `WorkoutApp` settles it before anything else; the screens set it to ready once the choice is carried out.
+    var launch = RestoreSession.Launch.ready
+    /// Whether the screens for restoring are open over an app that is already in use.
+    var isRestoring = false
     /// The workout shown full screen (the active workout), or nil when the cover is closed.
     var presentedWorkout: Workout?
     var selectedTab: AppTab = .plan
     /// The plan days pushed on the Plan tab. Kept here so opening a file can go back to the top.
     var planPath: [PlanDay] = []
-    /// A finished workout History should open (set by Finish; History opens it and clears this).
-    var historyFocus: Workout?
+    /// What History should open: a workout after Finish, or the Backup screen. History opens it and clears this.
+    var historyFocus: HistoryRoute?
     /// The finished workout open in the History edit sheet, or nil.
     var editingWorkout: Workout?
     /// Set to show the plan editor sheet; nil when it is closed.
@@ -38,7 +43,7 @@ final class AppState {
     /// A file opened while a workout screen, the plan editor, the body weight form, an exercise demo or Muse's plan
     /// changes were up, waiting for it to close; nil when none is waiting.
     private(set) var pendingImportData: Data?
-    /// Where the last history import is remembered for Undo.
+    /// Where the last history import is remembered for Undo. The first-launch work, Muse and backups use it too.
     let importDefaults = AppState.makeImportDefaults()
     /// The message of the error alert, or nil when no error is showing.
     var errorMessage: String?
@@ -75,6 +80,35 @@ final class AppState {
         return CardioController(defaults: defaults, notifications: SilentRestNotifications(), rest: rest)
     }
 
+    /// What the app remembers about backups.
+    var backupMemory: BackupMemory { BackupMemory(defaults: importDefaults) }
+
+    /// For everything about restoring and starting new.
+    func restoreSession(in context: ModelContext) -> RestoreSession {
+        RestoreSession(context: context, memory: backupMemory, defaults: importDefaults)
+    }
+
+    /// Whether what is in the store is the user's and stays there: they have made their choice, and aren't restoring.
+    var holdsUserData: Bool { launch == .ready && !isRestoring }
+
+    /// Lets go of every workout and plan day, and of what was open: the whole store was replaced. A file that waits
+    /// to be opened stays.
+    func closeEverything() {
+        pendingEnd = nil
+        presentedWorkout = nil
+        editingWorkout = nil
+        historyFocus = nil
+        planPath = []
+        planEditor = nil
+        isAddingFirstDay = false
+        bodyWeightForm = nil
+        demo = nil
+        cardioQuestion = nil
+        planChangesAreOpen = false
+        importRequest = nil
+        importMessage = nil
+    }
+
     /// Finishes or discards the workout in `pendingEnd`, if any. A finished workout opens in History.
     /// Discard is only offered when nothing is ticked, so if a set has arrived from the Watch since,
     /// the workout is finished instead.
@@ -100,9 +134,10 @@ final class AppState {
         }
     }
 
-    /// True while no other screen or alert is over the tabs, or still sliding away after Finish or Discard.
+    /// True while the tabs are there with no other screen or alert over them, or still sliding away after Finish or
+    /// Discard.
     private var nothingIsOpen: Bool {
-        presentedWorkout == nil && editingWorkout == nil && importRequest == nil && planEditor == nil
+        holdsUserData && presentedWorkout == nil && editingWorkout == nil && importRequest == nil && planEditor == nil
             && !isAddingFirstDay && bodyWeightForm == nil && demo == nil && !planChangesAreOpen && pendingEnd == nil
             && importMessage == nil && errorMessage == nil
     }
@@ -114,7 +149,13 @@ final class AppState {
     }
 
     private func openInHistory(_ workout: Workout) {
-        historyFocus = workout
+        historyFocus = .workout(workout)
+        selectedTab = .history
+    }
+
+    /// Shows the Backup screen, from the line on the Plan tab.
+    func openBackup() {
+        historyFocus = .backup
         selectedTab = .history
     }
 
@@ -135,7 +176,8 @@ final class AppState {
     /// held only while they slide away.
     func openImport(_ data: Data) {
         // `pendingEnd` is set while the workout screen is still sliding away after Finish or Discard.
-        guard presentedWorkout == nil, editingWorkout == nil, planEditor == nil, bodyWeightForm == nil,
+        // Until the user has chosen between restoring and starting new, and while they restore, it would be lost.
+        guard holdsUserData, presentedWorkout == nil, editingWorkout == nil, planEditor == nil, bodyWeightForm == nil,
               pendingEnd == nil else {
             pendingImportData = data
             return
@@ -154,7 +196,7 @@ final class AppState {
     }
 
     /// Opens the held file, if there is one. Called when the workout screen, the History edit, the plan editor,
-    /// the body weight form, an exercise demo or Muse's plan changes close.
+    /// the body weight form, an exercise demo or Muse's plan changes close, and once the app is set up or restored.
     func openPendingImportIfAny() {
         guard let data = pendingImportData else { return }
         pendingImportData = nil

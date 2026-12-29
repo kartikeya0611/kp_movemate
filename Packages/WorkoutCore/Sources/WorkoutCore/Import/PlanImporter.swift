@@ -10,7 +10,11 @@ public enum PlanImporter {
     @discardableResult
     public static func seedIfEmpty(context: ModelContext, planData: Data) throws -> Bool {
         let file = try PlanFile.decode(from: planData)
-        guard try context.fetchCount(FetchDescriptor<PlanDay>()) == 0 else { return false }
+        // Fetched, not counted: right after a save that failed to delete the days, SwiftData's first count is wrong
+        // (0, say) though they are all there, and the plan would be loaded a second time.
+        var anyDay = FetchDescriptor<PlanDay>()
+        anyDay.fetchLimit = 1
+        guard try context.fetch(anyDay).isEmpty else { return false }
 
         // The first entry of a name wins, as in `apply`. Every exercise a day uses must be in the file's list.
         var listed: Set<String> = []

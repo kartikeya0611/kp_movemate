@@ -14,9 +14,10 @@ Target devices: iPhone 13, Apple Watch SE 3.
 ## 0. Hard constraints
 
 - **$0 running cost.** Free Apple ID (re-install every 7 days is accepted). No paid APIs, no in-app AI service — Muse is the coach. The one cloud piece, the Muse inbox, runs on Cloudflare's free plan with no card; any other must fit a free tier too.
-- **Local-first.** All data lives on the phone (SwiftData), which holds the master copy. The app must work fully in airplane mode. Two exceptions, both the user's decision:
+- **Local-first.** All data lives on the phone (SwiftData), which holds the master copy. The app must work fully in airplane mode. Three exceptions, all the user's decision:
   1. Exercise demo videos stream from YouTube (section 6).
   2. **Shared data leaves the phone** while "Share with Muse" is on: finished workouts, notes, the plan with its exercise library, body weight and waist are copied to the user's own Cloudflare inbox. Muse reads them there and may remember them. No name or email is sent.
+  3. **Backups go to iCloud Drive,** into a folder the user picks, once they have picked one: finished workouts, notes, the plan with its exercise library, body weight and waist, as plain files without a password.
 - **Memory-light.** One demo video loaded at a time and released on close; no video files in the app. No on-device AI models, no heavy third-party SDKs — Apple frameworks first.
 
 ## 1. Mac setup checklist
@@ -143,7 +144,7 @@ An exercise that isn't in the guide file (for example one Muse has just added) s
 8. **Direct Muse connector** (free-tier cloud inbox).
    - *Slice 8 as built (26 Dec 2026):* section 2, item 6. The Import screen became the Muse screen (speech bubble on the Plan tab), with the connection, Muse's last change with Undo, and importing by hand. One line on the Plan tab says when Muse changed the plan, suggests removing a day, or has a plan waiting. The connection itself was tried with a throwaway Worker and made-up data; the checks of the finished connector on the iPhone and with Muse are in README, "Manual test — slice 8". Design: `docs/superpowers/specs/2026-12-26-slice-8-muse-connector-design.md`.
 9. **Plan tab.** Remove the "+" (Empty Workout), an understandable Muse button, completed days and the next workout, and a calendar behind the week tile. Asked for by the user on 26 Dec 2026; mockups first. *Built with slice 13.*
-10. **Cloud backup and restore.** The app saves a full copy to a folder the user picks in iCloud Drive, and can restore it on a new phone. *Built before slice 9 (user, 26 Dec 2026).*
+10. **Cloud backup and restore.** The app saves a full copy to a folder the user picks in iCloud Drive, and can restore it on a new phone. *Built before slice 9 (user, 26 Dec 2026).* Design: `docs/superpowers/specs/2026-12-28-slice-10-backup-design.md`. Setup and manual test: README, "Backup".
 11. **Known issues.** *Built last.* The defects and missing tests in the backlog of `docs/roadmap.md`.
 12. **Gym fixes.** One notice when a rest ends, a countdown for cardio, fewer touches on the Watch. *After slice 10.*
    - *Slice 12 as built (29 Dec 2026):* when a rest ends, the Lock Screen card itself changes to "Rest over" with the next set and gives the one alert, even if the app was closed. A notification comes only when the card can't be used. A cardio row has a "Start 15 min" button: the time counts down on the workout screen and the card, the end says "Walk done", and Stop or Finish offers to log the minutes really done. Nothing is logged by itself. The best Watch settings are in README; the Watch app is unchanged. No data-model change. Checked in the simulators only; the check on the iPhone and Watch is the user's next workout (README, "Manual test — slice 12"). Hand-off: `docs/slices/slice-12-handoff.md`. Design: `docs/superpowers/specs/2026-12-29-slice-12-gym-fixes-design.md`.
