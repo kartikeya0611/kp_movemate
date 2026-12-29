@@ -28,4 +28,12 @@ struct CalendarWeekTests {
         let days = CalendarWeek.days(containing: date(2026, 12, 31), calendar: calendar)
         #expect(days.map { calendar.component(.day, from: $0) } == [28, 29, 30, 31, 1, 2, 3])
     }
+
+    @Test func intervalRunsFromMondayToMonday() {
+        var sundayFirst = calendar
+        sundayFirst.firstWeekday = 1
+        let interval = CalendarWeek.interval(containing: date(2026, 12, 27, hour: 23), calendar: sundayFirst)
+
+        #expect(interval == DateInterval(start: date(2026, 12, 21, hour: 0), end: date(2026, 12, 28, hour: 0)))
+    }
 }

@@ -17,10 +17,12 @@ public enum WeekProgress {
         Set(finished(workouts, inWeekOf: date, calendar: calendar).map { calendar.startOfDay(for: $0.startedAt) })
     }
 
-    private static func finished(_ workouts: [Workout], inWeekOf date: Date, calendar: Calendar) -> [Workout] {
-        let days = CalendarWeek.days(containing: date, calendar: calendar)
-        guard let first = days.first, let last = days.last,
-              let end = calendar.date(byAdding: .day, value: 1, to: last) else { return [] }
-        return workouts.filter { $0.isFinished && $0.startedAt >= first && $0.startedAt < end }
+    /// The finished workouts that started in the week containing `date`. Deleted ones are skipped.
+    static func finished(_ workouts: [Workout], inWeekOf date: Date, calendar: Calendar) -> [Workout] {
+        let week = CalendarWeek.interval(containing: date, calendar: calendar)
+        // Not `week.contains`: that would take the next Monday at 0:00 too.
+        return workouts.filter {
+            $0.isAlive && $0.isFinished && $0.startedAt >= week.start && $0.startedAt < week.end
+        }
     }
 }

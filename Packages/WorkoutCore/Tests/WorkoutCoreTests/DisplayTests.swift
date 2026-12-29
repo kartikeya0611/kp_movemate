@@ -23,6 +23,16 @@ struct DisplayTests {
         #expect(PlanSummary.topMuscleGroups(for: try day("Pull", in: ctx)) == ["Lats", "Upper Back", "Rear Delts"])
     }
 
+    @Test func setCountLeavesOutCardio() throws {
+        let ctx = try makeContext()
+        let pull = try day("Pull", in: ctx)
+        let strength = pull.exercises.filter { $0.exercise?.kind != .cardio }
+
+        #expect(strength.count == pull.exercises.count - 1)
+        #expect(PlanSummary.setCount(for: pull) == strength.reduce(0) { $0 + $1.targetSets })
+        #expect(PlanSummary.setCount(for: pull) > 0)
+    }
+
     @Test func setsLines() throws {
         let ctx = try makeContext()
         let pull = try day("Pull", in: ctx)

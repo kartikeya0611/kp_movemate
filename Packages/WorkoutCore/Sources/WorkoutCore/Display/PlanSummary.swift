@@ -18,6 +18,14 @@ public enum PlanSummary {
         return Int((minutes / 5).rounded(.toNearestOrAwayFromZero)) * 5
     }
 
+    /// The target sets of everything but cardio.
+    public static func setCount(for day: PlanDay) -> Int {
+        guard day.isAlive else { return 0 }
+        return day.exercises
+            .filter { $0.isAlive && !($0.exercise?.isAlive == true && $0.exercise?.kind == .cardio) }
+            .reduce(0) { $0 + $1.targetSets }
+    }
+
     /// The most-trained muscles of the day, title-cased; ties keep the order they first appear in.
     public static func topMuscleGroups(for day: PlanDay, limit: Int = 3) -> [String] {
         var counts: [String: Int] = [:]
