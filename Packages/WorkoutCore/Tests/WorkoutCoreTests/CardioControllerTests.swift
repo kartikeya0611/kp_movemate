@@ -184,6 +184,14 @@ struct CardioControllerTests {
         #expect(notifications.scheduleCount == 0)
     }
 
+    /// The next countdown's alert is the notification's until a card takes it over, however the last one ended.
+    @Test func clearingAnEndedCountdownForgetsTheCard() {
+        cardio.start(walk, at: .now)
+        cardio.cardTookOver()
+        cardio.clearEnded(at: .now + 901)
+        #expect(cardio.isCardAnnouncing == false)
+    }
+
     @Test func afterRestoreTheFirstGiveBackSchedules() throws {
         cardio.start(walk, at: .now)
         let second = relaunched(at: .now)

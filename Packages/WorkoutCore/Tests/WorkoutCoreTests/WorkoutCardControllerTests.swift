@@ -3,71 +3,6 @@ import SwiftData
 import Testing
 @testable import WorkoutCore
 
-/// Stands in for the Lock Screen and remembers what it was told.
-@MainActor
-private final class FakePresenter: WorkoutCardShowing {
-    enum Call: Equatable {
-        case start(WorkoutCard, UUID)
-        case update(WorkoutCard)
-        case endAll
-    }
-
-    struct StartError: Error {}
-
-    var isAllowed = true
-    var isAppInForeground = true
-    var shown: ShownWorkoutCard?
-    var startFails = false
-    private(set) var calls: [Call] = []
-    /// How many calls had been made when `waitForChanges` was last called. Nil if it never was.
-    private(set) var callCountWhenWaited: Int?
-
-    func start(_ card: WorkoutCard, workoutID: UUID) throws {
-        calls.append(.start(card, workoutID))
-        if startFails { throw StartError() }
-        shown = ShownWorkoutCard(workoutID: workoutID, card: card)
-    }
-
-    func update(to card: WorkoutCard) {
-        calls.append(.update(card))
-        shown = shown.map { ShownWorkoutCard(workoutID: $0.workoutID, card: card) }
-    }
-
-    func endAll() {
-        calls.append(.endAll)
-        shown = nil
-    }
-
-    func waitForChanges() async { callCountWhenWaited = calls.count }
-
-    func forgetCalls() { calls = [] }
-}
-
-/// Stands in for the time until a rest ends: it passes when the test says so.
-@MainActor
-private final class FakeRestEnd {
-    private(set) var waits: [Duration] = []
-    var lastWait: Duration? { waits.last }
-    private var hasArrived = false
-    private var waiting: [AsyncStream<Never>.Continuation] = []
-
-    func wait(for duration: Duration) async throws {
-        waits.append(duration)
-        if !hasArrived {
-            let (stream, continuation) = AsyncStream.makeStream(of: Never.self)
-            waiting.append(continuation)
-            for await _ in stream {}
-        }
-        try Task.checkCancellation()
-    }
-
-    func arrive() {
-        hasArrived = true
-        for continuation in waiting { continuation.finish() }
-        waiting = []
-    }
-}
-
 @MainActor
 struct WorkoutCardControllerTests {
     private let ctx: ModelContext
@@ -116,6 +51,14 @@ struct WorkoutCardControllerTests {
         return workout
     }
 
+    /// The same, with the app then sent to the background, so a countdown gets one normal card and no pair
+    /// (`WorkoutCardControllerPairTests` has those).
+    private func makeShownWorkoutInTheBackground() throws -> Workout {
+        let workout = try makeShownWorkout()
+        presenter.isAppInForeground = false
+        return workout
+    }
+
     private func tickFirstSet(of workout: Workout) throws -> WorkoutSet {
         let set = try #require(workout.sets.first { $0.setIndex == 0 })
         try WorkoutSession.tick(set, at: .now, in: ctx)
@@ -155,7 +98,7 @@ struct WorkoutCardControllerTests {
     }
 
     @Test func aTickAndItsRestMakeOneUpdate() async throws {
-        let workout = try makeShownWorkout()
+        let workout = try makeShownWorkoutInTheBackground()
         let set = try tickFirstSet(of: workout)
         rest.start(seconds: 90, setID: set.id, label: "Set 2 · Cable Test")
         await controller.waitForPendingRefresh()
@@ -163,7 +106,7 @@ struct WorkoutCardControllerTests {
     }
 
     @Test func movingTheEndMovesTheCard() async throws {
-        _ = try makeShownWorkout()
+        _ = try makeShownWorkoutInTheBackground()
         rest.start(seconds: 90, setID: UUID(), label: "")
         await controller.waitForPendingRefresh()
         let oldEnd = try #require(presenter.shown?.card.rest?.endsAt)
@@ -176,7 +119,7 @@ struct WorkoutCardControllerTests {
 
     /// Nothing clears the rest here, as when the app is open on a screen other than the workout.
     @Test func theCountdownGoesWhenTheRestRunsOut() async throws {
-        _ = try makeShownWorkout()
+        _ = try makeShownWorkoutInTheBackground()
         rest.start(seconds: 90, setID: UUID(), label: "")
         await controller.waitForPendingRefresh()
         #expect(presenter.calls == [.update(try addingCurrentRest(to: set1))])
@@ -189,7 +132,7 @@ struct WorkoutCardControllerTests {
 
     /// The refresh planned for the old end is dropped, so it can't remove the countdown early.
     @Test func addedTimeMovesTheRefreshToo() async throws {
-        _ = try makeShownWorkout()
+        _ = try makeShownWorkoutInTheBackground()
         rest.start(seconds: 90, setID: UUID(), label: "")
         await controller.waitForPendingRefresh()
         rest.adjust(by: 600)
@@ -204,7 +147,7 @@ struct WorkoutCardControllerTests {
     }
 
     @Test func skipClearsTheCountdown() async throws {
-        _ = try makeShownWorkout()
+        _ = try makeShownWorkoutInTheBackground()
         rest.start(seconds: 90, setID: UUID(), label: "")
         await controller.waitForPendingRefresh()
         presenter.forgetCalls()
@@ -217,7 +160,7 @@ struct WorkoutCardControllerTests {
     }
 
     @Test func saysRestOverWhenTheTickedSetsRestRunsOut() async throws {
-        let workout = try makeShownWorkout()
+        let workout = try makeShownWorkoutInTheBackground()
         let set = try tickFirstSet(of: workout)
         rest.start(seconds: 90, setID: set.id, label: "Set 2 · Cable Test")
         await controller.waitForPendingRefresh()
@@ -243,7 +186,7 @@ struct WorkoutCardControllerTests {
     @Test func showsAWalkAndThenWalkDone() async throws {
         let walk = try addWalk(to: try makeWorkout())
         controller.start()
-        presenter.forgetCalls()
+        presenter.isAppInForeground = false
 
         cardio.start(walk, at: .now)
         await controller.waitForPendingRefresh()

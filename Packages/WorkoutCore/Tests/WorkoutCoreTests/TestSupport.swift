@@ -144,6 +144,8 @@ final class FakeNotifications: RestNotifying {
     private(set) var scheduleCount = 0
     private(set) var cancelCount = 0
     private(set) var permissionCount = 0
+    /// Hears of every schedule and cancel, after it was carried out.
+    var onCall: (AlertStep) -> Void = { _ in }
 
     func requestAuthorizationIfNeeded() { permissionCount += 1 }
 
@@ -152,11 +154,13 @@ final class FakeNotifications: RestNotifying {
         self.title = title
         self.body = body
         scheduleCount += 1
+        onCall(.notify)
     }
 
     func cancel() {
         pendingAt = nil
         cancelCount += 1
+        onCall(.cancel)
     }
 }
 

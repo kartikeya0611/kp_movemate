@@ -37,6 +37,8 @@ final class ActivityCardPresenter: WorkoutCardShowing {
         }
     }
 
+    private struct NotBuiltYet: Error {}
+
     // MARK: - WorkoutCardShowing
 
     var isAllowed: Bool {
@@ -59,6 +61,11 @@ final class ActivityCardPresenter: WorkoutCardShowing {
             attributes: WorkoutCardAttributes(workoutID: workoutID), content: Self.content(for: card)
         )
         follow(activity, card: card)
+    }
+
+    /// Not built yet, so the notification announces every end.
+    func startPair(_ pair: CardPair, workoutID: UUID) throws {
+        throw NotBuiltYet()
     }
 
     func update(to card: WorkoutCard) {

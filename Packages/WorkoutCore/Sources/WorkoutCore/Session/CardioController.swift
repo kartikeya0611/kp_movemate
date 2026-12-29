@@ -21,8 +21,8 @@ public final class CardioController: EndAnnouncing {
     /// The running countdown, or the one that ran out.
     public var latest: CardioCountdown? { countdown ?? ended }
 
-    /// Whether a card, not the notification, is to announce the end. Nil after `restore`, when it isn't known.
-    @ObservationIgnored private var isCardAnnouncing: Bool? = false
+    /// Whether a card, not the notification, is to announce the end. Nil after `restore`, when it isn't known. Read by tests.
+    @ObservationIgnored private(set) var isCardAnnouncing: Bool? = false
 
     /// Run after every change of the countdown, in the order added.
     @ObservationIgnored private var changeListeners: [() -> Void] = []
@@ -75,6 +75,7 @@ public final class CardioController: EndAnnouncing {
     public func clearEnded(at date: Date) {
         guard let countdown, countdown.isFinished(at: date) else { return }
         store(countdown: nil, ended: countdown)
+        isCardAnnouncing = false
         tellListeners()
     }
 
@@ -140,8 +141,10 @@ public final class CardioController: EndAnnouncing {
     }
 
     public func cardGaveBack() {
-        guard isCardAnnouncing != false, phoneAnnouncesAt != nil else { return }
-        updateNotification()
+        // The time is read once: if the walk ended in between, its due alert must not be cancelled.
+        let now = Date.now
+        guard isCardAnnouncing != false, let countdown, !countdown.isFinished(at: now) else { return }
+        schedule(countdown, now: now)
     }
 
     // MARK: - Private
@@ -168,12 +171,18 @@ public final class CardioController: EndAnnouncing {
     /// otherwise. Not for one that has just run out (see `clearEnded`). Apart from this, only `cardTookOver`
     /// cancels it.
     private func updateNotification() {
-        isCardAnnouncing = false
         let now = Date.now
         guard let countdown, !countdown.isFinished(at: now) else {
+            isCardAnnouncing = false
             notifications.cancel()
             return
         }
+        schedule(countdown, now: now)
+    }
+
+    /// Hands the end of `countdown`, which runs at `now`, to the notification.
+    private func schedule(_ countdown: CardioCountdown, now: Date) {
+        isCardAnnouncing = false
         // Asks only the first time; the system remembers the answer.
         notifications.requestAuthorizationIfNeeded()
         notifications.schedule(
