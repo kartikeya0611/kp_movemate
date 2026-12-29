@@ -21,6 +21,57 @@ Spec: `docs/spec.md`.
    (and turn on Developer Mode if asked). Free signing expires after 7 days. To renew it at any time, tell Claude Code "renew the app"
    (or run `python3 .claude/skills/renewing-the-iphone-app/scripts/renew.py renew`). Never delete the app: that deletes your workouts.
 
+## Backup
+
+The app saves a full copy of your data to a folder you choose in iCloud Drive. **Until you have chosen the folder there is no backup:**
+your workouts exist only inside the app on the phone.
+
+### Set it up (once)
+
+1. Open **Workout**, go to **History** and tap **Backup** at the top right.
+2. Tap **Choose folder**. Apple's folder screen opens.
+3. Go to **iCloud Drive**, make a folder such as "Workout Backups" (hold a finger on an empty spot → **New Folder**), and tap it so that it opens.
+4. Tap **Open**. The Backup screen shows **Last backup** with today's time. **In iCloud** turns from "Waiting" to "Yes" once iOS has uploaded the file.
+
+Only a folder in iCloud Drive is accepted, because one under "On My iPhone" would be lost with the phone.
+
+### What it does
+
+- **When:** after every finished workout, and when you leave the app after changing something else (the plan, a note, a body weight). **Back up now** makes one at once.
+- **What is saved:** finished workouts with their sets and notes, the plan, the exercise library, body weight and waist. An unfinished workout is left out, and so are Muse's address and key.
+- **Who can read it:** the files are plain text without a password. Anyone who can open your iCloud Drive can read them.
+- **How many:** the newest 30. An older file is removed only once 30 newer ones are in iCloud, and the one with the most workouts always stays. After a reinstall the app leaves the files from before alone; you can delete those in the Files app.
+- **Low Power Mode, or no internet:** the backup is saved on the phone and **In iCloud** says "Waiting". iOS uploads it later by itself.
+- **If something is wrong:** the Backup screen says why and what to do. When backups have been failing or waiting for 3 days, one line on the Plan tab says so. There are no notifications.
+- **If you turn off Workout in the iPhone's Settings → Privacy & Security → Files & Folders,** the app disappears from that list. To give access back, choose the folder again on the Backup screen.
+
+### Moving to a new phone
+
+This is also the way back after reinstalling the app.
+
+1. On the old phone, if you still have it: History → Backup → **Back up now**, and wait until **In iCloud** says "Yes".
+2. Install the app on the new phone (see "Setup") and open it. It says "Welcome".
+3. Tap **Restore from backup** and choose the same folder in iCloud Drive. On a new phone iCloud can take a few minutes to show the files.
+4. Check the date and the number of workouts, then tap **Restore**. "Older backups" lists the others.
+5. **Only then connect Muse** (see "Connect the app"). Connecting first would make the inbox match an empty phone.
+
+New backups go to the same folder. If you tapped **Start new** by mistake, History → Backup still offers **Restore from backup** until you change something.
+The app never offers to restore over your own data.
+
+### Manual test — slice 10
+
+Never delete the app from your phone to try a restore. Restoring is tested on the simulator (`RestoreUITests`).
+
+- [ ] Installing over the existing app keeps the plan and history, and there is no "Welcome".
+- [ ] Choose the folder: **Last backup** shows today and **In iCloud** turns to "Yes".
+- [ ] **Back up now** says "Up to date" when nothing has changed.
+- [ ] The Backup screen does not offer "Restore from backup".
+- [ ] Finish a real workout and lock the phone at once: the folder has a new file.
+- [ ] Finish a workout in airplane mode: it finishes as usual, and the backup goes up once you are online.
+- [ ] Choose a folder under "On My iPhone": it is refused, and the old folder stays.
+- [ ] VoiceOver reads each row of the Backup screen as one.
+- [ ] On a new or reinstalled phone, one day: restore, check the counts, then connect Muse.
+
 ## Muse connection
 
 Muse, your coach, can read your training and send you plans without copy and paste. Between the iPhone and Muse sits your **inbox**:
@@ -99,10 +150,12 @@ When `inbox/worker.js` changes later, do these five steps again. The data and th
 
 ### Connect the app
 
-> **After reinstalling the app, or on a new phone: get your history back before you connect.**
+> **After reinstalling the app, or on a new phone: restore your backup before you connect.** See "Moving to a new phone".
 > Connecting makes the inbox match the phone, even an almost empty one, so the old workouts, plan and body measurements in the inbox are deleted or replaced.
 >
-> - The only way back is a history file, see "Importing from Muse by hand". Before connecting, ask Muse for all your workouts as JSON in the app's history format.
+> Without a backup, only part of it can come back:
+>
+> - The way back is a history file, see "Importing from Muse by hand". Before connecting, ask Muse for all your workouts as JSON in the app's history format.
 >   Muse can read at most 50 at a time, so it may take several files. We haven't tried this yet: check the number of workouts in the preview.
 > - It brings back each workout's date, title, length and sets. Notes, start times and the marks for warm-up and drop sets are lost.
 > - Body weight and waist can't be imported. Ask Muse for the list and keep it; you would have to type it in again.

@@ -6,7 +6,7 @@ offline set logging, and a direct connection to Muse (Meta's AI agent — the us
 
 ## Hard constraints
 - **$0 running cost.** Free Apple ID signing. No paid APIs, no in-app AI service.
-- **Local-first.** Data lives on device in SwiftData; the app must work fully in airplane mode. Two exceptions, both the user's decision: exercise demo videos stream from YouTube (2026-12-25; their written tips stay offline), and, while "Share with Muse" is on, finished workouts, notes, the plan, body weight and waist are copied to the user's Cloudflare inbox, where Muse reads them (2026-12-26). The phone stays the master copy.
+- **Local-first.** Data lives on device in SwiftData; the app must work fully in airplane mode. Three exceptions, all the user's decision: exercise demo videos stream from YouTube (2026-12-25; their written tips stay offline); while "Share with Muse" is on, finished workouts, notes, the plan, body weight and waist are copied to the user's Cloudflare inbox, where Muse reads them (2026-12-26); and, once they have chosen a folder, backups go to it in their iCloud Drive as plain files (2026-12-28). The phone stays the master copy.
 - **Memory-light.** One demo video at a time, released when its sheet closes. No video files in the app or repo, no GIFs.
 - Apple frameworks first. Ask before adding any dependency.
 
@@ -17,6 +17,13 @@ offline set logging, and a direct connection to Muse (Meta's AI agent — the us
 - Every save and delete in the app must stay on the main actor: `MuseExporter` relies on it.
 - Limits for Muse's plans are in both `worker.js` and `MusePlan.swift`; change them together.
 - Inbox tests: `node --test "inbox/*.test.js"`. Tests and previews never contact the real inbox. Setup and manual test: README.
+
+## Backup (slice 10)
+- One readable JSON file per backup in an iCloud Drive folder the user picks; no iCloud entitlement. Setup, use and manual test: README, "Backup".
+- Code: `Packages/WorkoutCore/Sources/WorkoutCore/Backup/` (format, check, restore, schedule, keep 30) and `App/Backup/` (folder, controller, screens).
+- **A new stored field or model must be added to `BackupData` and `BackupRestorer`**; a test fails until it is. Changing the format means a new version number and a reader for every old one; never regenerate the version 1 test file.
+- Never write a real backup file into the repo, tests or screenshots. Tests and previews use a fake folder, never the picked one.
+- Restore is offered only while the app holds nothing of the user's. Never test it on the iPhone.
 
 ## Working rules
 - The user is new to Swift: explain decisions in plain terms; give exact steps when they must click something in Xcode.
