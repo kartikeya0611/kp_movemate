@@ -23,6 +23,13 @@ func exerciseMusclesData() throws -> Data {
     return try Data(contentsOf: url.appending(path: "data/exercise-muscles.json"))
 }
 
+/// The real shapes of the body (`data/body-drawing.json`), read in place.
+func bodyDrawingData() throws -> Data {
+    var url = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { url.deleteLastPathComponent() }
+    return try Data(contentsOf: url.appending(path: "data/body-drawing.json"))
+}
+
 /// A fresh in-memory store with the full app schema.
 @MainActor
 func makeContext() throws -> ModelContext {
