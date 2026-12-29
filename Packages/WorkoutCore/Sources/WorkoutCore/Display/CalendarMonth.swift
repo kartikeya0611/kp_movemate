@@ -36,9 +36,12 @@ public struct CalendarMonth: Hashable, Sendable {
 /// The workouts to mark on the calendar.
 @MainActor
 public enum CalendarDays {
-    /// Finished workouts by the start of the day they started on, each list in order of start.
+    /// Finished workouts by the start of the day they started on, each list in order of start. Two that started at the
+    /// same moment go by their ID, so they never swap places.
     public static func byDay(_ workouts: [Workout], calendar: Calendar = .current) -> [Date: [Workout]] {
-        let finished = workouts.filter { $0.isAlive && $0.isFinished }.sorted { $0.startedAt < $1.startedAt }
+        let finished = workouts.filter { $0.isAlive && $0.isFinished }.sorted {
+            ($0.startedAt, $0.id.uuidString) < ($1.startedAt, $1.id.uuidString)
+        }
         return Dictionary(grouping: finished) { calendar.startOfDay(for: $0.startedAt) }
     }
 }

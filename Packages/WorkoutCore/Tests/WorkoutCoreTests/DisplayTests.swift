@@ -29,8 +29,7 @@ struct DisplayTests {
         let strength = pull.exercises.filter { $0.exercise?.kind != .cardio }
 
         #expect(strength.count == pull.exercises.count - 1)
-        #expect(PlanSummary.setCount(for: pull) == strength.reduce(0) { $0 + $1.targetSets })
-        #expect(PlanSummary.setCount(for: pull) > 0)
+        #expect(PlanSummary.setCount(for: pull) == 20)
     }
 
     @Test func setsLines() throws {

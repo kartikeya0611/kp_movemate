@@ -1,7 +1,7 @@
 import SwiftUI
 import WorkoutCore
 
-/// What an exercise trains, on a small tile, or its equipment icon when that isn't known.
+/// What an exercise trains, on a small tile, or its equipment icon when that isn't known or can't be drawn.
 /// With no exercise (a row whose exercise was deleted) it shows a question mark.
 /// Hidden from VoiceOver, because the target is written beside it.
 struct ExerciseTargetPicture: View {
@@ -13,7 +13,7 @@ struct ExerciseTargetPicture: View {
             Theme.control
             if let exercise, exercise.isAlive {
                 let parts = BodyLibrary.targets.target(for: exercise).parts
-                if parts.isEmpty {
+                if parts.isEmpty || BodyLibrary.drawing == nil {
                     symbol(EquipmentSymbol.name(for: exercise.equipment))
                 } else {
                     BodyThumbnail(

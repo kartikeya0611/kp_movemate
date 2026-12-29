@@ -1,4 +1,6 @@
 import CoreGraphics
+import Foundation
+import SwiftData
 import Testing
 @testable import WorkoutCore
 
@@ -12,10 +14,50 @@ struct BodyCropTests {
         ([.lowerAbs, .upperChest], .front, .torso),
         ([.upperChest, .hamstrings], .front, .whole),
         ([], .front, .whole),
+        // Two muscles against one, though the biceps are cut in two.
+        ([.lats, .upperBack, .bicepsLong, .bicepsShort], .back, .torso),
+        ([.lats, .upperForearm], .back, .torso),
+        ([.upperForearm], .front, .torso),
     ])
     func cropsAndSides(parts: [BodyPart], side: BodySide, crop: BodyCrop) {
         #expect(BodyCrop.side(for: Set(parts)) == side)
         #expect(BodyCrop.best(for: Set(parts)) == crop)
+    }
+
+    /// The small bodies on the day cards.
+    @Test @MainActor func sidesOfTheSeedPlansDays() throws {
+        let ctx = try makeContext()
+        try PlanImporter.seedIfEmpty(context: ctx, planData: seedPlanData())
+        let targets = try MuscleTargets(data: exerciseMusclesData())
+        let days = try ctx.fetch(FetchDescriptor<PlanDay>())
+        func side(_ name: String) throws -> BodySide {
+            BodyCrop.side(for: TrainedParts.parts(of: try #require(days.first { $0.name == name }), targets: targets))
+        }
+
+        #expect(try side("Pull") == .back)
+        #expect(try side("Push") == .front)
+        #expect(try side("Legs") == .back)
+        #expect(try side("Upper") == .front)
+        #expect(try side("Delts + Arms") == .front)
+    }
+
+    /// Counting muscles instead of parts changes nothing for an exercise on its own.
+    @Test func sidesOfTheListedExercises() throws {
+        struct List: Decodable {
+            struct Row: Decodable {
+                let exercise: String
+                let parts: Set<BodyPart>
+            }
+            let exercises: [Row]
+        }
+        let list = try JSONDecoder().decode(List.self, from: exerciseMusclesData())
+
+        #expect(list.exercises.count == 37)
+        for row in list.exercises {
+            let back = row.parts.filter { $0.mainSide == .back }.count
+            let byParts: BodySide = back > row.parts.count - back ? .back : .front
+            #expect(BodyCrop.side(for: row.parts) == byParts, "\(row.exercise)")
+        }
     }
 
     @Test func rectangles() {

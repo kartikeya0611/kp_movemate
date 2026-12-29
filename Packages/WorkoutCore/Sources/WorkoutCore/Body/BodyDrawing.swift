@@ -41,6 +41,11 @@ public struct BodyDrawing: Sendable {
         picture(side).shapes
     }
 
+    /// The shapes of `parts` that are drawn on `side`.
+    public func paths(of parts: Set<BodyPart>, on side: BodySide) -> [CGPath] {
+        shapes(side).filter { $0.part.map(parts.contains) ?? false }.map(\.path)
+    }
+
     private func picture(_ side: BodySide) -> Picture {
         switch side {
         case .front: front

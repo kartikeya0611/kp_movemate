@@ -18,7 +18,7 @@ struct WorkoutDetailView: View {
     @State private var deleteOnDisappear = false
 
     var body: some View {
-        // Undoing an import can delete this workout while the screen is still in the History tab.
+        // Undoing an import can delete this workout while this screen is still open in the Plan or History tab.
         if workout.isAlive {
             content
         } else {

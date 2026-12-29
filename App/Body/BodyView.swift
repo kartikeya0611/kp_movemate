@@ -12,18 +12,17 @@ struct BodyView: View {
     var body: some View {
         ZStack {
             if let drawing = BodyLibrary.drawing {
-                let shapes = drawing.shapes(side)
                 BodyShape(paths: [drawing.outline(side)])
                     .fill(palette.figure)
-                BodyShape(paths: shapes.map(\.path))
+                BodyShape(paths: drawing.shapes(side).map(\.path))
                     .fill(palette.muscles)
                 ForEach(litByMuscle, id: \.self) { parts in
-                    BodyShape(paths: shapes.filter { $0.part.map(parts.contains) ?? false }.map(\.path))
+                    BodyShape(paths: drawing.paths(of: Set(parts), on: side))
                         .fill(Theme.accent)
                 }
                 // Last, so a part that is both shows both.
                 ForEach(BodyPart.allCases.filter(outlined.contains), id: \.self) { part in
-                    BodyShape(paths: shapes.filter { $0.part == part }.map(\.path))
+                    BodyShape(paths: drawing.paths(of: [part], on: side))
                         .stroke(Theme.bright, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
                 }
             }

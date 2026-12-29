@@ -27,9 +27,15 @@ public enum BodyCrop: Hashable, Sendable {
         return .whole
     }
 
-    /// The side most of `parts` are shown on. A tie is the front.
+    /// The side most muscles of `parts` are shown on. A tie is the front.
+    ///
+    /// Muscles are counted, not parts: some are split into two or three, which says nothing about their weight.
+    /// Forearms are left out, because they are small and only ever help with what a day is about. On their own they
+    /// are shown on their own side.
     public static func side(for parts: Set<BodyPart>) -> BodySide {
-        let back = parts.filter { $0.mainSide == .back }.count
-        return back > parts.count - back ? .back : .front
+        let muscles = Set(parts.map(\.muscle))
+        let counted = muscles == [.forearms] ? muscles : muscles.subtracting([.forearms])
+        let back = counted.filter { $0.parts.first?.mainSide == .back }.count
+        return back > counted.count - back ? .back : .front
     }
 }

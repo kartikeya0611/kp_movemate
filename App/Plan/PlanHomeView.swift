@@ -1,4 +1,3 @@
-import Combine
 import SwiftData
 import SwiftUI
 import WorkoutCore
@@ -13,9 +12,8 @@ struct PlanHomeView: View {
     @Query private var storedDays: [PlanDay]
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil })
     private var finished: [Workout]
-    @Environment(\.scenePhase) private var scenePhase
     @State private var blocked: BlockedWorkoutStart?
-    /// "Today" for the week strip; refreshed at midnight and when the app comes back to the foreground.
+    /// "Today" for the week strip.
     @State private var now = Date.now
 
     var body: some View {
@@ -56,12 +54,7 @@ struct PlanHomeView: View {
                 .padding()
             }
             .background(Theme.background)
-            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
-                now = .now
-            }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active { now = .now }
-            }
+            .refreshesNow($now)
             .resumeBarInset()
             .navigationDestination(for: PlanRoute.self) { route in
                 switch route {

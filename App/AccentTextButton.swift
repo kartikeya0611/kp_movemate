@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The button for something else to do, below a `AccentButton`.
+/// The button for something else to do, below an `AccentButton`.
 struct AccentTextButton: View {
     let title: LocalizedStringKey
     let action: () -> Void

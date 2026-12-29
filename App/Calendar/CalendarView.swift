@@ -1,4 +1,3 @@
-import Combine
 import SwiftData
 import SwiftUI
 import WorkoutCore
@@ -13,8 +12,7 @@ struct CalendarView: View {
     @State private var month = CalendarMonth(containing: .now)
     /// The day tapped last; nil until then, which shows the month's latest day with a workout.
     @State private var selected: Date?
-    @Environment(\.scenePhase) private var scenePhase
-    /// "Today"; refreshed at midnight and when the app comes back to the foreground.
+    /// "Today".
     @State private var now = Date.now
 
     init(open: @escaping (Workout) -> Void) {
@@ -46,12 +44,7 @@ struct CalendarView: View {
         .background(Theme.background)
         .navigationTitle("Calendar")
         .navigationBarTitleDisplayMode(.inline)
-        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
-            now = .now
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { now = .now }
-        }
+        .refreshesNow($now)
     }
 
     /// "October 2026" between the buttons for the months on both sides.
@@ -64,6 +57,7 @@ struct CalendarView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("calendar-month")
             monthButton("Next month", systemImage: "chevron.right", months: 1)
                 .disabled(!canGoForward)
         }

@@ -1,4 +1,3 @@
-import Combine
 import SwiftData
 import SwiftUI
 import WorkoutCore
@@ -13,8 +12,7 @@ struct HistoryView: View {
     /// How many workouts the list fetches; grows by 20 when the last card scrolls into view.
     @State private var limit = 20
     @State private var path: [HistoryRoute] = []
-    @Environment(\.scenePhase) private var scenePhase
-    /// Decides which dates show their year; refreshed at midnight and when the app comes back to the foreground.
+    /// Decides which dates show their year.
     @State private var now = Date.now
 
     var body: some View {
@@ -46,12 +44,7 @@ struct HistoryView: View {
                     }
                 }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
-            now = .now
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { now = .now }
-        }
+        .refreshesNow($now)
         .onChange(of: appState.historyFocus, initial: true) {
             openFocus()
         }

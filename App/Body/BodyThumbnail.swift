@@ -110,11 +110,9 @@ private enum BodyPicture {
                 context.fillPath()
             }
 
-            let shapes = drawing.shapes(look.side)
-            let lit = shapes.filter { $0.part.map(look.parts.contains) ?? false }
             fill([drawing.outline(look.side)], palette.figure)
-            fill(shapes.map(\.path), palette.muscles)
-            fill(lit.map(\.path), look.tint.color)
+            fill(drawing.shapes(look.side).map(\.path), palette.muscles)
+            fill(drawing.paths(of: look.parts, on: look.side), look.tint.color)
         }
     }
 }

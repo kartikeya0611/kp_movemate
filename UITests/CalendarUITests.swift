@@ -43,9 +43,14 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Calendar"].waitForExistence(timeout: 5), "Back returns to the calendar")
 
         // Another month, then back.
+        let month = app.staticTexts["calendar-month"]
+        let shown = month.label
         tap(app.buttons["Previous month"], "there is a month before")
+        XCTAssertNotEqual(month.label, shown, "the title names another month")
         XCTAssertTrue(app.buttons["Next month"].isEnabled, "and a way forward again")
         XCTAssertGreaterThan(rows.count, 0, "opening a month selects a day with a workout")
+        tap(app.buttons["Next month"], "the way forward works")
+        XCTAssertEqual(month.label, shown, "and leads back to the same month")
     }
 
     @MainActor

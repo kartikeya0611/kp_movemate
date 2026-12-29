@@ -65,7 +65,9 @@ struct CalendarWorkoutRow: View {
     }
 
     private var symbol: String {
-        let exercise = workout.sortedExercises.lazy.compactMap { $0.isAlive ? $0.exercise : nil }.first
+        let exercises = workout.sortedExercises.compactMap { $0.isAlive ? $0.exercise : nil }
+        // A walk before the weights doesn't make it a walk.
+        let exercise = exercises.first { $0.kind != .cardio } ?? exercises.first
         return EquipmentSymbol.name(for: exercise?.equipment ?? "")
     }
 
