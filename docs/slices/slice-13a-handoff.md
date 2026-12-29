@@ -80,6 +80,5 @@ Reading the two files, working out the outlines and drawing the five day cards t
 
 - **For part B:** the header of a finished workout (date, start, length, volume) breaks badly at the largest text (it did before this slice); the "..." buttons on the workout screen are still orange.
 - Small drawings show one side only, so Hack Squat and Leg Press don't show the glutes; the words beside them do.
-- `CLAUDE.md` is not changed yet. Its "When adding an exercise" rule should also name `data/exercise-muscles.json` and `scripts/make-body-drawing.py`; the README already does.
 - "Invalid frame dimension" is logged while typing in a set field. `main` logs it too, so it was left.
 - A real iPhone check: speed of Plan at launch, and the orange in the gym's light (README, "Manual test — slice 13, part A").

@@ -34,6 +34,6 @@ offline set logging, and a direct connection to Muse (Meta's AI agent — the us
 - Use Context7 for current SwiftUI / SwiftData / WatchConnectivity APIs — don't rely on memory.
 - Project skills in `.claude/skills/` (see its README): swiftui-pro, swiftdata-pro, swift-testing-pro, swift-concurrency-pro, axiom-watchos. Use them when writing or reviewing code in their area.
 - Timer, import and prefill logic get unit tests (Swift Testing). UI changes get a manual test note.
-- When adding an exercise to the app, research it and add 2 "do" and 2 "avoid" tips and a YouTube video to `data/exercise-guides.json`.
+- When adding an exercise to the app, research it and add 2 "do" and 2 "avoid" tips and a YouTube video to `data/exercise-guides.json`, and its main target to `data/exercise-muscles.json` (never helper muscles, never a guess from the name). The body's parts and their shape numbers live in `scripts/make-body-drawing.py`, which makes `data/body-drawing.json`.
 - Weights in kg. Reps are integers. Unilateral exercises log per side.
 - Never commit secrets.
