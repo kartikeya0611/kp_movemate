@@ -16,6 +16,13 @@ func exerciseGuidesData() throws -> Data {
     return try Data(contentsOf: url.appending(path: "data/exercise-guides.json"))
 }
 
+/// The real list of what each exercise trains (`data/exercise-muscles.json`), read in place.
+func exerciseMusclesData() throws -> Data {
+    var url = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { url.deleteLastPathComponent() }
+    return try Data(contentsOf: url.appending(path: "data/exercise-muscles.json"))
+}
+
 /// A fresh in-memory store with the full app schema.
 @MainActor
 func makeContext() throws -> ModelContext {
