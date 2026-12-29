@@ -172,7 +172,9 @@ From `Jsplice/MuscleMap` (MIT), commit `170cfac` (15 September 2026). The exact 
 | Main / upper / side glutes | | 20.0, 21.0 / 20.1, 21.1 / 20.2, 21.2 |
 | Inner thighs | 26, 27 | 24, 25 |
 | Upper calf | 24.2, 25.3 | 28.1, 28.3, 29.2, 29.3 |
-| Lower calf | 24.1, 25.1 | 28.0, 29.0 |
+| Lower calf | | 28.0, 29.0 |
+
+Lower calf is lit on the back only: front 24.1 lies on the inside of one leg and 25.1 on the outside of the other, so they aren't the same muscle.
 
 "Glutes" (hip thrust, leg press, hack squat) means main and upper. Everything else, such as the kneecaps, shins, inner-thigh strips and rotator cuff, is drawn but **never lit**.
 

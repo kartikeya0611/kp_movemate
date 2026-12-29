@@ -17,6 +17,10 @@ public struct BodyDrawing: Sendable {
         }
     }
 
+    public enum Failure: Error, Equatable {
+        case splitWithoutBothParts
+    }
+
     /// The space all the shapes are in.
     public static let size = CGSize(width: 1024, height: 1536)
 
@@ -53,10 +57,13 @@ public struct BodyDrawing: Sendable {
             shapes = try file.shapes.flatMap { shape -> [Shape] in
                 let path = try PathReader.path(shape.d)
                 guard let cut = shape.cut else { return [Shape(part: shape.part, path: path)] }
+                guard let inside = shape.inside, let outside = shape.outside else {
+                    throw Failure.splitWithoutBothParts
+                }
                 let line = try PathReader.path(cut)
                 return [
-                    Shape(part: shape.inside, path: path.intersection(line)),
-                    Shape(part: shape.outside, path: path.subtracting(line)),
+                    Shape(part: inside, path: path.intersection(line)),
+                    Shape(part: outside, path: path.subtracting(line)),
                 ]
             }
         }

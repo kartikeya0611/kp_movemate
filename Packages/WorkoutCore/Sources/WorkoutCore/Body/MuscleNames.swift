@@ -51,7 +51,8 @@ public enum MuscleNames {
                 [.sideShoulder], "Side shoulder")
             add(["rear \(shoulder)", "posterior \(shoulder)"], [.rearShoulder], "Rear shoulder")
         }
-        add(["delts", "delt", "deltoids", "deltoid", "shoulders", "shoulder"], [.frontShoulder, .sideShoulder, .rearShoulder], "Shoulders")
+        add(["delts", "delt", "deltoids", "deltoid", "shoulders", "shoulder"],
+            [.frontShoulder, .sideShoulder, .rearShoulder], "Shoulders")
 
         add(["biceps", "bicep"], Muscle.biceps.parts, "Biceps")
         add(["triceps", "tricep"], Muscle.triceps.parts, "Triceps")

@@ -39,7 +39,8 @@ FRONT = {
     "middleQuad": [(19, [2]), (20, [1])],
     "innerThighs": [(26, None), (27, None)],
     "upperCalf": [(24, [2]), (25, [3])],
-    "lowerCalf": [(24, [1]), (25, [1])],
+    # No lower calf from the front: 24.1 is on the inside of one leg and 25.1 on the outside
+    # of the other, so they aren't the same muscle. It is lit on the back only.
 }
 BACK = {
     "sideShoulder": [(3, None), (5, None)],

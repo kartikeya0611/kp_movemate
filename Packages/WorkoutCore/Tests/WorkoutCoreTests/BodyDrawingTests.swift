@@ -60,7 +60,7 @@ struct BodyDrawingTests {
         let front: [BodyPart: Int] = [
             .upperChest: 2, .lowerChest: 2, .frontShoulder: 2, .sideShoulder: 2, .bicepsLong: 2, .bicepsShort: 2,
             .upperForearm: 2, .upperTraps: 2, .upperAbs: 4, .lowerAbs: 4, .sideAbs: 8, .outerQuad: 2, .innerQuad: 2,
-            .middleQuad: 2, .innerThighs: 2, .upperCalf: 2, .lowerCalf: 2,
+            .middleQuad: 2, .innerThighs: 2, .upperCalf: 2,
         ]
         let back: [BodyPart: Int] = [
             .sideShoulder: 2, .rearShoulder: 2, .tricepsLong: 2, .tricepsRest: 4, .lats: 4, .upperBack: 6,
@@ -113,11 +113,69 @@ struct BodyDrawingTests {
         }
     }
 
-    /// Front 19.1, 20.2, 24.0, 24.3, 24.4, 25.0 and 25.2 in the source file, found by where they are.
+    /// How far a part's pieces on one half are from the middle, and how high they are.
+    private func place(_ part: BodyPart, _ side: BodySide, left: Bool) throws -> (out: CGFloat, midY: CGFloat, top: CGFloat) {
+        let pieces = half(part, side, left: left)
+        try #require(!pieces.isEmpty, "\(part) has no piece on this half")
+        let box = bounds(pieces)
+        return (abs(box.midX - middle), box.midY, box.minY)
+    }
+
+    // The counts can't see two parts with as many pieces swapped, so their places are checked too.
+
+    @Test(arguments: [true, false])
+    func frontPartsAreInPlace(left: Bool) throws {
+        func at(_ part: BodyPart) throws -> (out: CGFloat, midY: CGFloat, top: CGFloat) {
+            try place(part, .front, left: left)
+        }
+
+        #expect(try at(.upperAbs).midY < at(.lowerAbs).midY)
+        #expect(try at(.outerQuad).out > at(.middleQuad).out)
+        #expect(try at(.middleQuad).out > at(.innerQuad).out)
+        #expect(try at(.frontShoulder).out < at(.sideShoulder).out)
+
+        // The rest of the forearm and the hand are never lit, so they are found by where they are.
+        let forearm = drawing.shapes(.front).filter { shape in
+            let box = shape.path.boundingBoxOfPath
+            return shape.part == nil && (box.midX < middle) == left && abs(box.midX - middle) > 180
+                && box.midY > 520 && box.midY < 750
+        }.map(\.path)
+        try #require(!forearm.isEmpty)
+        #expect(try at(.upperForearm).out > abs(bounds(forearm).midX - middle))
+    }
+
+    @Test(arguments: [true, false])
+    func backPartsAreInPlace(left: Bool) throws {
+        func at(_ part: BodyPart) throws -> (out: CGFloat, midY: CGFloat, top: CGFloat) {
+            try place(part, .back, left: left)
+        }
+
+        #expect(try at(.upperGlutes).top < at(.mainGlutes).top)
+        #expect(try at(.sideGlutes).top < at(.upperGlutes).top)
+        #expect(try at(.rearShoulder).out < at(.sideShoulder).out)
+        #expect(try at(.upperCalf).midY < at(.lowerCalf).midY)
+        #expect(try at(.tricepsLong).out < at(.tricepsRest).out)
+        #expect(try at(.upperTraps).midY < at(.upperBack).midY)
+        #expect(try at(.upperBack).midY < at(.lats).midY)
+        #expect(try at(.lats).midY < at(.lowerBack).midY)
+        #expect(try at(.innerThighs).out < at(.hamstrings).out)
+    }
+
+    @Test(arguments: [#""outside":"lowerChest""#, #""inside":"upperChest""#])
+    func splitShapeNeedsBothParts(only: String) {
+        let picture = #"{"outline":"M0 0L1 1Z","shapes":[{"cut":"M0 0L1 0L1 1Z","d":"M0 0L2 0L2 2Z",\#(only)}]}"#
+        let json = #"{"version":1,"front":\#(picture),"back":\#(picture)}"#
+
+        #expect(throws: BodyDrawing.Failure.self) { try BodyDrawing(data: Data(json.utf8)) }
+    }
+
+    /// Front 19.1, 20.2, 24.0, 24.1, 24.3, 24.4, 25.0, 25.1 and 25.2 in the source file, found by where they are.
     @Test(arguments: [
         CGRect(x: 426, y: 693, width: 41, height: 199),
         CGRect(x: 554, y: 694, width: 40, height: 191),
         CGRect(x: 354, y: 1163, width: 24, height: 128),
+        CGRect(x: 401, y: 1165, width: 12, height: 121),
+        CGRect(x: 641, y: 1177, width: 22, height: 115),
         CGRect(x: 364, y: 1038, width: 39, height: 256),
         CGRect(x: 347, y: 1024, width: 26, height: 154),
         CGRect(x: 648, y: 1030, width: 25, height: 142),
