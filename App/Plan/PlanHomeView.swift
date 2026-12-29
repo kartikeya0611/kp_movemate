@@ -41,7 +41,7 @@ struct PlanHomeView: View {
                         ScrollView(.horizontal) {
                             LazyHStack(spacing: 12) {
                                 ForEach(days) { day in
-                                    NavigationLink(value: day) {
+                                    NavigationLink(value: PlanRoute.day(day)) {
                                         PlanDayCard(day: day)
                                     }
                                     .buttonStyle(.plain)
@@ -63,22 +63,32 @@ struct PlanHomeView: View {
                 if phase == .active { now = .now }
             }
             .resumeBarInset()
-            .navigationDestination(for: PlanDay.self) { day in
-                DayDetailView(day: day)
+            .navigationDestination(for: PlanRoute.self) { route in
+                switch route {
+                case .day(let day):
+                    DayDetailView(day: day)
+                case .calendar:
+                    CalendarView { appState.planPath.append(.workout($0)) }
+                case .workout(let workout):
+                    WorkoutDetailView(workout: workout, now: now)
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Edit Plan", systemImage: "pencil") {
                         appState.planEditor = .plan
                     }
+                    .tint(Theme.bright)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Muse", systemImage: "bubble.left") {
                         appState.importRequest = ImportRequest()
                     }
+                    .tint(Theme.bright)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Empty Workout", systemImage: "plus", action: startEmpty)
+                        .tint(Theme.bright)
                 }
             }
             .blockedWorkoutStartDialog($blocked)

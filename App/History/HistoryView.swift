@@ -4,8 +4,8 @@ import SwiftUI
 import WorkoutCore
 
 /// The History tab: finished workouts, newest first, loaded 20 at a time as you scroll.
-/// Tapping a card opens its detail; Finish on the active workout opens the new workout here. The Backup screen opens
-/// from the button at the top, and from the line on the Plan tab.
+/// Tapping a card opens its detail; Finish on the active workout opens the new workout here. The calendar and the Backup
+/// screen open from the buttons at the top, the Backup screen from the line on the Plan tab too.
 struct HistoryView: View {
     @Environment(AppState.self) private var appState
     /// Nil in previews and in UI tests that aren't about backups. Then there is no Backup button.
@@ -18,7 +18,6 @@ struct HistoryView: View {
     @State private var now = Date.now
 
     var body: some View {
-        @Bindable var appState = appState
         NavigationStack(path: $path) {
             HistoryList(limit: limit, now: now) { limit += 20 }
                 .background(Theme.background)
@@ -30,19 +29,22 @@ struct HistoryView: View {
                         WorkoutDetailView(workout: workout, now: now)
                     case .backup:
                         BackupView()
+                    case .calendar:
+                        CalendarView { path.append(.workout($0)) }
                     }
                 }
                 .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Calendar", systemImage: "calendar") { path = [.calendar] }
+                            .tint(Theme.bright)
+                    }
                     if backupController != nil {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button("Backup") { path = [.backup] }
+                                .tint(Theme.bright)
                         }
                     }
                 }
-        }
-        .sheet(item: $appState.editingWorkout, onDismiss: appState.openPendingImportIfAny) { workout in
-            ActiveWorkoutView(workout: workout, mode: .edit)
-                .environment(appState)
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
             now = .now

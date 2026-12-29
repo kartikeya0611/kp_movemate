@@ -15,11 +15,11 @@ final class AppState {
     /// The workout shown full screen (the active workout), or nil when the cover is closed.
     var presentedWorkout: Workout?
     var selectedTab: AppTab = .plan
-    /// The plan days pushed on the Plan tab. Kept here so opening a file can go back to the top.
-    var planPath: [PlanDay] = []
+    /// The screens pushed on the Plan tab. Kept here so opening a file can go back to the top.
+    var planPath: [PlanRoute] = []
     /// What History should open: a workout after Finish, or the Backup screen. History opens it and clears this.
     var historyFocus: HistoryRoute?
-    /// The finished workout open in the History edit sheet, or nil.
+    /// The finished workout open in the edit sheet, or nil.
     var editingWorkout: Workout?
     /// Set to show the plan editor sheet; nil when it is closed.
     var planEditor: PlanEditorTarget?
@@ -170,8 +170,9 @@ final class AppState {
         }
     }
 
-    /// Shows the Import sheet for a file opened from outside the app. A live workout, a History edit,
-    /// a plan edit or the body weight form is never interrupted: the file is held (a newer one replaces it) until that screen has closed.
+    /// Shows the Import sheet for a file opened from outside the app. A live workout, an edit of a finished one,
+    /// a plan edit or the body weight form is never interrupted: the file is held (a newer one replaces it) until that
+    /// screen has closed.
     /// An exercise demo and Muse's plan changes have nothing to lose, so they are closed for the user; the file is
     /// held only while they slide away.
     func openImport(_ data: Data) {
@@ -195,8 +196,9 @@ final class AppState {
         importRequest = ImportRequest(data: data)
     }
 
-    /// Opens the held file, if there is one. Called when the workout screen, the History edit, the plan editor,
-    /// the body weight form, an exercise demo or Muse's plan changes close, and once the app is set up or restored.
+    /// Opens the held file, if there is one. Called when the workout screen, the edit of a finished one,
+    /// the plan editor, the body weight form, an exercise demo or Muse's plan changes close, and once the
+    /// app is set up or restored.
     func openPendingImportIfAny() {
         guard let data = pendingImportData else { return }
         pendingImportData = nil

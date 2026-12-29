@@ -37,6 +37,11 @@ struct RootView: View {
             ActiveWorkoutView(workout: workout, mode: .live)
                 .environment(appState)
         }
+        // Edit on a finished workout, from either tab that can show one.
+        .sheet(item: $appState.editingWorkout, onDismiss: appState.openPendingImportIfAny) { workout in
+            ActiveWorkoutView(workout: workout, mode: .edit)
+                .environment(appState)
+        }
         .sheet(item: $appState.importRequest, onDismiss: { showingImportMessage = appState.importMessage != nil }) { request in
             ImportSheet(request: request)
                 .environment(appState)
@@ -57,7 +62,7 @@ struct RootView: View {
         } message: {
             Text(appState.importMessage ?? "")
         }
-        // A covering screen (live workout, History edit, Import, the plan editor, the body weight form, an
+        // A covering screen (live workout, workout edit, Import, the plan editor, the body weight form, an
         // exercise demo or Muse's plan changes) shows the alert itself.
         .workoutErrorAlert(isActive: appState.presentedWorkout == nil && appState.editingWorkout == nil
             && appState.importRequest == nil && appState.planEditor == nil
@@ -211,6 +216,9 @@ struct RootView: View {
         } else {
             Logger.seeding.error("plan.json is missing from the app bundle")
         }
+        #if DEBUG
+        ManyWorkouts.addIfAsked(in: modelContext)
+        #endif
 
         guard !inMemory else { return }
         do {

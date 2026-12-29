@@ -127,7 +127,10 @@ struct PlanDaysEditorView: View {
         do {
             try PlanEditor.deleteDay(day, in: modelContext)
             // The Plan tab must not keep a screen open for a day that is gone. `===` reads nothing from the day.
-            appState.planPath.removeAll { $0 === day }
+            appState.planPath.removeAll { route in
+                guard case .day(let shown) = route else { return false }
+                return shown === day
+            }
         } catch {
             appState.report(error, while: "delete the day")
         }

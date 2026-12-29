@@ -4,4 +4,5 @@ import WorkoutCore
 enum HistoryRoute: Hashable {
     case workout(Workout)
     case backup
+    case calendar
 }
