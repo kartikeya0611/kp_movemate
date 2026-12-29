@@ -11,6 +11,8 @@ struct BackupContent: View {
     let refusal: String?
     let chooseFolder: () -> Void
     let backUpNow: () async -> BackupRunner.Outcome?
+    /// Nil when the app holds something of the user's, which a restore would replace.
+    let restore: (() -> Void)?
 
     var body: some View {
         content
@@ -24,9 +26,9 @@ struct BackupContent: View {
         if let folderName = status.folderName {
             BackupStatusList(
                 status: status, folderName: folderName, isRunning: isRunning, isChoosing: isChoosing, refusal: refusal,
-                chooseFolder: chooseFolder, backUpNow: backUpNow)
+                chooseFolder: chooseFolder, backUpNow: backUpNow, restore: restore)
         } else {
-            BackupSetupView(isChoosing: isChoosing, refusal: refusal, chooseFolder: chooseFolder)
+            BackupSetupView(isChoosing: isChoosing, refusal: refusal, chooseFolder: chooseFolder, restore: restore)
         }
     }
 }

@@ -10,10 +10,10 @@ enum PreviewBackup {
     static let waiting = status(last: backup(daysAgo: 0, .waiting), isLowPower: true)
     static let stopped = status(last: backup(daysAgo: 9, .uploaded), problem: .folderMissing)
 
-    static func screen(_ status: BackupStatus, refusal: String? = nil) -> some View {
+    static func screen(_ status: BackupStatus, refusal: String? = nil, canRestore: Bool = false) -> some View {
         BackupContent(
             status: status, isRunning: false, isChoosing: false, refusal: refusal, chooseFolder: {},
-            backUpNow: { .upToDate })
+            backUpNow: { .upToDate }, restore: canRestore ? {} : nil)
     }
 
     private static func status(

@@ -3,7 +3,8 @@ import SwiftData
 import SwiftUI
 import WorkoutCore
 
-/// The app's three tabs. Loads Muse's bundled plan and history on first launch.
+/// The app's three tabs, or `RestoreView` in their place: in a new app, which asks whether to restore a backup or start
+/// new, and while the user restores one. Starting new loads Muse's bundled plan and history.
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
@@ -13,20 +14,22 @@ struct RootView: View {
     @Bindable var appState: AppState
     /// Shown only once the Import sheet has closed, so the alert isn't lost behind it.
     @State private var showingImportMessage = false
-    /// Set once the first-launch work is done. The connector and the backups start after it, so that they never see
-    /// a plan that hasn't been loaded yet.
+    /// Set once the first-launch work is done, or a backup restored instead. The connector and the backups start after
+    /// it, so that they never see a plan that hasn't been loaded yet.
     @State private var isSetUp = false
 
     var body: some View {
-        TabView(selection: $appState.selectedTab) {
-            Tab("Plan", systemImage: "list.bullet.rectangle", value: AppTab.plan) {
-                PlanHomeView()
-            }
-            Tab("History", systemImage: "clock.arrow.circlepath", value: AppTab.history) {
-                HistoryView()
-            }
-            Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
-                ProgressHomeView()
+        ZStack {
+            if appState.holdsUserData {
+                tabs
+            } else if let backupController, !startsNewByItself {
+                RestoreView(model: RestoreModel(
+                    appState: appState, backupController: backupController, context: modelContext,
+                    startNewApp: startNew, openApp: openApp))
+            } else {
+                // Only in UI tests, until `setUp` has started new.
+                Theme.background
+                    .ignoresSafeArea()
             }
         }
         // On launch an unfinished workout only shows the Resume bar; it never opens by itself.
@@ -69,7 +72,7 @@ struct RootView: View {
             }
         }
         .task { setUp() }
-        .onChange(of: isSetUp && scenePhase == .active) { _, isActive in
+        .onChange(of: isSetUp && appState.launch == .ready && scenePhase == .active) { _, isActive in
             if isActive {
                 museConnector?.appBecameActive()
                 backupController?.appBecameActive()
@@ -81,6 +84,20 @@ struct RootView: View {
         // For a plan that came while a screen was open or a workout was unfinished.
         .onChange(of: mayApplyMusePlan) { _, mayApply in
             if mayApply { museConnector?.applyIfPossible() }
+        }
+    }
+
+    private var tabs: some View {
+        TabView(selection: $appState.selectedTab) {
+            Tab("Plan", systemImage: "list.bullet.rectangle", value: AppTab.plan) {
+                PlanHomeView()
+            }
+            Tab("History", systemImage: "clock.arrow.circlepath", value: AppTab.history) {
+                HistoryView()
+            }
+            Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
+                ProgressHomeView()
+            }
         }
     }
 
@@ -112,37 +129,56 @@ struct RootView: View {
         }
     }
 
-    /// Everything that comes before the app is used. For somebody who has used it already, nothing is left to do.
-    ///
-    /// No `await` in here: nothing may be backed up between `startNew` and `setupFinished`.
+    /// UI tests that aren't about Welcome get the starter plan without being asked.
+    private var startsNewByItself: Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        return arguments.contains("-uiTestInMemory") && !arguments.contains("-uiTestWelcome")
+    }
+
+    /// Everything that comes before the app is used. For somebody who has used it already, nothing is left to do. In a new
+    /// app, or after a restore that didn't finish, nothing happens until the user has chosen in `RestoreView`.
     private func setUp() {
-        let session = appState.restoreSession(in: modelContext)
-        let isNew = appState.launch != .ready
-        if isNew {
-            // TASK 10: show Welcome here instead, except in UI tests without -uiTestWelcome. "Start new" then goes on below.
-            guard !appState.backupMemory.restoreIsUnfinished else {
-                // What is in the store isn't the user's data. Nothing is added to it, shared or backed up.
-                Logger.backup.error("A restore didn't finish")
-                return
-            }
+        guard !isSetUp else { return }
+        if appState.launch == .ready {
+            loadStarterData()
+            isSetUp = true
+        } else if startsNewByItself {
             do {
-                try session.startNew()
+                try startNew()
             } catch {
                 log(error, while: "Starting new")
-                return
             }
         }
+    }
+
+    /// Throws only if nothing has changed. Once `RestoreSession.startNew` has worked the app opens, whatever else fails:
+    /// it must not be called again.
+    ///
+    /// No `await` in here: nothing may be backed up between `startNew` and `setupFinished`.
+    private func startNew() throws {
+        let wasCutOff = appState.backupMemory.restoreIsUnfinished
+        try appState.restoreSession(in: modelContext).startNew()
+        loadStarterData()
+        // The store held other data before.
+        if wasCutOff { backupController?.restoreFinished() }
+        openApp()
+    }
+
+    /// Shows the tabs, once the user has made their choice or gone back to the app.
+    private func openApp() {
+        appState.launch = .ready
+        appState.isRestoring = false
+        isSetUp = true
+        appState.openPendingImportIfAny()
+    }
+
+    private func loadStarterData() {
         runLaunchSetup()
         do {
-            try session.setupFinished()
+            try appState.restoreSession(in: modelContext).setupFinished()
         } catch {
             log(error, while: "Noting the starter data")
         }
-        if isNew {
-            appState.launch = .ready
-            appState.openPendingImportIfAny()
-        }
-        isSetUp = true
     }
 
     /// Only the kind of error.

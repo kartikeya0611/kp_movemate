@@ -53,9 +53,7 @@ public struct BackupStatus: Equatable, Sendable {
 
     private static func title(last: LastBackup?, now: Date, calendar: Calendar, locale: Locale) -> String {
         guard let last else { return "No backup yet" }
-        let day = MuseText.day(last.date, now: now, calendar: calendar, locale: locale)
-        // In the middle of a sentence. A month keeps its capital.
-        return "No backup since \(["Today", "Yesterday"].contains(day) ? day.lowercased() : day)"
+        return "No backup since \(MuseText.dayInSentence(last.date, now: now, calendar: calendar, locale: locale))"
     }
 }
 

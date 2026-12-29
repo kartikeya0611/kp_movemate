@@ -1,19 +1,20 @@
 import SwiftUI
 
-/// "Choose folder" on the Backup screen.
-struct ChooseFolderButton: View {
+/// The button for the main thing to do on the screens for backups and restoring.
+struct LimeButton: View {
+    let title: LocalizedStringKey
     /// Turns a wheel. The button still works, as looking at a folder may never end.
-    let isChoosing: Bool
+    var isWorking = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                if isChoosing {
+                if isWorking {
                     ProgressView()
                         .tint(.black)
                 }
-                Text("Choose folder")
+                Text(title)
                     .font(.headline)
             }
             .multilineTextAlignment(.center)

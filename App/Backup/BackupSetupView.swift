@@ -5,6 +5,8 @@ struct BackupSetupView: View {
     let isChoosing: Bool
     let refusal: String?
     let chooseFolder: () -> Void
+    /// Nil when the app holds something of the user's, which a restore would replace.
+    let restore: (() -> Void)?
 
     var body: some View {
         ScrollView {
@@ -20,8 +22,13 @@ struct BackupSetupView: View {
                     Text(refusal)
                         .foregroundStyle(Theme.softRed)
                 }
-                ChooseFolderButton(isChoosing: isChoosing, action: chooseFolder)
-                    .padding(.top, 6)
+                VStack(spacing: 8) {
+                    LimeButton(title: "Choose folder", isWorking: isChoosing, action: chooseFolder)
+                    if let restore {
+                        LimeTextButton(title: "Restore from backup", action: restore)
+                    }
+                }
+                .padding(.top, 6)
             }
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)

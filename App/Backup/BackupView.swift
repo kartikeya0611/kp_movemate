@@ -5,6 +5,7 @@ import WorkoutCore
 /// The Backup screen, opened from History: sets backups up, and says how they stand. This part connects it to the
 /// controller and to Apple's folder picker; `BackupContent` is what is seen.
 struct BackupView: View {
+    @Environment(AppState.self) private var appState
     @Environment(BackupController.self) private var backupController: BackupController?
 
     /// How often the folder is looked at while the screen is open.
@@ -17,11 +18,18 @@ struct BackupView: View {
             BackupContent(
                 status: backupController.status, isRunning: backupController.isRunning,
                 isChoosing: backupController.isChoosing, refusal: backupController.refusal, chooseFolder: pickFolder,
-                backUpNow: backupController.backUpNow)
+                backUpNow: backupController.backUpNow, restore: restore)
                 .fileImporter(isPresented: $isPicking, allowedContentTypes: [.folder], onCompletion: picked)
                 .task { await keepLooking(backupController) }
                 .onAppear(perform: backupController.forgetRefusal)
         }
+    }
+
+    /// Closes the tabs, this screen included, and shows `RestoreView` instead. Nil when the app holds something of the
+    /// user's.
+    private var restore: (() -> Void)? {
+        guard backupController?.canRestore == true else { return nil }
+        return { appState.isRestoring = true }
     }
 
     private func pickFolder() {

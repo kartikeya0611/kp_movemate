@@ -12,6 +12,8 @@ struct BackupStatusList: View {
     let refusal: String?
     let chooseFolder: () -> Void
     let backUpNow: () async -> BackupRunner.Outcome?
+    /// Nil when the app holds something of the user's, which a restore would replace.
+    let restore: (() -> Void)?
 
     var body: some View {
         List {
@@ -45,10 +47,15 @@ struct BackupStatusList: View {
             .listRowBackground(Theme.surface)
 
             Section {
-                if status.offersFolder {
-                    ChooseFolderButton(isChoosing: isChoosing, action: chooseFolder)
-                } else {
-                    BackUpNowButton(isRunning: isRunning, backUpNow: backUpNow)
+                VStack(spacing: 8) {
+                    if status.offersFolder {
+                        LimeButton(title: "Choose folder", isWorking: isChoosing, action: chooseFolder)
+                    } else {
+                        BackUpNowButton(isRunning: isRunning, backUpNow: backUpNow)
+                    }
+                    if let restore {
+                        LimeTextButton(title: "Restore from backup", action: restore)
+                    }
                 }
             }
             .listRowInsets(EdgeInsets())

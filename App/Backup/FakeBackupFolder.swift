@@ -7,7 +7,8 @@ import WorkoutCore
 actor FakeBackupFolder: BackupFolder {
     /// `-uiTestBackup`: no folder is chosen yet. `-uiTestBackupStopped`: one is, but it can't be found since 4 days.
     /// `-uiTestBackupRefused`: no folder is chosen yet, and only the first choice is taken.
-    /// `-uiTestWelcome`: the folder holds two made-up backups, the newest of them damaged.
+    /// `-uiTestWelcome`: the folder holds three made-up backups, the newest of them damaged. The app asks whether to
+    /// restore or start new, which it does in no other UI test.
     enum Kind: String {
         case empty = "-uiTestBackup"
         case missing = "-uiTestBackupStopped"
@@ -88,8 +89,9 @@ actor FakeBackupFolder: BackupFolder {
 
     // MARK: Made-up backups
 
-    /// Two backups of a made-up store, made by the code that makes the real ones: one of 3 days ago with the bundled
-    /// plan, a workout and a body weight, and one of yesterday with a second workout, which is cut off at its end.
+    /// Three backups of a made-up store, made by the code that makes the real ones: one of 5 days ago with only the
+    /// bundled plan, one of 3 days ago with a workout and a body weight too, and one of yesterday with a second workout,
+    /// which is cut off at its end.
     @MainActor
     private static func makeBackups() async throws -> [String: Data] {
         let container = try WorkoutStore.makeContainer(inMemory: true)
@@ -103,6 +105,9 @@ actor FakeBackupFolder: BackupFolder {
         let runner = BackupRunner(container: container, memory: BackupMemory(defaults: defaults), appVersion: "0.1.0")
         runner.folder = folder
 
+        guard await runner.run(.manual, now: Date.now.addingTimeInterval(-5 * 86_400)) == .written else {
+            throw CocoaError(.fileWriteUnknown)
+        }
         let threeDaysAgo = Date.now.addingTimeInterval(-3 * 86_400)
         context.insert(BodyMetric(measuredAt: threeDaysAgo, weightKg: 70.5, waistCm: 80))
         try addWorkout("Push", at: threeDaysAgo, in: context)
