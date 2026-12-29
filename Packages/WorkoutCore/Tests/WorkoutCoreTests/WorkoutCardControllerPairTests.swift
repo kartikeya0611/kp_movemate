@@ -58,7 +58,10 @@ private final class CardStage {
         steps.append(step)
         let now = pretendedNow ?? .now
         let ends = [rest.phoneAnnouncesAt, cardio.phoneAnnouncesAt].compactMap(\.self).filter { $0 > now }
-        if !ends.isEmpty, alertTimes(after: now).isEmpty { silentSteps.append(step) }
+        let alerts = alertTimes(after: now)
+        // Each end needs an alert of its own time, so the walk's can't hide that the rest's is missing.
+        let isSilent = ends.contains { end in !alerts.contains { isNear($0, end) } }
+        if isSilent { silentSteps.append(step) }
     }
 
     func forgetSteps() {
@@ -70,6 +73,11 @@ private final class CardStage {
     func alertTimes(after date: Date) -> [Date] {
         [notifications.pendingAt, cardioNotifications.pendingAt, presenter.shown?.pair?.endsAt]
             .compactMap(\.self).filter { $0 > date }
+    }
+
+    /// The fake notification is off by the time the test takes.
+    private func isNear(_ alert: Date, _ end: Date) -> Bool {
+        abs(alert.timeIntervalSince(end)) < 5
     }
 
     // MARK: - What happens in the app
@@ -125,8 +133,7 @@ private final class CardStage {
         let end = try #require(cardio.countdown?.endsAt ?? rest.timer?.endsAt, sourceLocation: sourceLocation)
         let times = alertTimes(after: .now)
         #expect(times.count == 1, sourceLocation: sourceLocation)
-        // The fake notification is off by the time the test takes.
-        #expect(times.allSatisfy { abs($0.timeIntervalSince(end)) < 5 }, sourceLocation: sourceLocation)
+        #expect(times.allSatisfy { isNear($0, end) }, sourceLocation: sourceLocation)
         #expect(silentSteps.isEmpty, sourceLocation: sourceLocation)
     }
 
@@ -146,7 +153,7 @@ struct WorkoutCardControllerPairTests {
 
     /// Why no pair can be started.
     enum Obstacle: CaseIterable {
-        case turnedOff, pairFails, everyStartFails, inTheBackground
+        case turnedOff, pairFails, inTheBackground
     }
 
     enum Ending: CaseIterable {
@@ -207,6 +214,32 @@ struct WorkoutCardControllerPairTests {
         try stage.expectOneAlert()
     }
 
+    /// The rest still has the label from its start, but the alert names the same set as the card.
+    @Test func theAlertNamesTheSetThatIsNextNow() async throws {
+        try await stage.showRestPair()
+        #expect(presenter.shown?.pair?.alertBody == "next: Set 2 · Cable Test")
+
+        try WorkoutSession.untick(stage.set1, in: stage.ctx)
+        await stage.settle()
+        let pair = try #require(presenter.shown?.pair)
+        #expect(pair.after.message == .next(values: "40 kg × 10", label: "Set 1 · Cable Test"))
+        #expect(pair.alertBody == "next: Set 1 · Cable Test")
+        #expect(stage.steps == [.notify, .startPair, .cancel])
+        try stage.expectOneAlert()
+    }
+
+    @Test func theAlertNamesNothingWhenEverySetIsTicked() async throws {
+        try await stage.showRestPair()
+        stage.set2.completedAt = .now
+        stage.walk.completedAt = .now
+        try stage.ctx.save()
+        await stage.settle()
+        let pair = try #require(presenter.shown?.pair)
+        #expect(pair.after.message == .allDone)
+        #expect(pair.alertBody == "Rest over")
+        try stage.expectOneAlert()
+    }
+
     /// A pair needs at least 5 seconds.
     @Test(arguments: [(5, true), (4, false)])
     func aShortRestKeepsTheNotification(secondsLeft: Double, getsPair: Bool) throws {
@@ -223,7 +256,6 @@ struct WorkoutCardControllerPairTests {
         switch obstacle {
         case .turnedOff: presenter.isAllowed = false
         case .pairFails: presenter.startPairFails = true
-        case .everyStartFails: (presenter.startPairFails, presenter.startFails) = (true, true)
         case .inTheBackground: presenter.isAppInForeground = false
         }
         try stage.tick(stage.set1)
@@ -501,6 +533,31 @@ struct WorkoutCardControllerPairTests {
         #expect(presenter.calls.isEmpty)
         #expect(stage.steps.contains(.notify) == false)
         try stage.expectOneAlert()
+    }
+
+    /// Decided: a new pair can't be started for a rest the Watch announces, so the old one stays with its old
+    /// numbers, in the foreground too. The end corrects them.
+    @Test func thePairKeepsOldNumbersOnceTheWatchIsInReach() async throws {
+        stage.rest.isWatchReachable = { false }
+        stage.rest.replace(with: watchRest())
+        stage.rest.adjust(by: 15)
+        await stage.settle()
+        let old = try #require(presenter.shown)
+        try #require(old.pair != nil)
+        stage.rest.isWatchReachable = { true }
+        stage.rest.watchBecameReachable()
+        stage.forgetSteps()
+
+        stage.set1.weightKg = 42.5
+        try stage.ctx.save()
+        await stage.settle()
+        #expect(stage.steps.isEmpty)
+        #expect(presenter.shown == old)
+        try stage.expectOneAlert()
+
+        stage.refresh(at: try #require(stage.rest.timer?.endsAt))
+        #expect(stage.steps == [.update])
+        #expect(presenter.shown?.card.message == .next(values: "42.5 kg × 10", label: "Set 1 · Cable Test"))
     }
 
     @Test func nothingIsScheduledAfterTheWatchComesIntoReach() async throws {

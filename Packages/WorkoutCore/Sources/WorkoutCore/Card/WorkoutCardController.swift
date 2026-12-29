@@ -169,9 +169,10 @@ public final class WorkoutCardController {
         let shownPair = shown?.pair.flatMap { $0.endsAt > now ? $0 : nil }
 
         if let counting, let end = counting.phoneAnnouncesAt {
+            let after = card(at: end)
             let wanted = CardPair(
-                counting: card(at: now), after: card(at: end), endsAt: end,
-                alertTitle: counting.alertTitle, alertBody: counting.alertBody
+                counting: card(at: now), after: after, endsAt: end, alertTitle: counting.alertTitle,
+                alertBody: isWalking ? counting.alertBody : Self.restAlertBody(for: after.message)
             )
             let canStartPair = canStart && !hasStartFailed && !hasPairFailed
                 && end.timeIntervalSince(now) >= Self.shortestPair
@@ -195,6 +196,15 @@ public final class WorkoutCardController {
         // because two alerts are better than none.
         if let shownPair, shownPair.endsAt == wanted.rest?.endsAt, counting?.phoneAnnouncesAt == nil { return }
         showOneCard(wanted, workoutID: workout.id, now: now, canStart: canStart)
+    }
+
+    /// The alert names the set on its card. The rest's own label is from when it started, and the next set may
+    /// have changed since.
+    private static func restAlertBody(for message: WorkoutCard.Message) -> String {
+        switch message {
+        case let .next(_, label): "next: \(label)"
+        case .allDone, .noExercises: "Rest over"
+        }
     }
 
     /// Updates the normal card of this workout, or starts one if there is none.
