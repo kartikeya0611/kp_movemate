@@ -13,7 +13,7 @@ Plan: `docs/superpowers/plans/2026-12-29-slice-12-gym-fixes.md`.
 - **A countdown for cardio.** "Start 15 min" under the row uses the row's minutes. The time runs on the workout screen and on the card, survives a
   force-quit, and ends with one "Walk done". The user ticks the row.
 - **Honest minutes.** Stop offers "Log 11 min", "Keep walking" or "Cancel the timer". Ticking the row early asks the same.
-  Finish asks about a walk that was started and not logged.
+  Finish asks about each walk that was started and not logged. After a walk ends, its Start button stays away until the row is ticked.
 - **The Watch:** the best settings are in README, "On the Watch, with Apple's Workout app running". No Watch app code changed.
 - No data-model change and no new dependency. The backup format and what Muse reads are the same.
 
@@ -22,19 +22,19 @@ The notification is cancelled only once both exist, and set again before they ar
 
 ## Tests
 
-Run on 2026-12-29 at `01285f2`, before the code review's fixes:
+Run on 2026-12-29 at `f8bb30b`, after the code review's fixes (later commits change only documents):
 
 | Tests | Result |
 |---|---|
-| Package | 937 pass (916 + 21) |
+| Package | 951 pass (930 + 21) |
 | Inbox | 58 pass |
-| UI, iPhone 17 simulator | 33 run: 31 passed at once, the other 2 passed three times out of three when run again |
+| UI, iPhone 17 simulator | 35 run, all passed at once |
 
-- `testRefusedDayNameAsksAgain` (plan editor) is one of the two. The slice 8 hand-off already lists it as failing now and then.
-- `testFinishLogsAWalkThatRanOut` is the other. It failed on a check made right after the tab changes, while the Mac was overloaded.
-- The package tests also failed at first on the overloaded Mac: some use the real clock and a 90-second rest. Run them on a quiet Mac.
+- `testRefusedDayNameAsksAgain` (plan editor) passed this time. It is known to fail now and then: the slice 8 hand-off lists it, and it failed once in this slice too.
+- `testFinishLogsAWalkThatRanOut` failed once before the fixes, on an overloaded Mac. It now waits for the tab to change.
+- Some package tests use the real clock and a 90-second rest, and fail on an overloaded Mac. Run them on a quiet one, not beside the UI tests.
 
-> **TO FILL IN after the review fixes and after merging `main`:** final counts: package ____, inbox ____, UI ____. Final commit: ________.
+> **TO FILL IN after merging `main`:** final counts: package ____, inbox ____, UI ____. Final commit: ________.
 
 ## Checked in the simulators
 
@@ -69,11 +69,12 @@ Done before the build with a separate app, "Rest Trial", since removed:
 ## Known limits
 
 - **Focus:** any Focus silences the alert; the card still changes.
-- **Only once our Watch app is on the real Watch** (accepted by the user):
+- **Only once our Watch app is on the real Watch.** The worker decided to leave these; the user hasn't been asked about them:
   - A rest started on the Watch with the phone locked: the Watch gives the alert, and the phone's card stays on 0:00 until the app is opened. Seen in the simulator.
   - −15, +15, Skip or another tick from the Watch while the phone app is in the background: the phone may show no card until the app is opened. The alert still comes.
   - If the Watch app comes into reach mid-rest and the next set is then edited, the card keeps the old numbers until zero.
   - If the Watch comes into reach mid-rest and a message to it then fails, two alerts are possible.
+- If the next set is edited in the last 5 seconds of a rest, the card shows the old numbers until zero. The alert is then certain.
 - **After a crash** at a bad moment two alerts are possible.
 - The fallback notification names the set that was next when the rest started.
 - A walk isn't sent to our Watch app; the card shows it on the wrist.
@@ -81,7 +82,7 @@ Done before the build with a separate app, "Rest Trial", since removed:
 
 ## What is left
 
-1. Code review fixes, if any. Then run all tests again.
+1. Done: the fixes from the code review.
 2. **Slice 10 merges into `main` first.** Then merge `main` into this branch and keep both sides. Slice 10 also changes `RootView.swift`, `AppState.swift`,
    `WorkoutApp.swift` and `RestController.swift`, and probably README and `docs/spec.md`.
 3. Run all tests again and fill in the line above.

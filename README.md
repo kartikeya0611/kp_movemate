@@ -493,7 +493,8 @@ If the app can't use the card, an ordinary "Rest over" notification comes instea
 
 **Walks and other cardio:** type the minutes and tap **Start 15 min** under the row. The time counts down on the workout screen and on the card.
 At the end you get one notice, "Walk done"; tick the row yourself. **Stop** offers to log the minutes you really did.
-If you tap Finish with a walk you started but didn't log, the app asks about it first.
+After a walk ends, its Start button stays away until you tick the row, so you can't start it again by mistake.
+If you tap Finish with a walk you started but didn't log, the app asks about it first. If there are several, it asks about each one.
 
 ### On the Watch, with Apple's Workout app running
 
@@ -511,9 +512,10 @@ What to expect:
 - **When no app is open on the Watch:** the card opens by itself.
 - **What stays as it is:** seeing the time left during a rest. Apple's Workout app stays in front, so you press the Digital Crown for the watch face,
   then turn it up to the card. We found no setting that keeps our card in front of Apple's Workout app.
-- If the card ever takes the screen from Apple's Workout app, switch **Auto-Launch Live Activities** off. The card is then still in the Smart Stack.
+- If the card ever takes the screen from Apple's Workout app, switch **Auto-Launch Live Activities** off. The card is then still in the Smart Stack
+  (this comes from an article on MacRumors, not from Apple).
 
-We haven't compared these settings on the real Watch. They come from Apple's pages:
+We haven't compared these settings on the real Watch. Apart from that last point, they come from Apple's pages:
 [View Live Activities](https://support.apple.com/guide/watch/view-live-activities-bz1vx4mwqbw9/watchos) (where step 1 is),
 [Always On](https://support.apple.com/en-us/105074) (step 2),
 [Start a workout](https://support.apple.com/guide/watch/start-a-workout-apdd16e8761a/watchos) (step 3),
@@ -526,6 +528,7 @@ Apple's page doesn't name the two switches in step 1; we read their names in the
 Nothing to set up. Train as usual with the phone locked, and notice these things:
 
 - [ ] When a rest ends, there is one notice, "Rest over", with the next set. You hear or feel it once.
+- [ ] With the phone unlocked and another app open, you still notice the end of a rest, once.
 - [ ] After Skip, nothing more comes for that rest.
 - [ ] On the Watch you feel the end of the rest, and the time on the card can be read.
 - [ ] On the treadmill, **Start 15 min** counts down, and at the end one notice says "Walk done".

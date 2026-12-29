@@ -87,7 +87,7 @@ An ended card can't be changed, so each of these removes both cards and starts a
 |---|---|---|
 | −15, +15 | New pair with the new end | Only possible from our Watch app: notification for the new end; no card until the app is next opened |
 | Another set ticked | New pair | One normal card if there is one that can still be changed, otherwise none until the app is next opened. The announcing device follows `AlertPolicy` |
-| Next set changes (edited, unticked, reordered) | New pair, same end | Notification, as above |
+| Next set changes (edited, unticked, reordered) | New pair, same end. In the last 5 seconds the old pair stays, and its numbers are corrected at zero | Notification, as above. In the last 5 seconds the pair stays here too |
 | Skip | One "Next" card | From the card's button: one "Next" card. From our Watch app: no card until the app is next opened |
 | The announcing device changes mid-rest (our Watch app comes into or goes out of reach) | The pair stays as it is: two alerts are better than none [call] | The same |
 | Finish, discard, workout deleted | No cards, no alert | The same; removing cards works in the background |
@@ -107,7 +107,7 @@ The background gaps only matter once our own Watch app is on the real Watch, whi
 
 ### What the user sees
 
-- Under the first unticked cardio row there is a wide button, **"▶ Start 15 min"**, using that row's minutes. [user: mockup A] Without minutes the button is greyed out. It is not shown when editing a finished workout. [call]
+- Under the first unticked cardio row there is a wide button, **"▶ Start 15 min"**, using that row's minutes. [user: mockup A] Without minutes the button is greyed out. It is not shown when editing a finished workout, or while that row's own countdown has ended and the row isn't ticked: starting it again by mistake would forget the finished walk. [call]
 - Ticking the row without the countdown works as today.
 - **While it runs:** the bar at the bottom of the workout screen shows "Walk 12:31", the exercise and speed, and one **Stop** button. The card shows 12:31, "Treadmill Walk" and "15 min · 5.5 km/h · 2%", without a button. The Start button is hidden. [user]
 - **At the end:** one notice, "Walk done", with "15 min" and the exercise. Same loudness as a rest. The bar flashes "Walk done" and hides. The row is **not** ticked; the user does that. [user] The card says "Walk done" until the row is ticked. [call]
@@ -130,6 +130,7 @@ The background gaps only matter once our own Watch app is on the real Watch, whi
   - **Finish without the walk:** the row is dropped, as unticked rows are today.
   - **Keep going:** nothing changes, and a running countdown runs on.
   - It comes before "Nothing logged yet", because logging the walk makes the workout finishable. "Finish … and start …" asks the same.
+  - Finished walks are kept until their row is ticked or deleted, or the workout ends, so there can be more than one. Each gets its own question, the finished ones first. "Finish without the walk" answers for that walk only; "Keep going" stops the whole thing. [call]
   - "An unticked walk" means its countdown was started and not cancelled. A cardio row that was never started is treated as today. [call]
 - The countdown ends without an alert when its row is ticked elsewhere (the Watch), deleted, or its exercise is removed or replaced, and when the workout is finished or discarded.
 - It survives a force-quit: it is saved like the rest, under its own key. One that ended while the app was closed shows as done.
