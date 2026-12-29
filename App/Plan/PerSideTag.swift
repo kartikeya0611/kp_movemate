@@ -5,11 +5,9 @@ struct PerSideTag: View {
     var body: some View {
         Text("per side")
             .font(.caption2.bold())
-            .foregroundStyle(Theme.accent)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
-            .overlay {
-                RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.accent.opacity(0.6))
-            }
+            .foregroundStyle(Theme.bright)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Theme.control, in: .rect(cornerRadius: 5))
     }
 }

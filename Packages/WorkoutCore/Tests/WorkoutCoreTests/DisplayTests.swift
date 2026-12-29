@@ -18,11 +18,6 @@ struct DisplayTests {
         #expect(PlanSummary.estimatedMinutes(for: try day(dayName, in: ctx)) == minutes)
     }
 
-    @Test func topMusclesPull() throws {
-        let ctx = try makeContext()
-        #expect(PlanSummary.topMuscleGroups(for: try day("Pull", in: ctx)) == ["Lats", "Upper Back", "Rear Delts"])
-    }
-
     @Test func setCountLeavesOutCardio() throws {
         let ctx = try makeContext()
         let pull = try day("Pull", in: ctx)

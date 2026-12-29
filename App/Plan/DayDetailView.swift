@@ -1,7 +1,7 @@
 import SwiftUI
 import WorkoutCore
 
-/// One plan day: header, overview and the exercise list.
+/// One plan day: what it trains, Muse's notes and the exercise list.
 struct DayDetailView: View {
     @Environment(AppState.self) private var appState
 
@@ -14,28 +14,20 @@ struct DayDetailView: View {
         }
     }
 
-    /// False when `DayOverviewText` would have nothing to show: no muscle groups and no notes.
-    /// Only read while the day is alive.
-    private var hasOverview: Bool {
-        !PlanSummary.topMuscleGroups(for: day, limit: 5).isEmpty || PlanSummary.displayNotes(day.notes) != nil
-    }
-
     private var content: some View {
         let exercises = day.livingExercises
         return ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
                 DayDetailHeader(day: day)
-                if hasOverview {
-                    Text("Overview")
-                        .font(.title3.bold())
-                    DayOverviewText(day: day)
+                    .padding(.bottom, 8)
+                if let notes = PlanSummary.displayNotes(day.notes) {
+                    Text(notes)
+                        .foregroundStyle(Theme.secondaryText)
+                        .padding(.bottom, 8)
                 }
-                Text("Exercises")
-                    .font(.title3.bold())
-                    .padding(.top, 4)
                 if exercises.isEmpty {
                     Text("No exercises yet")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 ForEach(exercises) { item in
                     ExerciseRow(item: item)

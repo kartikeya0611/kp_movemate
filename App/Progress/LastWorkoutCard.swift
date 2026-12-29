@@ -55,7 +55,7 @@ struct LastWorkoutCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.cardGradient(sortOrder: 1), in: .rect(cornerRadius: 16))
+        .background(Theme.surface, in: .rect(cornerRadius: 16))
     }
 
     private var headline: String {

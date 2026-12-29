@@ -1,9 +1,11 @@
 import SwiftUI
 import WorkoutCore
 
-/// One exercise in a day: picture, name, "per side" tag, sets line and notes. Tap it to see how to do the exercise.
+/// One exercise in a day, on a card: what it trains as a drawing and in words, name, "per side" tag, sets line and
+/// notes. Tap it to see how to do the exercise. With very large text the drawing goes above the words.
 struct ExerciseRow: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let item: PlanExercise
 
@@ -25,40 +27,87 @@ struct ExerciseRow: View {
     }
 
     private var content: some View {
-        HStack(alignment: .top, spacing: 12) {
-            picture
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(item.exercise?.name ?? "Unknown exercise")
-                        .font(.headline)
-                    if item.exercise?.isUnilateral == true {
-                        PerSideTag()
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        ExerciseTargetPicture(exercise: item.exercise)
+                        Spacer()
+                        playIcon
                     }
+                    texts
                 }
-                Text(PlanSummary.setsLine(for: item))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                if item.exercise?.kind != .cardio, let notes = PlanSummary.displayNotes(item.notes) {
-                    Text(notes)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+            } else {
+                HStack(spacing: 12) {
+                    ExerciseTargetPicture(exercise: item.exercise)
+                    texts
+                    playIcon
                 }
             }
-            Spacer(minLength: 0)
         }
         .multilineTextAlignment(.leading)
-        .contentShape(.rect)
+        .padding(12)
+        .background(Theme.surface, in: .rect(cornerRadius: 16))
+        .contentShape(.rect(cornerRadius: 16))
         .accessibilityElement(children: .combine)
     }
 
-    /// The play mark shows only when a tap opens something: an exercise deleted from the library has no demo.
-    @ViewBuilder
-    private var picture: some View {
-        if let exercise = item.exercise {
-            ExerciseImage(exercise: exercise, size: 52)
-                .playMark(pictureSize: 52)
-        } else {
-            ExerciseImage(exercise: nil)
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            // The tag goes under a name that leaves no room beside it.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    name.lineLimit(1)
+                    perSideTag
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    name
+                    perSideTag
+                }
+            }
+            if let words = targetWords {
+                Text(words)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.warm)
+            }
+            Text(PlanSummary.setsLine(for: item))
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondaryText)
+            if item.exercise?.kind != .cardio, let notes = PlanSummary.displayNotes(item.notes) {
+                Text(notes)
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondaryText)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var name: some View {
+        Text(item.exercise?.name ?? "Unknown exercise")
+            .font(.headline)
+            .foregroundStyle(Theme.bright)
+    }
+
+    @ViewBuilder private var perSideTag: some View {
+        if item.exercise?.isUnilateral == true {
+            PerSideTag()
+        }
+    }
+
+    /// Nil when no muscle is known to be its target, so the row never names one by guess.
+    private var targetWords: String? {
+        guard let exercise = item.exercise, exercise.isAlive else { return nil }
+        let target = BodyLibrary.targets.target(for: exercise)
+        return target.parts.isEmpty ? nil : target.words
+    }
+
+    /// Only when a tap opens something: an exercise deleted from the library has no demo.
+    @ViewBuilder private var playIcon: some View {
+        if item.exercise != nil {
+            Image(systemName: "play")
+                .font(.headline)
+                .foregroundStyle(Theme.bright)
+                .accessibilityHidden(true)
         }
     }
 }

@@ -26,23 +26,6 @@ public enum PlanSummary {
             .reduce(0) { $0 + $1.targetSets }
     }
 
-    /// The most-trained muscles of the day, title-cased; ties keep the order they first appear in.
-    public static func topMuscleGroups(for day: PlanDay, limit: Int = 3) -> [String] {
-        var counts: [String: Int] = [:]
-        var firstSeen: [String] = []
-        for item in day.sortedExercises {
-            for muscle in item.exercise?.primaryMuscles ?? [] where muscle != "cardio" {
-                if counts[muscle] == nil { firstSeen.append(muscle) }
-                counts[muscle, default: 0] += 1
-            }
-        }
-        let ranked = firstSeen.enumerated().sorted { lhs, rhs in
-            let (a, b) = (counts[lhs.element, default: 0], counts[rhs.element, default: 0])
-            return a != b ? a > b : lhs.offset < rhs.offset
-        }
-        return ranked.prefix(limit).map { $0.element.capitalized }
-    }
-
     /// "3 sets × 8–12 · rest 2:30". Cardio items show their notes instead (for example the walk's speed and incline).
     public static func setsLine(for item: PlanExercise) -> String {
         if item.exercise?.kind == .cardio {
