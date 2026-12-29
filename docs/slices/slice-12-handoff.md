@@ -1,6 +1,6 @@
 # Slice 12 hand-off: gym fixes
 
-Written 2026-12-29 for the coordinator session. Branch: `slice-12-gym-fixes`, not merged.
+Written 2026-12-29 for the coordinator session. Branch: `slice-12-gym-fixes`, with `main` (slice 10) merged in; not merged into `main` yet.
 Brief: `docs/slices/slice-12-brief.md`. Design: `docs/superpowers/specs/2026-12-29-slice-12-gym-fixes-design.md`.
 Plan: `docs/superpowers/plans/2026-12-29-slice-12-gym-fixes.md`.
 
@@ -22,23 +22,21 @@ The notification is cancelled only once both exist, and set again before they ar
 
 ## Tests
 
-Run on 2026-12-29 at `f8bb30b`, after the code review's fixes (later commits change only documents):
+Run on 2026-12-29 at `bcb8884`, with slice 10 merged in (the commit after it changes only this document):
 
 | Tests | Result |
 |---|---|
-| Package | 951 pass (930 + 21) |
+| Package | 1184 pass (1163 + 21) |
 | Inbox | 58 pass |
-| UI, iPhone 17 simulator | 35 run, all passed at once |
+| UI, iPhone 17 simulator | 46 run, all passed at once |
 
 - `testRefusedDayNameAsksAgain` (plan editor) passed this time. It is known to fail now and then: the slice 8 hand-off lists it, and it failed once in this slice too.
 - `testFinishLogsAWalkThatRanOut` failed once before the fixes, on an overloaded Mac. It now waits for the tab to change.
 - Some package tests use the real clock and a 90-second rest, and fail on an overloaded Mac. Run them on a quiet one, not beside the UI tests.
 
-> **TO FILL IN after merging `main`:** final counts: package ____, inbox ____, UI ____. Final commit: ________.
-
 ## Checked in the simulators
 
-iPhone 17 (iOS 27.3), phone locked unless noted. All passed.
+iPhone 17 (iOS 27.3), phone locked unless noted. All passed. Done before slice 10 was merged in, and not repeated since.
 
 - **Rest:** countdown on the card; app closed mid-rest; at zero "Rest over" with the next set. One alert in the system's log, and no notification.
 - **1-minute walk:** the same, with "Walk done". Reopening the app mid-walk kept the time.
@@ -85,9 +83,8 @@ Done before the build with a separate app, "Rest Trial", since removed:
 ## What is left
 
 1. Done: the fixes from the code review.
-2. **Slice 10 merges into `main` first.** Then merge `main` into this branch and keep both sides. Slice 10 also changes `RootView.swift`, `AppState.swift`,
-   `WorkoutApp.swift` and `RestController.swift`, and probably README and `docs/spec.md`.
-3. Run all tests again and fill in the line above.
-4. With the user's OK: make a backup, then install over the existing app on the iPhone. **Never delete the app.** Don't install this branch before slice 10 is in it.
+2. Done: `main` with slice 10 is merged into this branch. A restore now also clears the rest that ended and the walks.
+3. Done: all tests ran again; the counts are above.
+4. With the user's OK: make a backup, then install over the existing app on the iPhone. **Never delete the app.**
 5. The user sets the Watch once (README) and trains as usual. "Manual test — slice 12" lists what to notice; there is no separate test session.
 6. Merge to `main`, and ask before pushing.
