@@ -62,8 +62,8 @@ The app never offers to restore over your own data.
 
 Never delete the app from your phone to try a restore. Restoring is tested on the simulator (`RestoreUITests`).
 
-- [ ] Installing over the existing app keeps the plan and history, and there is no "Welcome".
-- [ ] Choose the folder: **Last backup** shows today and **In iCloud** turns to "Yes".
+- [x] Installing over the existing app keeps the plan and history, and there is no "Welcome".
+- [x] Choose the folder: **Last backup** shows today and **In iCloud** turns to "Yes".
 - [ ] **Back up now** says "Up to date" when nothing has changed.
 - [ ] The Backup screen does not offer "Restore from backup".
 - [ ] Finish a real workout and lock the phone at once: the folder has a new file.
