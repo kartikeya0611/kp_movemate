@@ -80,7 +80,13 @@ final class CardioUITests: XCTestCase {
         strengthTick.tap()
         XCTAssertEqual(strengthTick.value as? String, "Done")
         XCTAssertTrue(time.exists)
-        XCTAssertFalse(app.staticTexts["rest-time"].exists)
+
+        // The walk's bar hides any rest, so it has to go before one could be seen. Lat Pulldown rests 150 s.
+        app.buttons["cardio-stop"].tap()
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        question.buttons["Cancel the timer"].tap()
+        XCTAssertTrue(time.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["rest-time"].waitForExistence(timeout: 3), "no rest was started")
     }
 
     @MainActor
@@ -132,6 +138,7 @@ final class CardioUITests: XCTestCase {
         XCTAssertTrue(question.waitForExistence(timeout: 5))
 
         XCTAssertTrue(question.waitForNonExistence(timeout: 15))
+        XCTAssertFalse(app.alerts.firstMatch.exists, "no alert of any title is left")
         XCTAssertEqual(app.buttons["tick-0"].value as? String, "Not done")
     }
 

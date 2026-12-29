@@ -31,6 +31,8 @@ extension AppState {
 private struct CardioStopQuestion: ViewModifier {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
+    /// The word of the last question asked, so the title doesn't change while its alert closes.
+    @State private var lastWord = "Cardio"
 
     func body(content: Content) -> some View {
         @Bindable var appState = appState
@@ -41,6 +43,9 @@ private struct CardioStopQuestion: ViewModifier {
                 }
                 Button(question.countdown.keepGoingTitle, role: .cancel) {}
                 Button("Cancel the timer", role: .destructive, action: appState.cardio.stop)
+            }
+            .onChange(of: appState.cardioQuestion?.countdown.word) { _, word in
+                if let word { lastWord = word }
             }
             // The countdown was stopped or cleared. Also checked on appear, for a question left from before.
             .onChange(of: appState.cardio.countdown, initial: true) { _, countdown in
@@ -60,7 +65,7 @@ private struct CardioStopQuestion: ViewModifier {
     }
 
     private var title: Text {
-        Text("Stop the \(appState.cardioQuestion?.countdown.word.lowercased() ?? "cardio")?")
+        Text("Stop the \((appState.cardioQuestion?.countdown.word ?? lastWord).lowercased())?")
     }
 
     /// Ticks the counted row with `minutes`, then ends the countdown.

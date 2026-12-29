@@ -115,7 +115,9 @@ struct SetRowView: View {
     }
 
     private func numberBox(_ field: SetField, setLabel: String) -> some View {
-        TextField(text: textBinding(field), prompt: Text("–")) {
+        // The countdown runs on these minutes.
+        let isLocked = field == .minutes && isCounting
+        return TextField(text: textBinding(field), prompt: Text("–")) {
             Text(Self.name(of: field))
         }
         .keyboardType(field == .reps ? .numberPad : .decimalPad)
@@ -123,12 +125,12 @@ struct SetRowView: View {
         .font(.body.weight(.semibold).monospacedDigit())
         .foregroundStyle(set.isCompleted ? Color.primary : Color.secondary)
         .focused(focus, equals: SetFieldFocus(setID: set.id, field: field))
-        // The countdown runs on these minutes.
-        .disabled(field == .minutes && isCounting)
+        .disabled(isLocked)
         .onSubmit(commitEdits)
         .frame(width: SetColumns.width(of: field), height: 32)
-        .background(set.isCompleted ? Color.clear : Theme.background.opacity(0.6), in: .rect(cornerRadius: 7))
+        .background(set.isCompleted || isLocked ? Color.clear : Theme.background.opacity(0.6), in: .rect(cornerRadius: 7))
         .accessibilityLabel("\(Self.name(of: field)), set \(setLabel)")
+        .accessibilityHint(isLocked ? "Locked while the countdown runs" : "")
     }
 
     private func textBinding(_ field: SetField) -> Binding<String> {
