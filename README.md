@@ -398,7 +398,7 @@ Do these on the iPhone 13 (tick each box):
 
 - [ ] Log a full Pull session in airplane mode: every tick and edit is saved.
 - [ ] Single-arm exercises show L and R rows; the rest countdown starts after R.
-- [ ] Lock the phone during rest: the notification sounds when the rest ends.
+- [ ] Lock the phone during rest: you hear or feel it when the rest ends.
 - [ ] Kill the app mid-workout, reopen it: the Resume bar appears and your ticks are still there.
 - [ ] Swap an exercise and remove another during a workout: the plan day itself is unchanged afterwards.
 - [ ] In History, edit a finished workout (weight, date) and delete one.
@@ -409,7 +409,7 @@ Do these on the iPhone 13 (tick each box):
 - [ ] Remove an exercise with ticked sets (⋯ → Remove Exercise → Remove): it disappears, no crash.
 - [ ] Swipe-delete a "1 L" row while typing in its "1 R" kg box: both rows go, no crash.
 - [ ] Leave a workout unfinished, next day tap Start → "Finish … and start …": yesterday's workout is in History ending at its last ticked set, and today's starts.
-- [ ] With the workout screen closed (on the Plan tab), let a rest run out: the "Rest over" banner shows.
+- [ ] With the workout screen closed (on the Plan tab), let a rest run out: a sound comes.
 
 ### Polish (after slice 2)
 
@@ -418,8 +418,7 @@ Do these on the iPhone 13 (tick each box):
 - [ ] Mark set 2 of a 3-set exercise as a drop set: labels read "1, D, 2", and after ticking set 1 the rest bar says "next: Drop set · …".
 - [ ] Finish one exercise (it closes and the next opens), then use Move Up/Down on another: it always moves past the next unfinished exercise.
 
-**Focus modes:** a free Apple account can't use "time-sensitive" notifications, so a Focus (Sleep, Work…) can hold back
-"Rest over". To let it through: Settings → Focus → your Focus → Apps → Add → Workout.
+**Focus modes:** a Focus (Do Not Disturb, Sleep, Work…) silences the end of a rest or walk. The card still changes, but without a sound.
 
 ## Manual test — slice 2b
 
@@ -486,9 +485,51 @@ Do these on the iPhone 13.
 
 ## Lock Screen rest timer
 
-During a workout a live card on the Lock Screen shows the rest countdown, the next set and a Skip button. It also appears in the
+During a workout a live card on the Lock Screen shows the rest countdown, the next set and a Skip button. When the rest ends, the card
+changes to "Rest over" with the next set, and you hear or feel it once. There is no second notice below it. It also appears in the
 Watch's Smart Stack, without our Watch app. If it doesn't appear, check that Live Activities are on for Workout in the iPhone's Settings.
-iOS lets you swipe it away; the app puts it back the next time you open it. The "Rest over" alert doesn't depend on it.
+iOS lets you swipe it away; the app puts it back the next time you open it. The end of the rest is still announced.
+If the app can't use the card, an ordinary "Rest over" notification comes instead.
+
+**Walks and other cardio:** type the minutes and tap **Start 15 min** under the row. The time counts down on the workout screen and on the card.
+At the end you get one notice, "Walk done"; tick the row yourself. **Stop** offers to log the minutes you really did.
+If you tap Finish with a walk you started but didn't log, the app asks about it first.
+
+### On the Watch, with Apple's Workout app running
+
+Set this once, on the Watch. Leave Apple's Workout app running as you always do.
+
+1. Open **Settings → Smart Stack → Live Activities**. Switch on **Allow Live Activities** and **Auto-Launch Live Activities**.
+   Both were already on in the Watch simulator, so there may be nothing to change.
+2. Open **Settings → Display & Brightness → Always On**. Switch on **Always On**, then tap **Show Live Activities** and switch it on.
+   If our Workout app is listed there, switch it on too.
+3. Open **Settings → Workout** and leave **Low Power Mode** off. It turns off Always On and can delay notifications.
+
+What to expect:
+
+- **When a rest ends:** a tap on the wrist and a short alert with the next set. Often that is all you need. One tap on the alert opens the card.
+- **When no app is open on the Watch:** the card opens by itself.
+- **What stays as it is:** seeing the time left during a rest. Apple's Workout app stays in front, so you press the Digital Crown for the watch face,
+  then turn it up to the card. We found no setting that keeps our card in front of Apple's Workout app.
+- If the card ever takes the screen from Apple's Workout app, switch **Auto-Launch Live Activities** off. The card is then still in the Smart Stack.
+
+We haven't compared these settings on the real Watch. They come from Apple's pages:
+[View Live Activities](https://support.apple.com/guide/watch/view-live-activities-bz1vx4mwqbw9/watchos) (where step 1 is),
+[Always On](https://support.apple.com/en-us/105074) (step 2),
+[Start a workout](https://support.apple.com/guide/watch/start-a-workout-apdd16e8761a/watchos) (step 3),
+[Smart Stack](https://support.apple.com/guide/watch/see-widgets-in-the-smart-stack-apdecf142fb9/watchos) (turning the Crown) and, for what an alert does,
+[Launching your app from a Live Activity](https://developer.apple.com/documentation/activitykit/launching-your-app-from-a-live-activity).
+Apple's page doesn't name the two switches in step 1; we read their names in the Watch simulator (watchOS 27.3).
+
+### Manual test — slice 12
+
+Nothing to set up. Train as usual with the phone locked, and notice these things:
+
+- [ ] When a rest ends, there is one notice, "Rest over", with the next set. You hear or feel it once.
+- [ ] After Skip, nothing more comes for that rest.
+- [ ] On the Watch you feel the end of the rest, and the time on the card can be read.
+- [ ] On the treadmill, **Start 15 min** counts down, and at the end one notice says "Walk done".
+- [ ] After you finish the workout, the card is gone and nothing more comes.
 
 ### Manual test — slice 7, Lock Screen timer
 
@@ -496,9 +537,9 @@ iOS lets you swipe it away; the app puts it back the next time you open it. The 
 - [x] Tick a set and lock the phone: the card shows the countdown and the right next set.
 - [ ] Tap Skip on the locked phone: it changes to "Next" at once, the app doesn't open, and no "Rest over" comes later.
       (Skip works on the locked phone and on the Watch: user, 25 Dec 2026. Still to confirm: no "Rest over" comes later.)
-- [ ] Let a rest run out with the phone locked: 0:00 with the next set, and exactly one "Rest over" that you hear or feel.
+- [ ] Let a rest run out with the phone locked: the card changes to "Rest over" with the next set, heard or felt once, with no second notification.
       Try it with the Watch on, with the Watch off, and with Apple's Workout app running on the Watch.
-- [ ] Start a rest, leave the workout screen for another tab, and pull down Notification Centre as it ends: the countdown goes by itself.
+- [ ] Start a rest, leave the workout screen for another tab, and pull down Notification Centre as it ends: the countdown changes to "Rest over" by itself.
 - [ ] −15 and +15 in the app move the card's countdown.
 - [ ] Tap the card (not Skip): the workout opens. With the plan editor open, the editor stays.
 - [ ] Swipe the card away mid-workout, then open the app: it is back, with the right time.
