@@ -44,6 +44,7 @@ public final class BackupMemory {
         case replaceable = "backupReplaceable"
         case doubtful = "backupDoubtful"
         case untouchedChecksum = "backupUntouchedChecksum"
+        case untouchedCounts = "backupUntouchedCounts"
         case noFolderSince = "backupNoFolderSince"
         case startIsChosen = "backupStartIsChosen"
         case restore = "backupRestore"
@@ -119,6 +120,16 @@ public final class BackupMemory {
         return count > before
     }
 
+    /// Call it when the app is first opened after a launch, with how many finished workouts there are; nil if that couldn't
+    /// be read. Every save tells `dataWasSaved`, so another number than noted means that a version of the app without
+    /// backups was used meanwhile. Then what it saved is owed a backup.
+    public func lookedAtStore(finishedCount count: Int?) {
+        guard let count, let noted = finishedCount, count != noted else { return }
+        hasChanges = true
+        // Or the next save would look as if it had finished them.
+        finishedCount = count
+    }
+
     /// Whether to try a backup when the app opens: something isn't in one, there is a problem, or there is none yet.
     public var needsBackup: Bool {
         hasChanges || problem != nil || last == nil
@@ -158,6 +169,13 @@ public final class BackupMemory {
         set { set(newValue, .untouchedChecksum) }
     }
 
+    /// How much is in the data `untouchedChecksum` is of. Other counts in the store tell at once that it isn't untouched.
+    /// Nil when that isn't known.
+    var untouchedCounts: BackupCounts? {
+        get { value(.untouchedCounts) }
+        set { set(newValue, .untouchedCounts) }
+    }
+
     /// Whether the user chose between restoring and starting new.
     public var startIsChosen: Bool {
         get { defaults.bool(forKey: Key.startIsChosen.rawValue) }
@@ -194,6 +212,8 @@ public final class BackupMemory {
         }
         last = record.last
         finishedCount = record.last.counts.workouts
+        // The counts first, as in `RestoreSession.setupFinished`.
+        untouchedCounts = record.last.counts
         untouchedChecksum = record.last.checksum
         startIsChosen = true
         isRequested = false

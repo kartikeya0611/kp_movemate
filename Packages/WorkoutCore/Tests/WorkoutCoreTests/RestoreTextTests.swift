@@ -60,6 +60,27 @@ struct RestoreTextTests {
         ])
     }
 
+    @Test func manyThatCannotBeUsedAreCounted() throws {
+        let now = try date(Self.now)
+        func sentences(_ days: [Int]) throws -> [String] {
+            let backups = days.map {
+                SkippedBackup(date: now.addingTimeInterval(Double(-$0) * 86_400), message: "This backup is damaged.")
+            }
+            return RestoreText.cannotBeUsed(
+                backups, atMost: 3, now: now, calendar: try calendar(), locale: Self.british)
+        }
+        #expect(try sentences(Array(1...3)).count == 3)
+        #expect(try sentences(Array(1...4)).last == "And 1 more.")
+        #expect(try sentences(Array(1...30)) == [
+            "The backup from yesterday can't be used. This backup is damaged.",
+            "The backup from 24 Dec can't be used. This backup is damaged.",
+            "The backup from 23 Dec can't be used. This backup is damaged.",
+            "And 27 more.",
+        ])
+        // Those a sentence is about already aren't counted again.
+        #expect(try sentences([1, 1, 2, 3, 3, 4, 4, 3]).last == "And 2 more.")
+    }
+
     @Test func theListShowsTheTimeOnlyWhenADayComesTwice() throws {
         let backups = try [
             ("2026-12-26T05:00:00Z", 48), ("2026-12-24T14:12:00Z", 47), ("2026-12-24T03:00:00Z", 1),

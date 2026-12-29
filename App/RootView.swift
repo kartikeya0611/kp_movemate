@@ -22,12 +22,12 @@ struct RootView: View {
         ZStack {
             if appState.holdsUserData {
                 tabs
-            } else if let backupController, !startsNewByItself {
+            } else if let backupController, !isStartingNewByItself {
                 RestoreView(model: RestoreModel(
                     appState: appState, backupController: backupController, context: modelContext,
                     startNewApp: startNew, openApp: openApp))
             } else {
-                // Only in UI tests, until `setUp` has started new.
+                // Only in UI tests that aren't about Welcome, until `setUp` has started new.
                 Theme.background
                     .ignoresSafeArea()
             }
@@ -134,6 +134,9 @@ struct RootView: View {
         let arguments = ProcessInfo.processInfo.arguments
         return arguments.contains("-uiTestInMemory") && !arguments.contains("-uiTestWelcome")
     }
+
+    /// Whether `setUp` is about to do that. Later, "Restore from backup" works in those tests too.
+    private var isStartingNewByItself: Bool { startsNewByItself && appState.launch != .ready }
 
     /// Everything that comes before the app is used. For somebody who has used it already, nothing is left to do. In a new
     /// app, or after a restore that didn't finish, nothing happens until the user has chosen in `RestoreView`.

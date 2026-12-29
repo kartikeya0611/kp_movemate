@@ -81,12 +81,30 @@ final class RestoreUITests: XCTestCase {
         expectEachPlanDayOnce(in: app)
     }
 
+    /// Opening a folder in iCloud Drive can take for ever. Nobody may be stuck there, nor pulled back to it later.
+    func testFolderThatNeverAnswers() {
+        let app = launchApp("-uiTestSilentFolder")
+        let isLooking = app.staticTexts["Looking for backups…"]
+        tap(app.buttons["Restore from backup"], "Welcome offers a restore")
+        XCTAssertTrue(isLooking.waitForExistence(timeout: 5))
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.staticTexts["Welcome"].waitForExistence(timeout: 3), "it leads back at once")
+
+        startNew(in: app)
+        openBackup(in: app)
+        tap(app.buttons["Restore from backup"], "nothing can be lost yet, so a restore is offered")
+        XCTAssertTrue(isLooking.waitForExistence(timeout: 5))
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.staticTexts["Keep your workouts safe"].waitForExistence(timeout: 3), "it leads back at once")
+        XCTAssertTrue(app.tabBars.firstMatch.exists)
+    }
+
     // MARK: - Steps
 
-    private func launchApp() -> XCUIApplication {
+    private func launchApp(_ more: String...) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTestInMemory", "-uiTestWelcome"]
+        app.launchArguments = ["-uiTestInMemory", "-uiTestWelcome"] + more
         app.launch()
         return app
     }

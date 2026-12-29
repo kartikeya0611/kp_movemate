@@ -1,4 +1,5 @@
 import SwiftUI
+import WorkoutCore
 
 /// While backups are looked for, downloaded and checked. On a new phone iCloud may still be bringing the list.
 struct LookingForBackupsView: View {
@@ -6,7 +7,7 @@ struct LookingForBackupsView: View {
         RestorePage {
             ProgressView()
             RestorePageTitle(title: "Looking for backups…")
-            Text("Not the date you expect? Give iCloud a few minutes.")
+            Text(RestoreText.mayStillArrive)
         } buttons: {}
     }
 }

@@ -203,7 +203,7 @@ struct RestoreFinderTests {
         await folder.fail(.read, with: .other("NSCocoaErrorDomain 256"))
         let found = try await RestoreFinder.find(in: folder)
         #expect(found.candidate == nil)
-        #expect(found.skipped == [SkippedBackup(date: day(1), message: Self.cannotBeRead)])
+        #expect(found.skipped == [SkippedBackup(date: day(1), message: Self.cannotBeRead, mayWorkLater: true)])
     }
 
     /// The real folder ends a cancelled call with an error like any other. That says nothing about the file.

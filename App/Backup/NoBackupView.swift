@@ -1,4 +1,5 @@
 import SwiftUI
+import WorkoutCore
 
 /// When the folder has no backup that can be used. It goes by itself as soon as one arrives.
 struct NoBackupView: View {
@@ -16,7 +17,7 @@ struct NoBackupView: View {
                         .foregroundStyle(.primary)
                 }
             }
-            Text("Not the date you expect? Give iCloud a few minutes.")
+            Text(RestoreText.mayStillArrive)
         } buttons: {
             LimeButton(title: "Choose another folder", action: chooseFolder)
         }

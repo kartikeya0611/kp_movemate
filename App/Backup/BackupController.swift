@@ -207,6 +207,8 @@ final class BackupController {
 
     /// Call it only once the first-launch work is done.
     func appBecameActive() {
+        // Once per launch is enough: no other version of the app can have run since.
+        if !isSetUp { memory.lookedAtStore(finishedCount: finishedCount()) }
         isSetUp = true
         isActive = true
         openings += 1

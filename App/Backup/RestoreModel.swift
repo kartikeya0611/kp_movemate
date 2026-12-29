@@ -127,13 +127,17 @@ final class RestoreModel {
     private func keepLooking(for fileName: String?) async {
         do throws(BackupProblem) {
             let folder = try await openFolder()
+            var unusable = UnusableFiles()
             while !Task.isCancelled {
                 let files = try await folder.files()
                 guard !Task.isCancelled else { return }
                 choices.listed(files)
-                let found = try await RestoreFinder.find(fileName, in: folder)
-                guard !Task.isCancelled else { return }
-                if show(found, for: fileName) { break }
+                if unusable.areWorthReading(files) {
+                    let found = try await RestoreFinder.find(fileName, in: folder)
+                    guard !Task.isCancelled else { return }
+                    if show(found, for: fileName) { break }
+                    unusable.found(found.skipped)
+                }
                 await Self.waitForNextLook()
             }
             while !Task.isCancelled {
@@ -215,32 +219,24 @@ final class RestoreModel {
     /// Suspends nowhere: nothing may be saved between the last look at the data and the restore, or between that and
     /// telling everyone.
     private func replaceData(with candidate: RestoreCandidate, from folder: BackupController.FolderChoice) async {
-        let session = appState.restoreSession(in: context)
-        do {
-            // At Welcome nothing in the store is the user's.
-            if !isWelcome, try !session.canStillRestore() {
-                Logger.backup.notice("Not restored: the data has changed")
-                step = .dataIsNew
-                return
-            }
-            try await session.restore(
-                candidate, bookmark: folder.isInICloudDrive ? folder.bookmark : nil,
-                folderName: folder.isInICloudDrive ? folder.name : nil, now: .now)
-        } catch {
-            log(error, while: "Restoring")
-            if appState.backupMemory.restoreIsUnfinished {
-                // From here only another restore, or starting new, leads back to the tabs.
-                appState.launch = .welcomeAfterCutOff
-                appState.isRestoring = false
-                step = .welcome(problem: nil)
-            } else {
-                step = .failed
-            }
-            return
+        let outcome = await appState.restoreSession(in: context).replaceData(
+            with: candidate, bookmark: folder.isInICloudDrive ? folder.bookmark : nil,
+            folderName: folder.isInICloudDrive ? folder.name : nil, appIsInUse: !isWelcome, now: .now)
+        switch outcome {
+        case .restored:
+            backupController.restoreFinished()
+            Logger.backup.notice("Restored: \(candidate.header.counts.workouts) workouts")
+            step = .done(candidate.header.counts)
+        case .dataIsNew:
+            step = .dataIsNew
+        case .failed:
+            step = .failed
+        case .unfinished:
+            // From here only another restore, or starting new, leads back to the tabs.
+            appState.launch = .welcomeAfterCutOff
+            appState.isRestoring = false
+            step = .welcome(problem: nil)
         }
-        backupController.restoreFinished()
-        Logger.backup.notice("Restored: \(candidate.header.counts.workouts) workouts")
-        step = .done(candidate.header.counts)
     }
 
     // MARK: - Leaving

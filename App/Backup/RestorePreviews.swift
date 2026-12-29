@@ -16,6 +16,8 @@ import WorkoutCore
     NoBackupView(reasons: [
         "The backup from yesterday can't be used. This backup is damaged.",
         "The backup from 20 Dec can't be used. This backup is damaged.",
+        "The backup from 19 Dec can't be used. This backup is damaged.",
+        "And 27 more.",
     ]) {}
 }
 
@@ -51,7 +53,7 @@ import WorkoutCore
 }
 
 #Preview("Failed") {
-    RestoreFailedView(tryAgain: {}, startNew: {})
+    RestoreFailedView(tryAgain: {}, showOlder: {}, startNew: {})
 }
 
 #Preview("Done") {

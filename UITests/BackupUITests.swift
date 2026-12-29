@@ -1,7 +1,7 @@
 import XCTest
 
-/// Sets up backups in the app's fake folder, gets stopped ones going again, and has a folder refused. Apple's folder
-/// picker is never opened.
+/// Sets up backups in the app's fake folder, finishes a workout, gets stopped backups going again, and has a folder refused.
+/// Apple's folder picker is never opened.
 @MainActor
 final class BackupUITests: XCTestCase {
     func testSetUpAndBackUp() {
@@ -23,6 +23,42 @@ final class BackupUITests: XCTestCase {
         tap(app.buttons["Back up now"], "the screen has a Back up now button")
         XCTAssertTrue(app.buttons["Up to date"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Back up now"].waitForExistence(timeout: 5))
+    }
+
+    /// What the whole slice is for: a finished workout is in a backup without the user doing anything.
+    func testFinishedWorkoutIsBackedUp() {
+        let app = launchApp("-uiTestBackup")
+        tap(app.tabBars.buttons["History"], "there is a History tab")
+        tap(app.buttons["Backup"], "History has a Backup button")
+        tap(app.buttons["Choose folder"], "the screen has a Choose folder button")
+        let last = row("Last backup", in: app)
+        wait(for: last, toContain: "Today")
+        wait(for: row("In iCloud", in: app), toContain: "Yes")
+        let first = last.label
+
+        finishAWorkout(in: app, after: first)
+
+        app.navigationBars.buttons["History"].tap()
+        tap(app.buttons["Backup"], "History has a Backup button")
+        wait(for: last, toContain: "Today")
+        XCTAssertNotEqual(last.label, first, "there is a new backup")
+        XCTAssertFalse(row("No backup since", in: app).exists)
+        XCTAssertFalse(app.buttons["Restore from backup"].exists, "a workout could be lost now")
+        // It holds the workout: otherwise this would make another one.
+        tap(app.buttons["Back up now"], "the screen has a Back up now button")
+        XCTAssertTrue(app.buttons["Up to date"].waitForExistence(timeout: 5))
+    }
+
+    /// The way to a restore is open while there is only the starter plan, also when the folder is empty.
+    func testNothingToRestore() {
+        let app = launchApp("-uiTestBackup")
+        tap(app.tabBars.buttons["History"], "there is a History tab")
+        tap(app.buttons["Backup"], "History has a Backup button")
+        tap(app.buttons["Restore from backup"], "nothing can be lost yet, so a restore is offered")
+        XCTAssertTrue(app.staticTexts["No backup in this folder yet"].waitForExistence(timeout: 10))
+        tap(app.buttons["Cancel"], "it can be left")
+        XCTAssertTrue(app.staticTexts["Keep your workouts safe"].waitForExistence(timeout: 5),
+                      "it leads back to the Backup screen")
     }
 
     func testStoppedLine() {
@@ -77,6 +113,31 @@ final class BackupUITests: XCTestCase {
         app.launchArguments = ["-uiTestInMemory", backups]
         app.launch()
         return app
+    }
+
+    /// One set of Day 1. Ends on the workout's page in History. `lastBackup` is the row with the time of the last backup:
+    /// the time shows no seconds, so Finish waits for the next minute.
+    private func finishAWorkout(in app: XCUIApplication, after lastBackup: String) {
+        tap(app.tabBars.buttons["Plan"], "there is a Plan tab")
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Day 1'")).firstMatch, "the plan has its days")
+        tap(app.buttons["Start Workout"], "the day has a Start Workout button")
+        let kilograms = app.textFields["Kilograms, set 1"].firstMatch
+        tap(kilograms, "the first row has a kg box")
+        kilograms.typeText("70")
+        app.buttons["Next"].tap()
+        app.typeText("10")
+        app.buttons["Done"].firstMatch.tap()
+        tap(app.buttons["tick-0"], "the first row has a tick")
+
+        let minute = Calendar.current.component(.minute, from: .now)
+        let secondsLeft = 60 - Calendar.current.component(.second, from: .now)
+        if lastBackup.contains(String(format: ":%02d", minute)) { Thread.sleep(forTimeInterval: Double(secondsLeft)) }
+
+        app.buttons["Finish"].firstMatch.tap()
+        let confirm = app.buttons.matching(NSPredicate(format: "label == 'Finish'")).element(boundBy: 1)
+        _ = confirm.waitForExistence(timeout: 3)
+        if confirm.exists { confirm.tap() } else { app.sheets.buttons["Finish"].firstMatch.tap() }
+        XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5), "the workout screen closes")
     }
 
     /// A row of the screen. Its name and what it says are one element, as VoiceOver reads them.

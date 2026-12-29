@@ -8,16 +8,17 @@ actor FakeBackupFolder: BackupFolder {
     /// `-uiTestBackup`: no folder is chosen yet. `-uiTestBackupStopped`: one is, but it can't be found since 4 days.
     /// `-uiTestBackupRefused`: no folder is chosen yet, and only the first choice is taken.
     /// `-uiTestWelcome`: the folder holds three made-up backups, the newest of them damaged. The app asks whether to
-    /// restore or start new, which it does in no other UI test.
+    /// restore or start new, which it does in no other UI test. With `-uiTestSilentFolder` too, the folder never answers.
     enum Kind: String {
         case empty = "-uiTestBackup"
         case missing = "-uiTestBackupStopped"
         case refusing = "-uiTestBackupRefused"
         case withBackups = "-uiTestWelcome"
+        case silent = "-uiTestSilentFolder"
 
         /// What the UI test asks for, if it is about backups.
         init?(arguments: [String]) {
-            let kinds: [Kind] = [.withBackups, .missing, .refusing, .empty]
+            let kinds: [Kind] = [.silent, .withBackups, .missing, .refusing, .empty]
             guard let kind = kinds.first(where: { arguments.contains($0.rawValue) }) else { return nil }
             self = kind
         }
@@ -50,6 +51,10 @@ actor FakeBackupFolder: BackupFolder {
 
     /// The user picks the folder. A missing one is found again.
     func choose() async throws(BackupProblem) -> BackupController.FolderChoice {
+        if kind == .silent {
+            // A task of its own, so that cancelling the look doesn't end the waiting, as with the real folder.
+            await Task { try? await Task.sleep(for: .seconds(3600)) }.value
+        }
         if kind == .refusing, isChosen { throw .other("Refused") }
         isChosen = true
         isMissing = false

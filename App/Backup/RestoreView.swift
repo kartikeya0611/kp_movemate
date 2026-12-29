@@ -60,7 +60,8 @@ struct RestoreView: View {
         case .looking:
             LookingForBackupsView()
         case .noBackup(let skipped):
-            NoBackupView(reasons: RestoreText.cannotBeUsed(skipped, now: .now), chooseFolder: pickFolder)
+            NoBackupView(
+                reasons: RestoreText.cannotBeUsed(skipped, atMost: 3, now: .now), chooseFolder: pickFolder)
         case .offline:
             RestorePage {
                 Text("No internet. The backup has to be downloaded first.")
@@ -88,7 +89,8 @@ struct RestoreView: View {
                 RestorePageTitle(title: "Restoring…")
             } buttons: {}
         case .failed:
-            RestoreFailedView(tryAgain: model.restore, startNew: startNewAfterFailure)
+            RestoreFailedView(
+                tryAgain: model.restore, showOlder: showOlderAfterFailure, startNew: startNewAfterFailure)
         case .dataIsNew:
             RestorePage {
                 Text("The app has new data now, so nothing was restored.")
@@ -103,6 +105,12 @@ struct RestoreView: View {
                 isChoosing: backupController?.isChoosing ?? false, refusal: backupController?.refusal,
                 chooseFolder: pickFolder, finish: model.finish)
         }
+    }
+
+    /// Only offered at Welcome: a backup that keeps failing must not be the end there.
+    private var showOlderAfterFailure: (() -> Void)? {
+        guard model.isWelcome, hasOlder else { return nil }
+        return { showOlder() }
     }
 
     /// Only offered at Welcome.

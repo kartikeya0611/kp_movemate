@@ -6,6 +6,15 @@ public struct SkippedBackup: Equatable, Sendable {
     public let date: Date?
     /// A plain sentence.
     public let message: String
+    /// Whether the file couldn't be opened or checked, so that nothing is known about what is in it. It may be on its way
+    /// from iCloud.
+    let mayWorkLater: Bool
+
+    init(date: Date?, message: String, mayWorkLater: Bool = false) {
+        self.date = date
+        self.message = message
+        self.mayWorkLater = mayWorkLater
+    }
 }
 
 /// A backup that was read, checked and proved, ready to be shown and restored.
@@ -38,7 +47,7 @@ public enum RestoreFinder {
     /// A file that was read. The data is only there if it can be used.
     private enum Reading {
         case good(BackupHeader, BackupData, checksum: String)
-        case bad(message: String)
+        case bad(message: String, mayWorkLater: Bool = false)
         /// Something else's file.
         case foreign(message: String)
     }
@@ -81,7 +90,8 @@ public enum RestoreFinder {
             // Only the date is kept, so that a folder full of backups isn't in memory all at once.
             switch try await read(file.fileName, in: folder) {
             case .good(let header, _, _): others.append((file.fileName, header.createdAt))
-            case .bad(let message): skipped.append(SkippedBackup(date: nil, message: message))
+            case .bad(let message, let mayWorkLater):
+                skipped.append(SkippedBackup(date: nil, message: message, mayWorkLater: mayWorkLater))
             case .foreign(let message): foreign.append(SkippedBackup(date: nil, message: message))
             }
         }
@@ -103,7 +113,9 @@ public enum RestoreFinder {
                 return RestoreCandidate(
                     fileName: fileName, header: header, data: data, checksum: checksum, skipped: skipped,
                     fullerDate: fullerDate(in: backups, before: date, than: data.workouts.count))
-            case .bad(let message), .foreign(let message):
+            case .bad(let message, let mayWorkLater):
+                skipped.append(SkippedBackup(date: date, message: message, mayWorkLater: mayWorkLater))
+            case .foreign(let message):
                 skipped.append(SkippedBackup(date: date, message: message))
             }
         }
@@ -120,7 +132,9 @@ public enum RestoreFinder {
     private static func read(
         _ fileName: String, in folder: any BackupFolder, proving: Bool = false
     ) async throws(BackupProblem) -> Reading {
-        let cannotBeRead = Reading.bad(message: "This backup can't be read.")
+        func cannotBeRead(mayWorkLater: Bool = false) -> Reading {
+            .bad(message: "This backup can't be read.", mayWorkLater: mayWorkLater)
+        }
         guard !Task.isCancelled else { throw .cancelled }
         let bytes: Data
         do {
@@ -130,7 +144,7 @@ public enum RestoreFinder {
             if Task.isCancelled { throw .cancelled }
             switch error {
             case .offline, .folderMissing, .accessWithdrawn: throw error
-            default: return cannotBeRead
+            default: return cannotBeRead(mayWorkLater: true)
             }
         }
         guard !Task.isCancelled else { throw .cancelled }
@@ -141,11 +155,12 @@ public enum RestoreFinder {
         } catch {
             return error == .notABackup ? .foreign(message: error.message) : .bad(message: error.message)
         }
-        guard let checksum = try? BackupFile.checksum(of: file.data) else { return cannotBeRead }
+        guard let checksum = try? BackupFile.checksum(of: file.data) else { return cannotBeRead() }
         if proving {
-            let isProved = (try? await BackupRestorer.proves(file.data)) ?? false
+            // Nil when the proof itself didn't work, which says nothing about the file.
+            let isProved = try? await BackupRestorer.proves(file.data)
             guard !Task.isCancelled else { throw .cancelled }
-            guard isProved else { return cannotBeRead }
+            guard isProved == true else { return cannotBeRead(mayWorkLater: isProved == nil) }
         }
         return .good(file.header, file.data, checksum: checksum)
     }

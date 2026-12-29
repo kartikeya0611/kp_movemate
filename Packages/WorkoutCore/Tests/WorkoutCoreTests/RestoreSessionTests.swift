@@ -448,6 +448,112 @@ struct RestoreSessionTests {
         #expect(try app.session.canStillRestore() == false)
     }
 
+    /// The full look at the store is slow, so the counts must be enough to say no.
+    @Test func dataWithOtherCountsIsNotReadToTellThatItIsNew() async throws {
+        let app = try App()
+        try app.startNew()
+        #expect(app.memory.untouchedCounts == BackupCounts(workouts: 1, planDays: 5, bodyMetrics: 0))
+        try await app.restore(try await candidate())
+        #expect(app.memory.untouchedCounts == BackupCounts(workouts: 4, planDays: 3, bodyMetrics: 3))
+
+        // With a note that matches whatever is in the store, only the counts can say no.
+        try app.addWeight()
+        app.memory.untouchedChecksum = try BackupFile.checksum(of: try app.data)
+        #expect(try app.session.canStillRestore() == false)
+        // Notes from before the counts were kept.
+        app.memory.untouchedCounts = nil
+        #expect(try app.session.canStillRestore())
+        // The same counts, but something else in it.
+        app.memory.untouchedCounts = try app.data.counts
+        #expect(try app.session.canStillRestore())
+        let day = try #require(try app.context.fetch(FetchDescriptor<PlanDay>()).first)
+        day.name = "Renamed"
+        try app.context.save()
+        #expect(try app.session.canStillRestore() == false)
+    }
+
+    /// The count at every launch must not make a backup of data that nobody has touched.
+    @Test(arguments: [true, false])
+    func openingTheAppBacksUpNoUntouchedData(isRestored: Bool) async throws {
+        let app = try App()
+        if isRestored { try await app.restore(try await candidate()) } else { try app.startNew() }
+        let folder = MemoryBackupFolder()
+        if let last = app.memory.last { await folder.add(last.fileName) }
+        // Also when what was noted is wrong.
+        for noted in [app.memory.finishedCount, 99] {
+            app.memory.finishedCount = noted
+            app.memory.lookedAtStore(finishedCount: try app.data.workouts.count)
+            let runner = BackupRunner(container: app.context.container, memory: app.memory, appVersion: "0.1.0")
+            runner.folder = folder
+            #expect(await runner.run(.changes, now: Self.now) == .upToDate)
+        }
+        #expect(await folder.written.isEmpty)
+    }
+
+    // MARK: How a restore ends
+
+    private func outcome(
+        of candidate: RestoreCandidate, in app: App, appIsInUse: Bool
+    ) async -> RestoreSession.Outcome {
+        await app.session.replaceData(
+            with: candidate, bookmark: Data([7]), folderName: "Backups", appIsInUse: appIsInUse, now: Self.now)
+    }
+
+    @Test(arguments: [true, false])
+    func aRestoreThatWorks(appIsInUse: Bool) async throws {
+        let app = try App()
+        if appIsInUse { try app.startNew() }
+        let candidate = try await candidate()
+        #expect(await outcome(of: candidate, in: app, appIsInUse: appIsInUse) == .restored)
+        try expectRestored(app, candidate)
+    }
+
+    /// Saved between choosing "Restore from backup" and "Restore", for example by the Watch.
+    @Test func dataThatIsNewByNowIsNeverReplaced() async throws {
+        let app = try App()
+        try app.startNew()
+        try app.addWeight()
+        let before = try app.data
+        var writes = 0
+        app.defaults.onWrite = { writes += 1 }
+
+        #expect(await outcome(of: try await candidate(), in: app, appIsInUse: true) == .dataIsNew)
+        #expect(try app.data == before)
+        #expect(writes == 0)
+        #expect(try app.session.settleAtLaunch(now: Self.now) == .ready)
+    }
+
+    /// What is left there isn't the user's, so nothing but Welcome may follow, whatever was open before.
+    @Test(arguments: [true, false])
+    func aRestoreThatDoesNotFinishLeadsOnlyToWelcome(appIsInUse: Bool) async throws {
+        let app = try App()
+        if appIsInUse { try app.startNew() }
+        #expect(await outcome(of: try await oddCandidate(), in: app, appIsInUse: appIsInUse) == .unfinished)
+        #expect(try app.session.settleAtLaunch(now: Self.now) == .welcomeAfterCutOff)
+
+        // From there it can be done again.
+        let candidate = try await candidate()
+        #expect(await outcome(of: candidate, in: app, appIsInUse: false) == .restored)
+        try expectRestored(app, candidate)
+    }
+
+    /// Refused before the store is touched. If it wasn't the user's data before, it still isn't.
+    @Test(arguments: [true, false])
+    func aRestoreThatCannotBeginChangesNothing(earlierWasCutOff: Bool) async throws {
+        let app = try await app(earlierWasCutOff ? .cutOffRestore : .starterData)
+        let before = try app.data
+        let normal = try await candidate()
+        var data = normal.data
+        data.workouts.append(data.workouts[0])
+        let broken = RestoreCandidate(
+            fileName: normal.fileName, header: normal.header, data: data, checksum: normal.checksum, skipped: [],
+            fullerDate: nil)
+        #expect(await outcome(of: broken, in: app, appIsInUse: !earlierWasCutOff)
+            == (earlierWasCutOff ? .unfinished : .failed))
+        #expect(try app.data == before)
+        #expect(app.memory.restoreIsUnfinished == earlierWasCutOff)
+    }
+
     // MARK: Failures
 
     /// The "save failed … Code=513" lines this prints in the test log are expected.
@@ -514,12 +620,16 @@ struct RestoreSessionTests {
             counts: candidate.header.counts, kind: .finished, upload: .unknown))
     }
 
-    /// The unfinished workout is written but never read back, so the store seems to hold something else.
-    @Test func aStoreThatEndsUpDifferentIsNeverTakenForTheUsers() async throws {
+    /// Its unfinished workout is written but never read back, so the store seems to hold something else.
+    private func oddCandidate() async throws -> RestoreCandidate {
         let normal = try await candidate()
-        let odd = RestoreCandidate(
+        return RestoreCandidate(
             fileName: normal.fileName, header: normal.header, data: makeBackupData(),
             checksum: try BackupFile.checksum(of: makeBackupData()), skipped: [], fullerDate: nil)
+    }
+
+    @Test func aStoreThatEndsUpDifferentIsNeverTakenForTheUsers() async throws {
+        let (normal, odd) = (try await candidate(), try await oddCandidate())
         let app = try App()
         await #expect(throws: RestoreError.notAsInBackup) { try await app.restore(odd) }
         #expect(app.memory.restoreIsUnfinished)

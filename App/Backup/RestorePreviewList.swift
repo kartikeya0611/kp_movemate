@@ -48,7 +48,7 @@ struct RestorePreviewList: View {
                         Text(note)
                             .foregroundStyle(Color.primary)
                     }
-                    Text("Not the date you expect? Give iCloud a few minutes.")
+                    Text(RestoreText.mayStillArrive)
                 }
             }
             .listRowBackground(Theme.surface)

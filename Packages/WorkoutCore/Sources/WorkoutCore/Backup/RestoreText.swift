@@ -32,16 +32,26 @@ public enum RestoreText {
         }
     }
 
+    /// Stands wherever a backup may be missing because iCloud hasn't listed it yet.
+    public static let mayStillArrive = "Not the date you expect? Give iCloud a few minutes."
+
     /// "The backup from 26 Dec can't be used. This backup is damaged." Without a date only the reason. No sentence comes
-    /// twice, though several backups can be of the same day.
+    /// twice, though several backups can be of the same day. After `limit` of them the rest of the backups are only counted:
+    /// "And 27 more."
     public static func cannotBeUsed(
-        _ backups: [SkippedBackup], now: Date, calendar: Calendar = .current, locale: Locale = .current
+        _ backups: [SkippedBackup], atMost limit: Int = .max, now: Date, calendar: Calendar = .current,
+        locale: Locale = .current
     ) -> [String] {
-        backups.reduce(into: []) { sentences, backup in
+        var sentences: [String] = []
+        var others = 0
+        for backup in backups {
             let day = backup.date.map { MuseText.dayInSentence($0, now: now, calendar: calendar, locale: locale) }
             let sentence = day.map { "The backup from \($0) can't be used. \(backup.message)" } ?? backup.message
-            if !sentences.contains(sentence) { sentences.append(sentence) }
+            if sentences.contains(sentence) { continue }
+            if sentences.count < limit { sentences.append(sentence) } else { others += 1 }
         }
+        if others > 0 { sentences.append("And \(others) more.") }
+        return sentences
     }
 
     /// "48 workouts, 5 plan days and 12 body weights."

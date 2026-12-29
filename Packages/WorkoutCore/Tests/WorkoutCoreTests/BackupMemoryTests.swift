@@ -24,6 +24,26 @@ struct BackupMemoryTests {
         #expect(memory.dataWasSaved(finishedCount: 6))
     }
 
+    /// A build without backups was installed for a while, and nobody noted what was logged with it.
+    @Test(arguments: [7, 4])
+    func workoutsThatChangedUnnoticedAreOwedABackup(now count: Int) {
+        memory.finishedCount = 5
+        memory.lookedAtStore(finishedCount: 5)
+        #expect(memory.hasChanges == false)
+        memory.lookedAtStore(finishedCount: nil)
+        #expect(memory.hasChanges == false)
+
+        memory.lookedAtStore(finishedCount: count)
+        #expect(memory.hasChanges)
+        #expect(memory.dataWasSaved(finishedCount: count) == false, "the next save finishes none")
+    }
+
+    @Test func withoutAnEarlierCountNothingWasMissed() {
+        memory.lookedAtStore(finishedCount: 5)
+        #expect(memory.hasChanges == false)
+        #expect(memory.finishedCount == nil)
+    }
+
     @Test func openingTriesABackupUnlessAllIsWell() {
         #expect(memory.needsBackup)
         memory.last = LastBackup(

@@ -148,6 +148,11 @@ struct WorkoutApp: App {
         return controller
     }
 
+    /// Whether a backup was made in the chosen folder, or restored from it.
+    private var hasBackups: Bool {
+        appState.backupMemory.bookmark != nil && appState.backupMemory.last != nil
+    }
+
     var body: some Scene {
         WindowGroup {
             switch store {
@@ -158,7 +163,7 @@ struct WorkoutApp: App {
                     .environment(backupController)
             case .failure(let error):
                 StoreErrorView(
-                    message: String(describing: error), hasBackupFolder: appState.backupMemory.bookmark != nil)
+                    message: String(describing: error), hasBackups: hasBackups)
             }
         }
     }
