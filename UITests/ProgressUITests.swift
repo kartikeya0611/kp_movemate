@@ -80,7 +80,7 @@ final class ProgressUITests: XCTestCase {
     private func logOneSetOfLatPulldown(in app: XCUIApplication) {
         tap(app.tabBars.buttons["Plan"], "there is a Plan tab")
         tap(button("Day 1", in: app), "Plan home has a Day 1 card")
-        tap(app.buttons["Start Workout"], "the day has a Start Workout button")
+        tap(app.buttons["Start Pull"], "the day has a Start Pull button")
         let kilograms = app.textFields["Kilograms, set 1"].firstMatch
         tap(kilograms, "the first row has a kg box")
         kilograms.typeText("70")

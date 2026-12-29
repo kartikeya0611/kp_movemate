@@ -1,15 +1,8 @@
 import Foundation
 
-/// What the home screen's week strip shows (Monday to Sunday).
+/// The finished workouts of one week (Monday to Sunday).
 @MainActor
 public enum WeekProgress {
-    /// How many different plan days were finished this week (Pull twice still counts once; ad-hoc sessions don't count).
-    public static func completedPlanDayCount(
-        _ workouts: [Workout], weekContaining date: Date, calendar: Calendar = .current
-    ) -> Int {
-        Set(finished(workouts, inWeekOf: date, calendar: calendar).compactMap { $0.planDay?.id }).count
-    }
-
     /// The days (at start of day) this week with a finished workout, ad-hoc ones included.
     public static func daysWithWorkouts(
         _ workouts: [Workout], weekContaining date: Date, calendar: Calendar = .current

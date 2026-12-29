@@ -21,6 +21,7 @@ struct BodyWeightView: View {
             .navigationTitle("Body weight")
             .toolbar {
                 Button("Add", systemImage: "plus", action: add)
+                    .tint(Theme.bright)
             }
             .refreshingProgress(read)
             .sheet(item: $appState.bodyWeightForm, onDismiss: appState.openPendingImportIfAny) { target in

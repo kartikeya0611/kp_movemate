@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 import WorkoutCore
 
-/// What a Start button starts: a plan day, or an empty (ad-hoc) workout.
+/// What a Start button starts: a plan day, or an empty workout, which only UI tests start.
 enum WorkoutStartTarget {
     case day(PlanDay)
     case empty
@@ -22,8 +22,8 @@ struct BlockedWorkoutStart {
     let target: WorkoutStartTarget
 }
 
-/// Starting a workout from the Plan screens, shared by the day's Start button and the home screen's
-/// Empty Workout button. Only one workout can be unfinished; a start that is blocked by one comes back
+/// Starting a workout from the Plan screens, shared by `StartWorkoutButton` and the
+/// Empty Workout button of UI tests. Only one workout can be unfinished; a start that is blocked by one comes back
 /// as a `BlockedWorkoutStart` for `blockedWorkoutStartDialog`.
 @MainActor
 struct WorkoutStarter {

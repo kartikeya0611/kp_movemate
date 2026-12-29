@@ -14,7 +14,6 @@ struct BackupPlanLine: View {
 #Preview("Both lines") {
     ScrollView {
         VStack(alignment: .leading, spacing: 20) {
-            PlanGreetingView()
             MusePlanLine(notice: .updated(days: ["Pull"])) {}
             BackupPlanLine(notice: .stopped) {}
             BackupPlanLine(notice: .notReachingICloud) {}

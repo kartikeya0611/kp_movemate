@@ -29,6 +29,12 @@ struct TrainedPartsTests {
         return day
     }
 
+    @Test func wordsNameEachMuscleOnceInOneOrder() {
+        #expect(Muscle.words(for: [.mainGlutes, .upperGlutes, .outerQuad, .sideShoulder, .upperChest])
+            == "chest, side shoulder, quads, glutes")
+        #expect(Muscle.words(for: []) == "")
+    }
+
     @Test func onlyTickedWorkingSetsCount() {
         let worked = logWorkout(ctx, exercise: exercise("lats"), startedAt: start,
                                 sets: [(1, nil, .normal, 40, 10), (2, nil, .drop, 30, 8)])

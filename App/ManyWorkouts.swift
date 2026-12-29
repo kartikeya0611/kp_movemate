@@ -3,16 +3,24 @@ import Foundation
 import SwiftData
 import WorkoutCore
 
-/// Three years of made-up workouts, to try the calendar and History with a lot in them. Only with
-/// `-uiTestManyWorkouts`, and only together with `-uiTestInMemory`, so the real store is never touched.
+/// Made-up workouts, only together with `-uiTestInMemory`, so the real store is never touched.
+/// `-uiTestManyWorkouts`: three years of them, to try the calendar and History with a lot in them.
+/// `-uiTestDaysDone 2`: the plan's first two days, done this week.
 @MainActor
 enum ManyWorkouts {
     static func addIfAsked(in context: ModelContext) {
         let arguments = ProcessInfo.processInfo.arguments
-        guard arguments.contains("-uiTestInMemory"), arguments.contains("-uiTestManyWorkouts") else { return }
+        guard arguments.contains("-uiTestInMemory") else { return }
+        let hasMany = arguments.contains("-uiTestManyWorkouts")
+        let daysDone = UserDefaults.standard.integer(forKey: "uiTestDaysDone")
+        guard hasMany || daysDone > 0 else { return }
         do {
             guard try context.fetchCount(FetchDescriptor<Workout>()) == 0 else { return }
-            try add(in: context)
+            if hasMany {
+                try add(in: context)
+            } else {
+                try addThisWeek(daysDone, in: context)
+            }
             try context.save()
         } catch {
             fatalError("Making up workouts failed: \(error)")
@@ -38,16 +46,30 @@ enum ManyWorkouts {
         for (index, ago) in daysAgo.reversed().enumerated() {
             let day = days[index % days.count]
             let start = date(daysAgo: ago, hour: 8, minute: 10)
-            let workout = add(day.name, planDay: day, start: start, minutes: 58, in: context)
-            for planItem in day.sortedExercises {
-                add(planItem.exercise, sets: planItem.targetSets, order: planItem.sortOrder, to: workout, in: context)
-            }
+            add(day, start: start, in: context)
         }
 
         let walks = try context.fetch(FetchDescriptor<Exercise>(sortBy: [SortDescriptor(\.name)]))
         let walk = add(
             "Treadmill Walk", planDay: nil, start: date(daysAgo: 1, hour: 18, minute: 30), minutes: 30, in: context)
         add(walks.first { $0.kind == .cardio }, sets: 1, order: 1, to: walk, in: context)
+    }
+
+    /// One a day from Monday, the rest today.
+    private static func addThisWeek(_ count: Int, in context: ModelContext) throws {
+        let days = PlanImporter.inPlanOrder(try context.fetch(FetchDescriptor<PlanDay>())).prefix(count)
+        let dates = CalendarWeek.days(containing: .now).filter { $0 <= .now }
+        for (index, day) in days.enumerated() {
+            add(day, start: dates[min(index, dates.count - 1)].addingTimeInterval(Double(index) * 60), in: context)
+        }
+    }
+
+    /// The whole of a plan day, done.
+    private static func add(_ day: PlanDay, start: Date, in context: ModelContext) {
+        let workout = add(day.name, planDay: day, start: start, minutes: 58, in: context)
+        for planItem in day.sortedExercises {
+            add(planItem.exercise, sets: planItem.targetSets, order: planItem.sortOrder, to: workout, in: context)
+        }
     }
 
     private static func add(

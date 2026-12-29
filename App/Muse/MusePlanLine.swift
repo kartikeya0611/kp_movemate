@@ -1,7 +1,7 @@
 import SwiftUI
 import WorkoutCore
 
-/// The one line about Muse under the greeting: what happened, and what tapping it opens.
+/// The one line about Muse at the top of the Plan tab: what happened, and what tapping it opens.
 struct MusePlanLine: View {
     let notice: MuseNotice
     let open: () -> Void
@@ -14,7 +14,6 @@ struct MusePlanLine: View {
 #Preview("Every line") {
     ScrollView {
         VStack(alignment: .leading, spacing: 20) {
-            PlanGreetingView()
             MusePlanLine(notice: .updated(days: ["Pull"])) {}
             MusePlanLine(notice: .updated(days: ["Pull", "Push", "Legs"])) {}
             MusePlanLine(notice: .updated(days: [])) {}

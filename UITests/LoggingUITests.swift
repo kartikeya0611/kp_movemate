@@ -12,7 +12,7 @@ final class LoggingUITests: XCTestCase {
         let pull = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Day 1'")).firstMatch
         XCTAssertTrue(pull.waitForExistence(timeout: 10))
         pull.tap()
-        let start = app.buttons["Start Workout"]
+        let start = app.buttons["Start Pull"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))
         start.tap()
 

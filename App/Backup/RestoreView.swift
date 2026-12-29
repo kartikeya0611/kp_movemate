@@ -27,6 +27,7 @@ struct RestoreView: View {
                     if model.canCancel {
                         ToolbarItem(placement: .cancellationAction) {
                             Button("Cancel", action: model.cancel)
+                                .tint(Theme.bright)
                         }
                     }
                 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One line under the greeting on the Plan tab, in a card of its own: what is going on, and what tapping it does.
+/// One line at the top of the Plan tab, in a card of its own: what is going on, and what tapping it does.
 /// Without an action there is nothing to tap.
 struct PlanLine: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize

@@ -34,6 +34,12 @@ public enum Muscle: String, CaseIterable, Sendable {
     public var parts: [BodyPart] {
         BodyPart.allCases.filter { $0.muscle == self }
     }
+
+    /// The muscles of `parts` for the middle of a sentence, in the order of `allCases`: "chest, side shoulder".
+    public static func words(for parts: Set<BodyPart>) -> String {
+        let muscles = Set(parts.map(\.muscle))
+        return allCases.filter(muscles.contains).map { $0.name.lowercased() }.joined(separator: ", ")
+    }
 }
 
 /// A piece of a muscle that can be lit on its own. The raw values are used in the data files.

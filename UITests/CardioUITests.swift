@@ -390,7 +390,9 @@ final class CardioUITests: XCTestCase {
     @MainActor
     private func launchApp(_ extraArguments: String...) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTestInMemory", "-AppleLocale", "en_US", "-AppleLanguages", "(en)"] + extraArguments
+        app.launchArguments = [
+            "-uiTestInMemory", "-uiTestEmptyWorkout", "-AppleLocale", "en_US", "-AppleLanguages", "(en)",
+        ] + extraArguments
         app.launch()
         return app
     }

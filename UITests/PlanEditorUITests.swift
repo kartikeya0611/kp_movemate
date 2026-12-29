@@ -44,7 +44,7 @@ final class PlanEditorUITests: XCTestCase {
         tap(app.navigationBars["Edit Day"].buttons.firstMatch, "Edit Day has a Back button")
         tap(app.navigationBars.buttons["Done"], "Edit Plan has a Done button")
 
-        // Day 6 is at the far end of the row of cards, which only builds the cards near the screen.
+        // Day 6 is at the far end of the row of cards, which scrolls with more than five.
         let firstCard = dayCard("Day 1", in: app)
         XCTAssertTrue(firstCard.waitForExistence(timeout: 5), "Plan home shows the day cards")
         let cardsTop = firstCard.frame.minY + 40
@@ -57,7 +57,7 @@ final class PlanEditorUITests: XCTestCase {
         }
         tap(core, "Plan home has a Day 6 · Core card")
 
-        tap(app.buttons["Start Workout"], "the Core day has a Start Workout button")
+        tap(app.buttons["Start Core"], "the Core day has a Start Core button")
         XCTAssertTrue(app.buttons["Options for Lat Pulldown"].waitForExistence(timeout: 5),
                       "the workout screen shows Lat Pulldown")
     }

@@ -86,7 +86,7 @@ final class MuseUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Muse suggests removing Push'")).firstMatch
     }
 
-    /// A day's card on the Plan tab, whatever its number. Only the first two or three exist, because the row is lazy.
+    /// A day's card on the Plan tab, whatever its number.
     @MainActor
     private func card(_ day: String, in app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Day ' AND label CONTAINS %@", "· \(day)")).firstMatch

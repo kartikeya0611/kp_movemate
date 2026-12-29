@@ -21,7 +21,7 @@ final class ExerciseDemoUITests: XCTestCase {
         }
 
         closeDemo(app)
-        XCTAssertTrue(app.buttons["Start Workout"].isHittable, "the day screen is back")
+        XCTAssertTrue(app.buttons["Start Pull"].isHittable, "the day screen is back")
     }
 
     func testWorkoutSheetKeepsTypedWeight() throws {
@@ -160,7 +160,7 @@ final class ExerciseDemoUITests: XCTestCase {
 
     private func startPull(_ app: XCUIApplication) {
         openDayOne(app)
-        tap(app.buttons["Start Workout"], "the day screen has a Start Workout button")
+        tap(app.buttons["Start Pull"], "the day screen has a Start Pull button")
     }
 
     private func expectDemo(_ app: XCUIApplication) {

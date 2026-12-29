@@ -177,6 +177,7 @@ struct ActiveWorkoutView: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button("Close", systemImage: "chevron.down", action: close)
+                .tint(Theme.bright)
         }
         ToolbarItem(placement: .confirmationAction) {
             switch mode {
@@ -190,12 +191,15 @@ struct ActiveWorkoutView: View {
                 .tint(Theme.accent)
             case .edit:
                 Button("Done", action: close)
+                    .tint(Theme.bright)
             }
         }
         ToolbarItemGroup(placement: .keyboard) {
             Spacer()
             Button("Next", action: focusNextField)
+                .tint(Theme.bright)
             Button("Done") { focus = nil }
+                .tint(Theme.bright)
         }
     }
 

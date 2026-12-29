@@ -52,6 +52,7 @@ struct DayDetailView: View {
                 Button("Edit Day", systemImage: "pencil") {
                     appState.planEditor = .day(day)
                 }
+                .tint(Theme.bright)
             }
         }
         .safeAreaInset(edge: .bottom) {

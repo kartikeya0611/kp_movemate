@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import OSLog
 import WorkoutCore
@@ -9,6 +10,24 @@ enum BodyLibrary {
 
     /// Nil if the file is missing or broken: no body is drawn then.
     static let drawing: BodyDrawing? = read("body-drawing", as: BodyDrawing.init(data:))
+
+    /// Lines already worked out. Few: one for each muscle a plan day trains.
+    @MainActor private static var contours: [ContourKey: CGPath] = [:]
+
+    private struct ContourKey: Hashable {
+        let parts: Set<BodyPart>
+        let side: BodySide
+    }
+
+    /// `BodyDrawing.contour`, worked out once for each muscle.
+    @MainActor
+    static func contour(of parts: Set<BodyPart>, on side: BodySide) -> CGPath? {
+        let key = ContourKey(parts: parts, side: side)
+        if let known = contours[key] { return known }
+        let contour = drawing?.contour(of: parts, on: side)
+        contours[key] = contour
+        return contour
+    }
 
     private static func read<Content>(_ name: String, as make: (Data) throws -> Content) -> Content? {
         guard let url = Bundle.main.url(forResource: name, withExtension: "json") else {

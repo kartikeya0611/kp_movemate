@@ -1,7 +1,7 @@
 import SwiftUI
 import WorkoutCore
 
-/// A large body. Lit muscles and outlined parts are views of their own, so a change to them can be animated.
+/// A large body. Lit and outlined muscles are views of their own, so a change to them can be animated.
 /// VoiceOver finds nothing in it: the screen says what it shows. For small bodies use `BodyThumbnail`.
 struct BodyView: View {
     let side: BodySide
@@ -16,23 +16,26 @@ struct BodyView: View {
                     .fill(palette.figure)
                 BodyShape(paths: drawing.shapes(side).map(\.path))
                     .fill(palette.muscles)
-                ForEach(litByMuscle, id: \.self) { parts in
-                    BodyShape(paths: drawing.paths(of: Set(parts), on: side))
+                // A muscle's lit parts together: filled one by one, the halves of a split muscle would show a line
+                // between them. Known by the muscle, so its view stays the same one when its parts change.
+                ForEach(muscles(in: lit), id: \.self) { muscle in
+                    BodyShape(paths: drawing.paths(of: lit.intersection(muscle.parts), on: side))
                         .fill(Theme.accent)
                 }
                 // Last, so a part that is both shows both.
-                ForEach(BodyPart.allCases.filter(outlined.contains), id: \.self) { part in
-                    BodyShape(paths: drawing.paths(of: [part], on: side))
-                        .stroke(Theme.bright, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+                ForEach(muscles(in: outlined), id: \.self) { muscle in
+                    if let contour = BodyLibrary.contour(of: outlined.intersection(muscle.parts), on: side) {
+                        BodyShape(paths: [contour])
+                            .stroke(Theme.bright, style: StrokeStyle(lineWidth: 1.25, lineJoin: .round))
+                    }
                 }
             }
         }
         .aspectRatio(BodyDrawing.size, contentMode: .fit)
     }
 
-    /// The lit parts of a muscle together: filled one by one, the halves of a split muscle would show a line between them.
-    private var litByMuscle: [[BodyPart]] {
-        Muscle.allCases.map { $0.parts.filter(lit.contains) }.filter { !$0.isEmpty }
+    private func muscles(in parts: Set<BodyPart>) -> [Muscle] {
+        Muscle.allCases.filter { !parts.isDisjoint(with: $0.parts) }
     }
 }
 

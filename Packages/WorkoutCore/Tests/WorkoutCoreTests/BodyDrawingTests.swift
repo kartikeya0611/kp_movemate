@@ -192,6 +192,29 @@ struct BodyDrawingTests {
         #expect(found.first?.part == nil)
     }
 
+    /// A line across the muscle would be one closed line more.
+    @Test(arguments: [
+        ([BodyPart.lats], BodySide.back, 2),
+        ([.upperBack], .back, 2),
+        ([.tricepsLong, .tricepsRest], .back, 2),
+        ([.mainGlutes, .upperGlutes], .back, 2),
+        ([.outerQuad, .innerQuad], .front, 4),
+        ([.upperAbs, .lowerAbs], .front, 1),
+        ([.lats], .front, 0),
+        ([], .back, 0),
+    ])
+    func contourGoesAroundTheMuscle(parts: [BodyPart], side: BodySide, lines: Int) {
+        let parts = Set(parts)
+        let contour = drawing.contour(of: parts, on: side)
+        #expect(contour.closedLines.count == lines)
+
+        let muscle = bounds(drawing.paths(of: parts, on: side))
+        guard !muscle.isNull else { return }
+        let around = contour.boundingBoxOfPath
+        #expect(muscle.insetBy(dx: -2, dy: -2).contains(around), "It must not reach beyond the muscle")
+        #expect(around.insetBy(dx: -2, dy: -2).contains(muscle), "It must not leave any of the muscle out")
+    }
+
     @Test func shapesStayInsideTheDrawing() {
         let frame = CGRect(origin: .zero, size: BodyDrawing.size)
         for side in BodySide.allCases {

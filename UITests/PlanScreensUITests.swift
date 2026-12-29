@@ -8,7 +8,7 @@ final class PlanScreensUITests: XCTestCase {
         app.launchArguments = ["-uiTestInMemory"]
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["Workouts"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["This week"].waitForExistence(timeout: 10))
         attach("1-home", app)
 
         let pull = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Day 1'")).firstMatch

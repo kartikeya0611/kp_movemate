@@ -38,19 +38,9 @@ struct WeekProgressTests {
 
     private var tuesday: Date { date(2026, 12, 22) }
 
-    @Test func distinctPlanDaysCounted() {
-        let workouts = [
-            workout(pull, at: date(2026, 12, 21)),
-            workout(pull, at: date(2026, 12, 22)),
-            workout(legs, at: date(2026, 12, 24)),
-        ]
-        #expect(WeekProgress.completedPlanDayCount(workouts, weekContaining: tuesday, calendar: calendar) == 2)
-    }
-
-    @Test func adHocTicksDayButNotCount() {
+    @Test func adHocTicksDay() {
         let thursday = date(2026, 12, 24)
         let workouts = [workout(nil, at: thursday)]
-        #expect(WeekProgress.completedPlanDayCount(workouts, weekContaining: tuesday, calendar: calendar) == 0)
         #expect(WeekProgress.daysWithWorkouts(workouts, weekContaining: tuesday, calendar: calendar)
             == [calendar.startOfDay(for: thursday)])
     }
@@ -58,7 +48,6 @@ struct WeekProgressTests {
     @Test func sundayNightCountsInItsWeek() {
         let sundayLate = date(2026, 12, 27, hour: 23, minute: 30)
         let workouts = [workout(pull, at: sundayLate)]
-        #expect(WeekProgress.completedPlanDayCount(workouts, weekContaining: tuesday, calendar: calendar) == 1)
         #expect(WeekProgress.daysWithWorkouts(workouts, weekContaining: tuesday, calendar: calendar)
             == [calendar.startOfDay(for: sundayLate)])
     }
@@ -67,14 +56,13 @@ struct WeekProgressTests {
         let nextMonday = date(2026, 12, 28, hour: 0, minute: 5)
         let workouts = [workout(pull, at: nextMonday), workout(legs, at: date(2026, 12, 20))]
         // Sunday 20 Dec belongs to the week of 14 Dec, Monday 28 Dec to the next week: neither is in this one.
-        #expect(WeekProgress.completedPlanDayCount(workouts, weekContaining: tuesday, calendar: calendar) == 0)
         #expect(WeekProgress.daysWithWorkouts(workouts, weekContaining: tuesday, calendar: calendar).isEmpty)
-        #expect(WeekProgress.completedPlanDayCount(workouts, weekContaining: nextMonday, calendar: calendar) == 1)
+        #expect(WeekProgress.daysWithWorkouts(workouts, weekContaining: nextMonday, calendar: calendar)
+            == [calendar.startOfDay(for: nextMonday)])
     }
 
     @Test func unfinishedIgnored() {
         let workouts = [workout(pull, at: tuesday, finished: false)]
-        #expect(WeekProgress.completedPlanDayCount(workouts, weekContaining: tuesday, calendar: calendar) == 0)
         #expect(WeekProgress.daysWithWorkouts(workouts, weekContaining: tuesday, calendar: calendar).isEmpty)
     }
 }

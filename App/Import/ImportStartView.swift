@@ -75,6 +75,7 @@ struct ImportStartView: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done", action: dismiss.callAsFunction)
+                    .tint(Theme.bright)
             }
         }
         .onDisappear { addressEntry.key = "" }

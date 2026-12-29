@@ -53,9 +53,11 @@ struct BodyWeightForm: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: dismiss.callAsFunction)
+                        .tint(Theme.bright)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
+                        .tint(Theme.bright)
                         .disabled(weight == nil || !isWaistValid)
                 }
             }

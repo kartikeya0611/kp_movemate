@@ -52,6 +52,7 @@ struct WorkoutDetailView: View {
                         confirmingDelete = true
                     }
                 }
+                .tint(Theme.bright)
             }
         }
         // Attached outside the menu: a dialog attached to a button inside a toolbar menu never appears.
