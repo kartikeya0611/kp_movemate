@@ -135,6 +135,12 @@ public enum WorkoutSession {
         return RestRules.restSeconds(afterTicking: set)
     }
 
+    /// Logs a cardio row: `minutes` done, ticked at `date`. Cardio starts no rest.
+    public static func tickCardio(_ set: WorkoutSet, minutes: Double, at date: Date, in context: ModelContext) throws {
+        set.durationMinutes = minutes
+        try tick(set, at: date, in: context)
+    }
+
     /// `tick` without the save, for changes that are saved together.
     ///
     /// A tick from the Watch can arrive late, between ticks already saved, or move an earlier tick back.

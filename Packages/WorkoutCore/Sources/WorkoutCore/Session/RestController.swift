@@ -167,7 +167,7 @@ public final class RestController: RestHolding {
         )
         if let timer, let alertTime {
             askForPermissionOnce()
-            notifications.schedule(after: alertTime.timeIntervalSince(now), body: timer.alertBody)
+            notifications.schedule(after: alertTime.timeIntervalSince(now), title: "Rest over", body: timer.alertBody)
         } else if let old, !old.isFinished(at: now) {
             // A finished rest's notification is due now, so it is left alone (see `clearEnded`).
             notifications.cancel()

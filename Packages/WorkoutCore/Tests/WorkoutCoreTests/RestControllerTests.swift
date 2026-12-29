@@ -2,30 +2,6 @@ import Foundation
 import Testing
 @testable import WorkoutCore
 
-/// Remembers what the phone's "Rest over" notification was told.
-@MainActor
-private final class FakeNotifications: RestNotifying {
-    /// When the pending notification will fire, or nil if there is none.
-    private(set) var pendingAt: Date?
-    private(set) var body: String?
-    private(set) var scheduleCount = 0
-    private(set) var cancelCount = 0
-    private(set) var permissionCount = 0
-
-    func requestAuthorizationIfNeeded() { permissionCount += 1 }
-
-    func schedule(after interval: TimeInterval, body: String) {
-        pendingAt = Date.now.addingTimeInterval(interval)
-        self.body = body
-        scheduleCount += 1
-    }
-
-    func cancel() {
-        pendingAt = nil
-        cancelCount += 1
-    }
-}
-
 @MainActor
 struct RestControllerTests {
     private let defaults = InMemoryDefaults()
@@ -59,6 +35,7 @@ struct RestControllerTests {
         #expect(rest.timer?.setID == setID)
         #expect(rest.timer?.owner == .phone)
         #expect(try isScheduledAtTheEnd())
+        #expect(notifications.title == "Rest over")
         #expect(notifications.body == "next: Set 2 · A")
     }
 

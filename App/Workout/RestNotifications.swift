@@ -3,10 +3,11 @@ import OSLog
 import UserNotifications
 import WorkoutCore
 
-/// The phone's "Rest over" notification, built on `UNUserNotificationCenter`.
+/// One of the phone's end notifications ("Rest over", "Walk done"), built on `UNUserNotificationCenter`.
 @MainActor
 final class SystemRestNotifications: RestNotifying {
-    private static let identifier = "rest"
+    /// "rest" or "cardio": one pending notification each.
+    private let identifier: String
 
     private var authorization: Task<Void, Never>?
     private var scheduling: Task<Void, Never>?
@@ -14,6 +15,10 @@ final class SystemRestNotifications: RestNotifying {
     private var generation = 0
     /// True while a notification is wanted (after a schedule, until the next cancel).
     private var isWanted = false
+
+    init(identifier: String) {
+        self.identifier = identifier
+    }
 
     func requestAuthorizationIfNeeded() {
         authorization = Task {
@@ -28,7 +33,7 @@ final class SystemRestNotifications: RestNotifying {
         }
     }
 
-    func schedule(after interval: TimeInterval, body: String) {
+    func schedule(after interval: TimeInterval, title: String, body: String) {
         // A notification needs a trigger interval above zero.
         guard interval > 0 else {
             cancel()
@@ -39,29 +44,30 @@ final class SystemRestNotifications: RestNotifying {
         isWanted = true
         let mine = generation
         let authorization = authorization
+        let identifier = identifier
         scheduling = Task {
             // Wait for an unanswered permission prompt, so the request isn't added before the answer.
             await authorization?.value
             guard mine == generation else { return }
 
             let content = UNMutableNotificationContent()
-            content.title = "Rest over"
+            content.title = title
             content.body = body
             content.sound = .default
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
-            let request = UNNotificationRequest(identifier: Self.identifier, content: content, trigger: trigger)
+            let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
 
             let center = UNUserNotificationCenter.current()
             do {
                 // Adding a request with the same identifier replaces the pending one.
                 try await center.add(request)
             } catch {
-                Logger.workout.error("Scheduling the rest notification failed: \(String(describing: error), privacy: .public)")
+                Logger.workout.error("Scheduling the \(identifier, privacy: .public) notification failed: \(String(describing: error), privacy: .public)")
             }
             // Superseded while the request was being added. A newer schedule replaces this request
             // under the same id, so leave it; only a cancel (nothing wanted any more) takes it back out.
             if mine != generation && !isWanted {
-                center.removePendingNotificationRequests(withIdentifiers: [Self.identifier])
+                center.removePendingNotificationRequests(withIdentifiers: [identifier])
             }
         }
     }
@@ -71,11 +77,11 @@ final class SystemRestNotifications: RestNotifying {
         scheduling = nil
         generation += 1
         isWanted = false
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.identifier])
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
     }
 }
 
-/// Lets the "Rest over" notification show while the app is open (for example on the Plan tab with the
+/// Lets these notifications show while the app is open (for example on the Plan tab with the
 /// workout screen closed). Without a delegate saying so, iOS hides notifications from the foreground app.
 /// Set as the notification center's delegate at app start (`WorkoutApp.init`).
 final class ForegroundNotificationPresenter: NSObject, UNUserNotificationCenterDelegate, Sendable {

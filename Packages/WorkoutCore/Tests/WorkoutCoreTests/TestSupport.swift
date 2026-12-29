@@ -134,6 +134,32 @@ final class InMemoryDefaults: UserDefaults, @unchecked Sendable {
     override func removeObject(forKey defaultName: String) { write(nil, defaultName) }
 }
 
+/// Remembers what one of the phone's end notifications ("Rest over", "Walk done") was told.
+@MainActor
+final class FakeNotifications: RestNotifying {
+    /// When the pending notification will fire, or nil if there is none.
+    private(set) var pendingAt: Date?
+    private(set) var title: String?
+    private(set) var body: String?
+    private(set) var scheduleCount = 0
+    private(set) var cancelCount = 0
+    private(set) var permissionCount = 0
+
+    func requestAuthorizationIfNeeded() { permissionCount += 1 }
+
+    func schedule(after interval: TimeInterval, title: String, body: String) {
+        pendingAt = Date.now.addingTimeInterval(interval)
+        self.title = title
+        self.body = body
+        scheduleCount += 1
+    }
+
+    func cancel() {
+        pendingAt = nil
+        cancelCount += 1
+    }
+}
+
 /// Remembers which "Rest over" alerts the Watch asked for.
 @MainActor
 final class FakeAlerts: RestAlerting {

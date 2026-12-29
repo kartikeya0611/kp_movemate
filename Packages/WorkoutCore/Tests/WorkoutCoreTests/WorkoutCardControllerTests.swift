@@ -46,7 +46,7 @@ private final class FakePresenter: WorkoutCardShowing {
 /// Allows a rest without asking for or scheduling a real notification.
 private final class SilentNotifications: RestNotifying {
     func requestAuthorizationIfNeeded() {}
-    func schedule(after interval: TimeInterval, body: String) {}
+    func schedule(after interval: TimeInterval, title: String, body: String) {}
     func cancel() {}
 }
 
