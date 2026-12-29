@@ -45,7 +45,10 @@ final class SystemRestNotifications: RestNotifying {
         let mine = generation
         let authorization = authorization
         let identifier = identifier
+        // The Watch may have woken the app in the background, where it could be paused before the request is added.
+        let backgroundTime = BackgroundTime(name: "End notification")
         scheduling = Task {
+            defer { backgroundTime.end() }
             // Wait for an unanswered permission prompt, so the request isn't added before the answer.
             await authorization?.value
             guard mine == generation else { return }
