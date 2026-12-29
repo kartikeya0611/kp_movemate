@@ -3,6 +3,47 @@ import Testing
 @testable import WorkoutCore
 
 struct MuscleTargetsTests {
+    /// The approved table (design, "Which part each exercise lights"), typed out, not read from the list.
+    static let approvedRows: [(String, [BodyPart])] = [
+        ("Lat Pulldown", [.lats]),
+        ("Single-Arm Cable Lat Pulldown", [.lats]),
+        ("Pull-Up", [.lats]),
+        ("Straight-Arm Pulldown", [.lats]),
+        ("Chest-Supported Dumbbell Row", [.upperBack, .lats]),
+        ("Cable Seated Row", [.upperBack, .lats]),
+        ("Machine Reverse Fly", [.rearShoulder]),
+        ("Cable Rope Face Pull", [.rearShoulder, .upperBack]),
+        ("Dumbbell Shrugs", [.upperTraps]),
+        ("Incline Dumbbell Curl", [.bicepsLong]),
+        ("Preacher Curl (EZ Bar)", [.bicepsShort]),
+        ("Dumbbell Concentration Curls", [.bicepsShort]),
+        ("Cable Biceps Curl", [.bicepsLong, .bicepsShort]),
+        ("Dumbbell Hammer Curl", [.bicepsLong, .bicepsShort, .upperForearm]),
+        ("Dumbbell Incline Bench Press", [.upperChest]),
+        ("Incline Press Machine", [.upperChest]),
+        ("Low-to-High Cable Fly", [.upperChest]),
+        ("Machine Chest Press", [.upperChest, .lowerChest]),
+        ("Pec Deck Fly", [.upperChest, .lowerChest]),
+        ("Machine Shoulder Press", [.frontShoulder, .sideShoulder]),
+        ("Cable Lateral Raise", [.sideShoulder]),
+        ("Machine Lateral Raise", [.sideShoulder]),
+        ("Cable Overhead Triceps Extension", [.tricepsLong]),
+        ("Cable Rope Triceps Pushdown", [.tricepsLong, .tricepsRest]),
+        ("Machine Hack Squat", [.outerQuad, .innerQuad, .mainGlutes, .upperGlutes]),
+        ("Leg Press", [.outerQuad, .innerQuad, .mainGlutes, .upperGlutes]),
+        ("Seated Leg Extension", [.middleQuad]),
+        ("Lying Leg Curl", [.hamstrings]),
+        ("Smith Machine Hip Thrust", [.mainGlutes, .upperGlutes]),
+        ("Machine Hip Abduction (Seated)", [.sideGlutes, .upperGlutes]),
+        ("Machine Hip Adduction (Seated)", [.innerThighs]),
+        ("Dumbbell Standing Calf Raise", [.upperCalf]),
+        ("Machine Seated Calf Raise", [.lowerCalf]),
+        ("High Cable Kneeling Crunch", [.upperAbs]),
+        ("Hanging Leg Raises", [.lowerAbs]),
+        ("Cable Wood Chop", [.sideAbs]),
+        ("Treadmill Incline Walk", []),
+    ]
+
     private func library() throws -> MuscleTargets {
         try MuscleTargets(data: exerciseMusclesData())
     }
@@ -49,6 +90,21 @@ struct MuscleTargetsTests {
         let target = try library().target(exercise: name, muscles: [])
 
         #expect(target == MuscleTarget(parts: Set(parts), words: words))
+    }
+
+    @Test func all37ExercisesArePinned() throws {
+        let listed = try library().entries.map(\.exercise)
+
+        #expect(Self.approvedRows.count == 37)
+        #expect(Set(Self.approvedRows.map(\.0)) == Set(listed))
+    }
+
+    @Test(arguments: approvedRows)
+    func lightsExactlyTheApprovedParts(name: String, parts: [BodyPart]) throws {
+        let entry = try library().entries.first { $0.exercise == name }
+
+        #expect(try #require(entry, "\(name) is not in the list").parts.count == parts.count)
+        #expect(try library().target(exercise: name, muscles: []).parts == Set(parts))
     }
 
     @Test func listWinsOverStoredMuscles() throws {

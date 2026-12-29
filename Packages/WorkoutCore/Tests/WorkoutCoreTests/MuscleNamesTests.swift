@@ -53,6 +53,13 @@ struct MuscleNamesTests {
         #expect(MuscleNames.target(for: [name]) == MuscleTarget(parts: Set(parts), words: words))
     }
 
+    @Test(arguments: ["delt", "Deltoid", "shoulder"])
+    func singularShoulderWordsMeanAllThreeParts(name: String) {
+        let target = MuscleNames.target(for: [name])
+
+        #expect(target == MuscleTarget(parts: [.frontShoulder, .sideShoulder, .rearShoulder], words: "Shoulders"))
+    }
+
     @Test func repeatedMuscleIsSaidOnce() {
         #expect(MuscleNames.target(for: ["biceps", "Bicep"]).words == "Biceps")
     }
