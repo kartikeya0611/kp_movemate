@@ -34,6 +34,8 @@ struct WorkoutCardWidget: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     CardMessage(card: context.state)
+                        // Keeps the last line clear of the island's round corners.
+                        .padding(.horizontal, 14)
                 }
             } compactLeading: {
                 RestSymbol()
@@ -80,4 +82,41 @@ private struct RestSymbol: View {
     WorkoutCardWidget()
 } contentStates: {
     WorkoutCard(message: .allDone, rest: nil)
+}
+
+#Preview("Rest over", as: .content, using: WorkoutCardAttributes(workoutID: UUID())) {
+    WorkoutCardWidget()
+} contentStates: {
+    WorkoutCard(message: .next(values: "50 kg × 10", label: "Set 3 · Lat Pulldown"), rest: nil, heading: "Rest over")
+}
+
+#Preview("Rest over, all done", as: .content, using: WorkoutCardAttributes(workoutID: UUID())) {
+    WorkoutCardWidget()
+} contentStates: {
+    WorkoutCard(message: .allDone, rest: nil, heading: "Rest over")
+}
+
+#Preview("Walking", as: .content, using: WorkoutCardAttributes(workoutID: UUID())) {
+    WorkoutCardWidget()
+} contentStates: {
+    WorkoutCard(message: .next(values: "Treadmill Walk", label: "15 min · 5.5 km/h · 2%"),
+                rest: .init(startedAt: .now, endsAt: .now.addingTimeInterval(872)), isCardio: true)
+    WorkoutCard(message: .next(values: "Treadmill Walk", label: "90 min · 5.5 km/h · 2%"),
+                rest: .init(startedAt: .now, endsAt: .now.addingTimeInterval(3730)), isCardio: true)
+}
+
+#Preview("Long rest", as: .content, using: WorkoutCardAttributes(workoutID: UUID())) {
+    WorkoutCardWidget()
+} contentStates: {
+    WorkoutCard(message: .next(values: "50 kg × 10", label: "Set 3 · Lat Pulldown"),
+                rest: .init(startedAt: .now, endsAt: .now.addingTimeInterval(872)))
+    WorkoutCard(message: .next(values: "50 kg × 10", label: "Set 3 · Lat Pulldown"),
+                rest: .init(startedAt: .now, endsAt: .now.addingTimeInterval(3730)))
+}
+
+#Preview("Walk done", as: .content, using: WorkoutCardAttributes(workoutID: UUID())) {
+    WorkoutCardWidget()
+} contentStates: {
+    WorkoutCard(message: .next(values: "15 min", label: "Treadmill Walk"), rest: nil,
+                isCardio: true, heading: "Walk done")
 }

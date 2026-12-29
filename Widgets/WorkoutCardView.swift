@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 import WorkoutCore
 
-/// The card: the countdown and Skip while resting, and what comes next.
+/// The card: the countdown of a rest or a walk, what just ended, and what comes next.
 struct WorkoutCardView: View {
     let card: WorkoutCard
     /// True once the rest has run out without the app updating the card.
@@ -44,7 +44,7 @@ private struct LockScreenCard: View {
 }
 
 /// The same content for the Watch's Smart Stack, which gives it as little as 152 × 69.5 points (40 mm).
-/// The space never grows, so the text sizes are fixed: the tallest state needs 66 points.
+/// The space never grows, so the text sizes are fixed: the tallest state needs 65 points.
 private struct WatchCard: View {
     let card: WorkoutCard
     let isStale: Bool
@@ -61,7 +61,7 @@ private struct WatchCard: View {
                 }
             }
             CardMessage(
-                card: card, nextFont: .system(size: 11),
+                card: card, headingFont: .system(size: 15, weight: .bold), nextFont: .system(size: 11),
                 valuesFont: .system(size: 13, weight: .semibold), labelFont: .system(size: 11)
             )
         }
@@ -85,18 +85,28 @@ struct RestCountdown: View {
     }
 }
 
-/// What to do next, or that everything is done. "Next" is only written out when no countdown is above it.
+/// What to do next, or that everything is done. Above it goes what just ended ("Rest over"), if anything,
+/// or else "Next" when no countdown is above. VoiceOver reads it in that order.
 struct CardMessage: View {
     let card: WorkoutCard
+    /// Nil for the Lock Screen's size, which follows the text size.
+    var headingFont: Font?
     var nextFont = Font.caption
     var valuesFont = Font.headline
     var labelFont = Font.subheadline
 
+    @ScaledMetric(relativeTo: .title2) private var headingSize = 23.0
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if let heading = card.heading {
+                Text(heading)
+                    .font(headingFont ?? .system(size: headingSize, weight: .bold))
+                    .foregroundStyle(Theme.lime)
+            }
             switch card.message {
             case .next(let values, let label):
-                if card.rest == nil {
+                if card.rest == nil, card.heading == nil {
                     Text("Next")
                         .font(nextFont)
                         .foregroundStyle(.secondary)
