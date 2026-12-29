@@ -1,6 +1,6 @@
 # Slice 12 design: gym fixes
 
-Written 2026-12-29. Status: waiting for the user's approval. Brief: `docs/slices/slice-12-brief.md`.
+Written 2026-12-29. Status: approved by the user on 2026-12-29. Brief: `docs/slices/slice-12-brief.md`.
 
 Labels: **[user]** = the user decided it. **[call]** = the worker's choice, open to correction. Everything under "Left to the builder" is free.
 
