@@ -342,15 +342,56 @@ final class CardioUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 5), "the walk was kept")
     }
 
+    // MARK: - Backups
+
+    /// "Log … and finish" ends the workout like any other Finish, so the backups (in the fake folder) notice it.
+    @MainActor
+    func testAWorkoutFinishedWithItsWalkIsBackedUp() throws {
+        let app = launchApp("-uiTestBackup")
+        app.tabBars.buttons["History"].tap()
+        let backup = app.buttons["Backup"]
+        XCTAssertTrue(backup.waitForExistence(timeout: 5))
+        backup.tap()
+        app.buttons["Choose folder"].tap()
+        let backUpNow = app.buttons["Back up now"]
+        XCTAssertTrue(backUpNow.waitForExistence(timeout: 10))
+
+        app.tabBars.buttons["Plan"].tap()
+        startEmptyWorkout(in: app)
+        addExercise("Treadmill Incline Walk", in: app)
+        runOutWalk(in: app)
+        app.buttons["Finish"].firstMatch.tap()
+        let log = app.alerts.buttons["Log 0.05 min and finish"]
+        XCTAssertTrue(log.waitForExistence(timeout: 5))
+        log.tap()
+
+        // The workout's page in History, then the list.
+        let list = app.navigationBars.buttons["History"]
+        XCTAssertTrue(list.waitForExistence(timeout: 10))
+        list.tap()
+        XCTAssertTrue(backup.waitForExistence(timeout: 5))
+        backup.tap()
+        // Were the workout not in a backup yet, this would make one, and the button wouldn't say so.
+        XCTAssertTrue(backUpNow.waitForExistence(timeout: 5))
+        backUpNow.tap()
+        XCTAssertTrue(app.buttons["Up to date"].waitForExistence(timeout: 5))
+    }
+
     // MARK: - Steps
 
     @MainActor
     private func startWalkWorkout() -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchArguments = ["-uiTestInMemory", "-AppleLocale", "en_US", "-AppleLanguages", "(en)"]
-        app.launch()
+        let app = launchApp()
         startEmptyWorkout(in: app)
         addExercise("Treadmill Incline Walk", in: app)
+        return app
+    }
+
+    @MainActor
+    private func launchApp(_ extraArguments: String...) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestInMemory", "-AppleLocale", "en_US", "-AppleLanguages", "(en)"] + extraArguments
+        app.launch()
         return app
     }
 

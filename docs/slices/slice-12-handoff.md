@@ -69,11 +69,13 @@ Done before the build with a separate app, "Rest Trial", since removed:
 ## Known limits
 
 - **Focus:** any Focus silences the alert; the card still changes.
-- **Only once our Watch app is on the real Watch.** The worker decided to leave these; the user hasn't been asked about them:
+- **Only once our Watch app is on the real Watch, and accepted by the user with the design:** after −15, +15, Skip or another tick from the
+  Watch while the phone app is in the background, the phone may show no card until the app is opened. The alert still comes.
+- **Also only once our Watch app is on the real Watch.** The worker decided to leave these; the user hasn't been asked about them:
   - A rest started on the Watch with the phone locked: the Watch gives the alert, and the phone's card stays on 0:00 until the app is opened. Seen in the simulator.
-  - −15, +15, Skip or another tick from the Watch while the phone app is in the background: the phone may show no card until the app is opened. The alert still comes.
   - If the Watch app comes into reach mid-rest and the next set is then edited, the card keeps the old numbers until zero.
   - If the Watch comes into reach mid-rest and a message to it then fails, two alerts are possible.
+  - A walk that ends while a rest started on the Watch is still running can lose its "Walk done" alert, with the phone app in front. Known from reading the code, not seen.
 - If the next set is edited in the last 5 seconds of a rest, the card shows the old numbers until zero. The alert is then certain.
 - **After a crash** at a bad moment two alerts are possible.
 - The fallback notification names the set that was next when the rest started.

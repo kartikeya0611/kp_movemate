@@ -22,6 +22,7 @@ offline set logging, and a direct connection to Muse (Meta's AI agent — the us
 - One readable JSON file per backup in an iCloud Drive folder the user picks; no iCloud entitlement. Setup, use and manual test: README, "Backup".
 - Code: `Packages/WorkoutCore/Sources/WorkoutCore/Backup/` (format, check, restore, schedule, keep 30) and `App/Backup/` (folder, controller, screens).
 - **A new stored field or model must be added to `BackupData` and `BackupRestorer`**; a test fails until it is. Changing the format means a new version number and a reader for every old one; never regenerate the version 1 test file.
+- **Anything new saved about a rest or walk countdown must also be cleared by a restore** (`RestoreSession.forgetWhatWasAboutTheOldData`).
 - Never write a real backup file into the repo, tests or screenshots. Tests and previews use a fake folder, never the picked one.
 - Restore is offered only while the app holds nothing of the user's. Never test it on the iPhone.
 

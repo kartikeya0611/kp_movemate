@@ -67,14 +67,15 @@ struct WorkoutStarter {
 
     /// Deletes the blocking workout, then starts the new one.
     func discardAndStart(_ blocked: BlockedWorkoutStart) {
-        appState.rest.skip()
-        appState.cardio.stop()
         do {
             try WorkoutSession.discard(blocked.current, in: context)
         } catch {
+            // As in `finishAndStart`.
             appState.report(error, while: "discard the workout")
             return
         }
+        appState.rest.skip()
+        appState.cardio.stop()
         start(blocked.target)
     }
 

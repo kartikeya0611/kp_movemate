@@ -293,6 +293,47 @@ struct CardioControllerTests {
         }.value
     }
 
+    /// Two walks that ran out. The alert of the second is due, so its notification must not be touched any more.
+    private func endTwoWalks() throws -> WorkoutSet {
+        let second = try addSecondWalk()
+        cardio.follow(context)
+        let start = Date.now
+        cardio.start(walk, at: start)
+        cardio.start(second, at: start + 900)
+        cardio.clearEnded(at: start + 1500)
+        try #require(cardio.countdown == nil)
+        try #require(cardio.unticked.map(\.setID) == [walk.id, second.id])
+        try #require(notifications.pendingAt != nil)
+        return second
+    }
+
+    @Test(arguments: [true, false])
+    func forgettingAnEarlierWalkKeepsTheDueAlertOfTheLast(isTicked: Bool) throws {
+        let second = try endTwoWalks()
+        let cancels = notifications.cancelCount
+
+        if isTicked {
+            try WorkoutSession.tick(walk, at: .now, in: context)
+        } else {
+            context.delete(walk)
+            try context.save()
+        }
+
+        #expect(cardio.unticked.map(\.setID) == [second.id])
+        #expect(notifications.pendingAt != nil)
+        #expect(notifications.cancelCount == cancels)
+    }
+
+    @Test(arguments: [CardioRowChange.workoutFinished, .workoutDiscarded])
+    func endingTheWorkoutCancelsTheDueAlertToo(change: CardioRowChange) throws {
+        _ = try endTwoWalks()
+
+        try apply(change)
+
+        #expect(cardio.unticked.isEmpty)
+        #expect(notifications.pendingAt == nil)
+    }
+
     @Test func followSettlesAtOnce() throws {
         cardio.start(walk, at: .now)
         try WorkoutSession.tick(walk, at: .now, in: context)

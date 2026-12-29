@@ -92,7 +92,13 @@ An ended card can't be changed, so each of these removes both cards and starts a
 | The announcing device changes mid-rest (our Watch app comes into or goes out of reach) | The pair stays as it is: two alerts are better than none [call] | The same |
 | Finish, discard, workout deleted | No cards, no alert | The same; removing cards works in the background |
 
-The background gaps only matter once our own Watch app is on the real Watch, which it isn't yet. The user knows and accepted this. The same goes for one more case: our Watch app comes into reach mid-rest and then the next set is edited. The kept pair shows the old numbers until zero, because a scheduled card must have an alert and so can't be rebuilt silently. [call]
+The background gaps only matter once our own Watch app is on the real Watch, which it isn't yet. The user knows and accepted this: after −15, +15, Skip or another tick from the Watch while the phone app is in the background, the phone may show no card until the app is opened.
+
+The user hasn't been asked about these other cases with our Watch app; leaving them is the worker's decision. [call]
+
+- A rest started on the Watch with the phone locked: the Watch gives the alert, and the phone's card stays on 0:00 until the app is opened.
+- Our Watch app comes into reach mid-rest and then the next set is edited: the kept pair shows the old numbers until zero, because a scheduled card must have an alert and so can't be rebuilt silently.
+- Our Watch app comes into reach mid-rest and a message to it then fails: two alerts are possible.
 
 ### Other cases
 

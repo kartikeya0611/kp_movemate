@@ -196,12 +196,14 @@ public final class CardioController: EndAnnouncing {
         }
     }
 
-    /// Forgets the countdowns of the rows `setIDs`. The notification goes too, unless another countdown needs it.
+    /// Forgets the countdowns of the rows `setIDs`. The notification goes too, unless another countdown needs it: one
+    /// still running, or, when none was, one that has ended. The alert of that one can be due now.
     private func forget(_ setIDs: Set<UUID>) {
         guard unticked.contains(where: { setIDs.contains($0.setID) }) else { return }
+        let wasCounting = countdown != nil
         let kept = countdown.flatMap { setIDs.contains($0.setID) ? nil : $0 }
         store(countdown: kept, allEnded: allEnded.filter { !setIDs.contains($0.setID) })
-        if kept == nil { updateNotification() }
+        if kept == nil, wasCounting || allEnded.isEmpty { updateNotification() }
         tellListeners()
     }
 
