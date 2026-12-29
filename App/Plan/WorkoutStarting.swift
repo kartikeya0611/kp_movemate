@@ -90,6 +90,9 @@ struct BlockedWorkoutStartDialog: ViewModifier {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
     @Binding var blocked: BlockedWorkoutStart?
+    /// The start waiting for the answer about an unlogged walk. The first dialog has cleared `blocked` by then.
+    @State private var waiting: BlockedWorkoutStart?
+    @State private var walkQuestion: CardioQuestion?
 
     func body(content: Content) -> some View {
         content.confirmationDialog(
@@ -104,13 +107,26 @@ struct BlockedWorkoutStartDialog: ViewModifier {
                 appState.presentedWorkout = blocked.current
             }
             Button("Finish \(title) and start \(blocked.target.name)") {
-                starter.finishAndStart(blocked)
+                if let question = appState.unloggedCardioQuestion(for: blocked.current) {
+                    waiting = blocked
+                    walkQuestion = question
+                } else {
+                    starter.finishAndStart(blocked)
+                }
             }
             Button("Discard it and start \(blocked.target.name)", role: .destructive) {
                 starter.discardAndStart(blocked)
             }
             Button("Cancel", role: .cancel) {}
         }
+        .cardioFinishQuestion(
+            $walkQuestion, for: waiting?.current, finishLogged: finishWaiting, finishWithout: finishWaiting
+        )
+    }
+
+    private func finishWaiting() {
+        guard let waiting else { return }
+        WorkoutStarter(appState: appState, context: modelContext).finishAndStart(waiting)
     }
 
     private var isPresented: Binding<Bool> {

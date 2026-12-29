@@ -329,7 +329,62 @@ struct CardioControllerTests {
 
         #expect(walk.durationMinutes == 11)
         #expect(walk.completedAt == date)
-        #expect(rest.timer == nil)
-        #expect(cardio.countdown == nil)
+        // No rest or countdown saved behind it: the tick itself is all there is to save.
+        #expect(!context.hasChanges)
+    }
+
+    @Test func tickCardioLeavesARowItCannotTickAsItWas() throws {
+        let item = try WorkoutSession.addExercise(makeExercise("Press", in: context), to: workout, in: context)
+        let press = try #require(item.sortedSets.first)
+
+        #expect(throws: WorkoutSessionError.missingValues) {
+            try WorkoutSession.tickCardio(press, minutes: 11, at: .now, in: context)
+        }
+        #expect(press.durationMinutes == nil)
+        #expect(press.completedAt == nil)
+    }
+
+    // MARK: - Logging on the way to Finish
+
+    @Test func logUnloggedWhileRunningTicksNowAndStops() throws {
+        let start = Date.now
+        cardio.start(walk, at: start)
+
+        try cardio.logUnlogged(in: workout, minutes: 11, at: start + 640, context: context)
+
+        #expect(walk.durationMinutes == 11)
+        #expect(walk.completedAt == start + 640)
+        #expect(cardio.latest == nil)
+        #expect(notifications.pendingAt == nil)
+    }
+
+    /// A walk that ended yesterday at 20:15, logged and finished today at 09:00, belongs to yesterday.
+    @Test func aWalkLoggedTheNextDayEndsTheWorkoutWhenItEnded() throws {
+        cardio.follow(context)
+        let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let walkEnd = start + 900
+        let nextMorning = walkEnd + 12.75 * 3600
+        workout.startedAt = start
+        cardio.start(walk, at: start)
+        cardio.clearEnded(at: walkEnd)
+
+        try cardio.logUnlogged(in: workout, minutes: 15, at: nextMorning, context: context)
+        try WorkoutSession.finish(workout, at: nextMorning, in: context)
+
+        #expect(walk.completedAt == walkEnd)
+        #expect(workout.finishedAt == walkEnd)
+        #expect(workout.durationMinutes == 15)
+        #expect(cardio.latest == nil)
+    }
+
+    @Test func logUnloggedDoesNothingForAnotherWorkout() throws {
+        let other = Workout(planDay: nil, title: "Other", startedAt: .now, source: .app)
+        context.insert(other)
+        cardio.start(walk, at: .now)
+
+        try cardio.logUnlogged(in: other, minutes: 11, at: .now, context: context)
+
+        #expect(!walk.isCompleted)
+        #expect(cardio.countdown?.setID == walk.id)
     }
 }

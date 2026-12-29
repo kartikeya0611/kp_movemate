@@ -41,6 +41,8 @@ struct ActiveWorkoutView: View {
     @State private var demo: ExerciseDemo?
     @State private var confirmingFinish = false
     @State private var showingNothingLogged = false
+    /// Set by Finish while a walk isn't logged.
+    @State private var walkQuestion: CardioQuestion?
     @FocusState private var focus: SetFieldFocus?
 
     init(workout: Workout, mode: Mode) {
@@ -126,6 +128,9 @@ struct ActiveWorkoutView: View {
         // While the demo sheet is open, it shows the alert itself.
         .workoutErrorAlert(isActive: demo == nil)
         .cardioStopQuestion()
+        .cardioFinishQuestion(
+            $walkQuestion, for: workout, finishLogged: finishAfterLogging, finishWithout: confirmFinish
+        )
         .onChange(of: scenePhase) { _, phase in
             // Typed values are already in the model; make sure they reach the disk before a possible kill.
             if phase != .active {
@@ -313,8 +318,26 @@ struct ActiveWorkoutView: View {
         }
     }
 
+    /// An unlogged walk is asked about first: logging it can make the workout finishable.
     private func askToFinish() {
         focus = nil
+        if let question = appState.unloggedCardioQuestion(for: workout) {
+            walkQuestion = question
+        } else {
+            confirmFinish()
+        }
+    }
+
+    /// Finishes at once after the walk was logged, unless other rows are still unticked.
+    private func finishAfterLogging() {
+        if workout.sets.contains(where: { $0.isAlive && !$0.isCompleted }) {
+            confirmingFinish = true
+        } else {
+            finish()
+        }
+    }
+
+    private func confirmFinish() {
         if !hasTickedSet {
             showingNothingLogged = true
         } else {

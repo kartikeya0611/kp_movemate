@@ -122,6 +122,17 @@ public final class CardioController: EndAnnouncing {
         return current.minutesDone(at: date)
     }
 
+    /// Ticks the unlogged row of `workout` with `minutes`, then ends the countdown. Does nothing when there is
+    /// no such row. The tick is at `now`, but no later than the countdown's end: a workout finished long after
+    /// its walk then ends with the walk (see `WorkoutSession.finish`).
+    public func logUnlogged(in workout: Workout, minutes: Double, at now: Date, context: ModelContext) throws {
+        guard let current = unlogged(in: workout),
+              let row = workout.sets.first(where: { $0.id == current.setID })
+        else { return }
+        try WorkoutSession.tickCardio(row, minutes: minutes, at: min(now, current.endsAt), in: context)
+        stop()
+    }
+
     // MARK: - EndAnnouncing
 
     public var phoneAnnouncesAt: Date? {

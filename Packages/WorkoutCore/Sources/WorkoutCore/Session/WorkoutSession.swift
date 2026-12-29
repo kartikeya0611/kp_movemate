@@ -136,7 +136,11 @@ public enum WorkoutSession {
     }
 
     /// Logs a cardio row: `minutes` done, ticked at `date`. Cardio starts no rest.
+    /// Throws `.missingValues` (changing nothing) when the row can't be ticked even with `minutes`.
     public static func tickCardio(_ set: WorkoutSet, minutes: Double, at date: Date, in context: ModelContext) throws {
+        var values = set.values
+        values.durationMinutes = minutes
+        guard values.canTick(as: set.exercise?.kind ?? .strength) else { throw WorkoutSessionError.missingValues }
         set.durationMinutes = minutes
         try tick(set, at: date, in: context)
     }

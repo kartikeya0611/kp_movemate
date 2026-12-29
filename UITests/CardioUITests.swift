@@ -142,6 +142,156 @@ final class CardioUITests: XCTestCase {
         XCTAssertEqual(app.buttons["tick-0"].value as? String, "Not done")
     }
 
+    // MARK: - Finishing with an unlogged walk
+
+    @MainActor
+    func testFinishLogsAWalkThatRanOut() throws {
+        let app = startWalkWorkout()
+        runOutWalk(in: app)
+
+        app.buttons["Finish"].firstMatch.tap()
+        let question = app.alerts["Your walk isn't logged yet"]
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        XCTAssertTrue(question.buttons["Finish without the walk"].exists)
+        XCTAssertTrue(question.buttons["Keep going"].exists)
+        attachScreenshot(of: app, named: "6-finish-question")
+        question.buttons["Log 0.05 min and finish"].tap()
+
+        XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["History"].isSelected)
+        app.navigationBars.buttons["History"].tap()
+        let card = app.buttons
+            .matching(NSPredicate(format: "label CONTAINS 'Treadmill Incline Walk'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "History shows the workout")
+    }
+
+    /// With another row still unticked, logging the walk is followed by the usual "Finish workout?".
+    @MainActor
+    func testLoggingTheWalkStillAsksAboutOtherRows() throws {
+        let app = startWalkWorkout()
+        keepExerciseOpen(in: app)
+        runOutWalk(in: app)
+
+        app.buttons["Finish"].firstMatch.tap()
+        app.alerts.buttons["Log 0.05 min and finish"].tap()
+
+        XCTAssertTrue(app.staticTexts["1 unticked set will be discarded."].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["tick-0"].value as? String, "Done", "the walk is logged already")
+    }
+
+    @MainActor
+    func testKeepGoingLeavesTheWalkRunning() throws {
+        let app = startWalkWorkout()
+        typeMinutes("15", in: app)
+        app.buttons["start-cardio"].tap()
+        let time = app.staticTexts["cardio-time"]
+        XCTAssertTrue(time.waitForExistence(timeout: 5))
+
+        app.buttons["Finish"].firstMatch.tap()
+        let question = app.alerts["Your walk isn't logged yet"]
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        XCTAssertEqual(
+            question.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Log'")).count, 0,
+            "under 30 seconds there is nothing to log"
+        )
+        question.buttons["Keep going"].tap()
+
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(time.exists)
+        XCTAssertEqual(app.buttons["tick-0"].value as? String, "Not done")
+    }
+
+    /// Unlike "Stop the walk?", this question is also asked about a walk that has ended, so it stays.
+    @MainActor
+    func testTheFinishQuestionStaysWhenTheCountdownEnds() throws {
+        let app = startWalkWorkout()
+        typeMinutes("0.15", in: app)
+        app.buttons["start-cardio"].tap()
+        app.buttons["Finish"].firstMatch.tap()
+        let question = app.alerts["Your walk isn't logged yet"]
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+
+        XCTAssertFalse(question.waitForNonExistence(timeout: 12))
+        question.buttons["Keep going"].tap()
+        XCTAssertEqual(app.buttons["tick-0"].value as? String, "Not done")
+    }
+
+    /// Discarding also ends the countdown: the next workout has no walk counting.
+    @MainActor
+    func testFinishWithoutTheWalkThenDiscardEndsTheCountdown() throws {
+        let app = startWalkWorkout()
+        typeMinutes("15", in: app)
+        app.buttons["start-cardio"].tap()
+        XCTAssertTrue(app.staticTexts["cardio-time"].waitForExistence(timeout: 5))
+
+        app.buttons["Finish"].firstMatch.tap()
+        app.alerts.buttons["Finish without the walk"].tap()
+        let nothing = app.alerts["Nothing logged yet"]
+        XCTAssertTrue(nothing.waitForExistence(timeout: 5))
+        nothing.buttons["Discard"].tap()
+
+        startEmptyWorkout(in: app)
+        XCTAssertFalse(app.staticTexts["cardio-time"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testFinishWithoutTheWalkEndsTheCountdown() throws {
+        let app = startWalkWorkout()
+        keepExerciseOpen(in: app)
+        let second = app.textFields["Minutes, set 2"]
+        second.tap()
+        second.typeText("5")
+        app.buttons["Done"].firstMatch.tap()
+        app.buttons["Tick set 2"].tap()
+        typeMinutes("15", in: app)
+        app.buttons["start-cardio"].tap()
+        XCTAssertTrue(app.staticTexts["cardio-time"].waitForExistence(timeout: 5))
+
+        app.buttons["Finish"].firstMatch.tap()
+        app.alerts.buttons["Finish without the walk"].tap()
+        XCTAssertTrue(app.staticTexts["1 unticked set will be discarded."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["cardio-time"].exists, "it counts until the workout really ends")
+        app.buttons.matching(NSPredicate(format: "label == 'Finish'")).element(boundBy: 1).tap()
+
+        XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Plan"].tap()
+        startEmptyWorkout(in: app)
+        XCTAssertFalse(app.staticTexts["cardio-time"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testFinishAndStartAsksAboutTheWalkFirst() throws {
+        let app = startWalkWorkout()
+        runOutWalk(in: app)
+        app.buttons["Close"].tap()
+
+        startEmptyWorkout(in: app)
+        let finishAndStart = app.buttons["Finish Workout and start an empty workout"]
+        XCTAssertTrue(finishAndStart.waitForExistence(timeout: 5))
+        finishAndStart.tap()
+        let question = app.alerts["Your walk isn't logged yet"]
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        attachScreenshot(of: app, named: "7-finish-and-start-question")
+        question.buttons["Keep going"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Add Exercise"].exists, "nothing was started")
+
+        startEmptyWorkout(in: app)
+        XCTAssertTrue(finishAndStart.waitForExistence(timeout: 5))
+        finishAndStart.tap()
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        question.buttons["Log 0.05 min and finish"].tap()
+
+        // The new, empty workout is open, and the old one is in History.
+        XCTAssertTrue(app.buttons["Add Exercise"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["tick-0"].exists)
+        app.buttons["Close"].tap()
+        app.tabBars.buttons["History"].tap()
+        let card = app.buttons
+            .matching(NSPredicate(format: "label CONTAINS 'Treadmill Incline Walk'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "the walk was kept")
+    }
+
     // MARK: - Steps
 
     @MainActor
@@ -149,14 +299,29 @@ final class CardioUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTestInMemory", "-AppleLocale", "en_US", "-AppleLanguages", "(en)"]
         app.launch()
+        startEmptyWorkout(in: app)
+        addExercise("Treadmill Incline Walk", in: app)
+        return app
+    }
+
+    @MainActor
+    private func startEmptyWorkout(in app: XCUIApplication) {
         let empty = app.buttons["Empty Workout"]
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10))
         for _ in 0..<4 where !empty.isHittable {
             app.swipeUp()
         }
         empty.tap()
-        addExercise("Treadmill Incline Walk", in: app)
-        return app
+    }
+
+    /// Counts a 3 second walk to its end, leaving the row unticked.
+    @MainActor
+    private func runOutWalk(in app: XCUIApplication) {
+        typeMinutes("0.05", in: app)
+        app.buttons["start-cardio"].tap()
+        let time = app.staticTexts["cardio-time"]
+        XCTAssertTrue(time.waitForExistence(timeout: 5))
+        XCTAssertTrue(time.waitForNonExistence(timeout: 15))
     }
 
     @MainActor
