@@ -35,7 +35,7 @@ private struct LockScreenCard: View {
                 }
                 CardMessage(card: card)
             }
-            if card.rest != nil, !isStale {
+            if card.canSkip, !isStale {
                 SkipRestButton()
             }
         }
@@ -55,7 +55,7 @@ private struct WatchCard: View {
                 HStack(spacing: 6) {
                     RestCountdown(rest: rest)
                         .font(.system(size: 23, weight: .bold).monospacedDigit())
-                    if !isStale {
+                    if card.canSkip, !isStale {
                         SkipRestButton(fontSize: 13, height: 28, sidePadding: 11)
                     }
                 }

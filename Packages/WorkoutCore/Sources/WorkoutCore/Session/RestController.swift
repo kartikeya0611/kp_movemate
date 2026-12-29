@@ -7,13 +7,22 @@ import OSLog
 /// The countdown itself is drawn by `RestBar`, which asks the timer for the time left.
 ///
 /// A rest started on the Watch is shown here too, but normally only the Watch announces its end (`AlertPolicy`).
+/// A Lock Screen card can take the announcing over from the notification (`EndAnnouncing`).
 @Observable @MainActor
-public final class RestController: RestHolding {
+public final class RestController: RestHolding, EndAnnouncing {
     private static let storageKey = "restTimer"
+    private static let endedKey = "endedRest"
     private static let askedKey = "askedNotificationPermission"
     private static let logger = Logger(subsystem: "io.github.kartikeya0611.workout", category: "workout")
 
     public private(set) var timer: RestTimer?
+    /// The last rest that ran out, until another one starts or a rest is skipped.
+    private var ended: RestTimer?
+    /// The running rest, or the last one that ran out.
+    public var latest: RestTimer? { timer ?? ended }
+
+    /// Whether a card, not the notification, is to announce the end. Nil after `restore`, when it isn't known.
+    @ObservationIgnored private var isCardAnnouncing: Bool? = false
 
     /// Run after every change of the rest, in the order added.
     @ObservationIgnored private var changeListeners: [() -> Void] = []
@@ -59,13 +68,16 @@ public final class RestController: RestHolding {
     /// Swaps the running rest for `newTimer`, kept exactly as given, or ends it with nil.
     public func replace(with newTimer: RestTimer?) {
         forgetTimeChange()
+        storeEnded(nil)
         change(to: newTimer)
     }
 
     /// Ends the rest now.
     public func skip() {
         forgetTimeChange()
+        storeEnded(nil)
         store(nil)
+        isCardAnnouncing = false
         notifications.cancel()
         tellListeners()
     }
@@ -75,7 +87,10 @@ public final class RestController: RestHolding {
     public func clearEnded() {
         guard let current = timer, current.isFinished(at: .now) else { return }
         forgetTimeChange()
+        // Written first, so the rest is never missing from the settings.
+        storeEnded(current)
         store(nil)
+        isCardAnnouncing = false
         tellListeners()
     }
 
@@ -95,6 +110,7 @@ public final class RestController: RestHolding {
     public func watchBecameReachable() {
         hasUnconfirmedTimeChange = false
         guard let timer, timer.owner == .watch, !timer.isFinished(at: .now) else { return }
+        isCardAnnouncing = false
         notifications.cancel()
     }
 
@@ -106,21 +122,40 @@ public final class RestController: RestHolding {
         updateNotification(replacing: timer)
     }
 
-    /// Restores a rest that was running when the app was killed. One that ended while the app was away is dropped.
-    /// (The notification for a rest still running stays scheduled with the system.)
+    /// Restores a rest that was running when the app was killed. One that ended while the app was away is only
+    /// kept as `latest`. (The notification for a rest still running normally stays scheduled with the system.)
     public func restore() {
-        guard let data = defaults.data(forKey: Self.storageKey) else { return }
-        do {
-            let saved = try JSONDecoder().decode(RestTimer.self, from: data)
-            if saved.isFinished(at: .now) {
-                defaults.removeObject(forKey: Self.storageKey)
-            } else {
-                timer = saved
-            }
-        } catch {
-            Self.logger.error("Restoring the rest timer failed: \(String(describing: error), privacy: .public)")
-            defaults.removeObject(forKey: Self.storageKey)
+        isCardAnnouncing = nil
+        guard let saved = load(Self.storageKey) else {
+            ended = load(Self.endedKey)
+            return
         }
+        if saved.isFinished(at: .now) {
+            storeEnded(saved)
+            store(nil)
+        } else {
+            timer = saved
+        }
+    }
+
+    // MARK: - EndAnnouncing
+
+    public var phoneAnnouncesAt: Date? { alertTime(at: .now) }
+
+    public var alertTitle: String { "Rest over" }
+
+    public var alertBody: String { latest?.alertBody ?? alertTitle }
+
+    public func cardTookOver() {
+        // With nothing to announce, a pending notification is one that is due now, so it stays.
+        guard isCardAnnouncing != true, phoneAnnouncesAt != nil else { return }
+        isCardAnnouncing = true
+        notifications.cancel()
+    }
+
+    public func cardGaveBack() {
+        guard isCardAnnouncing != false, phoneAnnouncesAt != nil else { return }
+        updateNotification(replacing: timer)
     }
 
     // MARK: - Private
@@ -145,29 +180,53 @@ public final class RestController: RestHolding {
     /// Keeps `newTimer` in memory and for the next launch.
     private func store(_ newTimer: RestTimer?) {
         timer = newTimer
-        guard let newTimer else {
-            defaults.removeObject(forKey: Self.storageKey)
+        save(newTimer, key: Self.storageKey)
+    }
+
+    private func storeEnded(_ newEnded: RestTimer?) {
+        ended = newEnded
+        save(newEnded, key: Self.endedKey)
+    }
+
+    private func save(_ value: RestTimer?, key: String) {
+        guard let value else {
+            defaults.removeObject(forKey: key)
             return
         }
         do {
-            defaults.set(try JSONEncoder().encode(newTimer), forKey: Self.storageKey)
+            defaults.set(try JSONEncoder().encode(value), forKey: key)
         } catch {
             Self.logger.error("Saving the rest timer failed: \(String(describing: error), privacy: .public)")
         }
+    }
+
+    private func load(_ key: String) -> RestTimer? {
+        guard let data = defaults.data(forKey: key) else { return nil }
+        do {
+            return try JSONDecoder().decode(RestTimer.self, from: data)
+        } catch {
+            Self.logger.error("Restoring the rest timer failed: \(String(describing: error), privacy: .public)")
+            defaults.removeObject(forKey: key)
+            return nil
+        }
+    }
+
+    private func alertTime(at now: Date) -> Date? {
+        // A Watch that missed the time change counts as out of reach, even if it still looks reachable.
+        AlertPolicy.alertTime(
+            on: .phone, rest: timer, peerReachable: isWatchReachable() && !hasUnconfirmedTimeChange,
+            hasUnconfirmedTimeChange: hasUnconfirmedTimeChange, now: now
+        )
     }
 
     /// Schedules the "Rest over" notification if the phone is the one to announce this rest,
     /// otherwise removes the one still pending for `old`, the rest before the change.
     private func updateNotification(replacing old: RestTimer?) {
         let now = Date.now
-        // A Watch that missed the time change counts as out of reach, even if it still looks reachable.
-        let alertTime = AlertPolicy.alertTime(
-            on: .phone, rest: timer, peerReachable: isWatchReachable() && !hasUnconfirmedTimeChange,
-            hasUnconfirmedTimeChange: hasUnconfirmedTimeChange, now: now
-        )
-        if let timer, let alertTime {
+        isCardAnnouncing = false
+        if let timer, let alertTime = alertTime(at: now) {
             askForPermissionOnce()
-            notifications.schedule(after: alertTime.timeIntervalSince(now), title: "Rest over", body: timer.alertBody)
+            notifications.schedule(after: alertTime.timeIntervalSince(now), title: alertTitle, body: timer.alertBody)
         } else if let old, !old.isFinished(at: now) {
             // A finished rest's notification is due now, so it is left alone (see `clearEnded`).
             notifications.cancel()

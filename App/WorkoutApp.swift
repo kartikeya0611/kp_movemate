@@ -33,7 +33,9 @@ struct WorkoutApp: App {
             store = .success(container)
             Self.settleMusePlan(in: container.mainContext, defaults: appState.importDefaults)
             appState.rest.restore()
-            cardController = inMemory ? nil : Self.makeCardController(container: container, rest: appState.rest)
+            appState.cardio.restore(at: .now)
+            appState.cardio.follow(container.mainContext)
+            cardController = inMemory ? nil : Self.makeCardController(container: container, appState: appState)
             if inMemory || !WCSession.isSupported() {
                 watchLink = nil
             } else {
@@ -84,10 +86,12 @@ struct WorkoutApp: App {
         return MuseConnector(container: container, appState: appState)
     }
 
-    /// Call after the rest has been restored.
-    private static func makeCardController(container: ModelContainer, rest: RestController) -> WorkoutCardController {
+    /// Call after the countdowns have been restored.
+    private static func makeCardController(container: ModelContainer, appState: AppState) -> WorkoutCardController {
         let presenter = ActivityCardPresenter()
-        let controller = WorkoutCardController(context: container.mainContext, rest: rest, presenter: presenter)
+        let controller = WorkoutCardController(
+            context: container.mainContext, rest: appState.rest, cardio: appState.cardio, presenter: presenter
+        )
         presenter.onDismissed = { [weak controller] in controller?.cardWasDismissed() }
         SkipRestIntent.skip = { [weak controller] in await controller?.skipRest() }
         // The observer is never removed: the controller lives as long as the app.

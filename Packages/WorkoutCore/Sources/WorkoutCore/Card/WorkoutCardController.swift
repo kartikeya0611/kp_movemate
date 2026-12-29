@@ -2,9 +2,9 @@ import Foundation
 import OSLog
 import SwiftData
 
-/// Keeps the Lock Screen card equal to the workout in progress and its rest.
+/// Keeps the Lock Screen card equal to the workout in progress, its rest and its walk.
 ///
-/// It looks at the store after every save and rest change, so the places that start, change or end a workout
+/// It looks at the store after every save and countdown change, so the places that start, change or end a workout
 /// need no code for the card, and none can be forgotten.
 @MainActor
 public final class WorkoutCardController {
@@ -12,13 +12,14 @@ public final class WorkoutCardController {
 
     private let context: ModelContext
     private let rest: RestController
+    private let cardio: CardioController
     private let presenter: any WorkoutCardShowing
-    /// Waits until a rest ends. Tests pass their own, so they don't depend on real time.
+    /// Waits until a countdown ends. Tests pass their own, so they don't depend on real time.
     private let wait: @MainActor (Duration) async throws -> Void
-    /// The refresh waiting to run after a save or a rest change, if any.
+    /// The refresh waiting to run after a save or a countdown change, if any.
     private var pendingRefresh: Task<Void, Never>?
-    /// The refresh waiting for the running rest to end, if any.
-    private var restEndRefresh: Task<Void, Never>?
+    /// The refresh waiting for the next running countdown to end, if any.
+    private var endRefresh: Task<Void, Never>?
     /// True after a start failed, so it isn't tried again on every change.
     private var hasStartFailed = false
     /// Whether a card may be left on screen even if `presenter` shows none: the system ends a card after 8 hours but
@@ -26,18 +27,20 @@ public final class WorkoutCardController {
     private var mayHaveLeftover = true
 
     public init(
-        context: ModelContext, rest: RestController, presenter: any WorkoutCardShowing,
+        context: ModelContext, rest: RestController, cardio: CardioController, presenter: any WorkoutCardShowing,
         wait: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.context = context
         self.rest = rest
+        self.cardio = cardio
         self.presenter = presenter
         self.wait = wait
     }
 
-    /// Starts following the workout and the rest. Call once, after the rest has been restored.
+    /// Starts following the workout and the countdowns. Call once, after they have been restored.
     public func start() {
         rest.addChangeListener { [weak self] in self?.refreshSoon() }
+        cardio.addChangeListener { [weak self] in self?.refreshSoon() }
         // No queue, so this runs inside `save`. The main context saves on the main actor.
         // The observer is never removed: the controller lives as long as the app.
         NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: context, queue: nil) { [weak self] _ in
@@ -46,7 +49,7 @@ public final class WorkoutCardController {
         refresh()
     }
 
-    /// Makes the card match the workout and the rest as they are now.
+    /// Makes the card match the workout and the countdowns as they are now.
     public func refresh(now: Date = .now) {
         let workout: WorkoutSnapshot.Info?
         do {
@@ -60,13 +63,17 @@ public final class WorkoutCardController {
         guard let workout else {
             if presenter.shown != nil || mayHaveLeftover { presenter.endAll() }
             mayHaveLeftover = false
-            restEndRefresh?.cancel()
-            restEndRefresh = nil
+            endRefresh?.cancel()
+            endRefresh = nil
             return
         }
         mayHaveLeftover = true
-        show(WorkoutCard(workout: workout, rest: rest.timer, now: now), workoutID: workout.id)
-        refreshWhenRestEnds(now: now)
+        // One normal card never announces, so the notifications do.
+        rest.cardGaveBack()
+        cardio.cardGaveBack()
+        let card = WorkoutCard(workout: workout, rest: rest.latest, cardio: cardio.latest, now: now)
+        show(card, workoutID: workout.id)
+        refreshWhenACountdownEnds(now: now)
     }
 
     /// Call when the app comes to the foreground: the only time a card can be started, so one that was
@@ -95,9 +102,9 @@ public final class WorkoutCardController {
         await pendingRefresh?.value
     }
 
-    /// For tests: returns once the refresh planned for the end of the rest has run.
-    func waitForRestEnd() async {
-        await restEndRefresh?.value
+    /// For tests: returns once the refresh planned for the end of a countdown has run.
+    func waitForCountdownEnd() async {
+        await endRefresh?.value
     }
 
     // MARK: - Private
@@ -114,22 +121,24 @@ public final class WorkoutCardController {
         }
     }
 
-    /// Plans one more refresh for when the running rest ends, so the countdown goes even if no screen clears the rest.
-    /// With the phone locked the app is usually paused by then, and the card changes the next time the app runs.
-    private func refreshWhenRestEnds(now: Date) {
-        restEndRefresh?.cancel()
-        restEndRefresh = nil
-        guard let timer = rest.timer, !timer.isFinished(at: now) else { return }
-        restEndRefresh = Task { [weak self, wait] in
+    /// Plans one more refresh for when the next running countdown ends, so the card changes even if no screen
+    /// clears it. With the phone locked the app is usually paused by then, and the card changes the next time
+    /// the app runs.
+    private func refreshWhenACountdownEnds(now: Date) {
+        endRefresh?.cancel()
+        endRefresh = nil
+        let ends = [rest.timer?.endsAt, cardio.countdown?.endsAt]
+        guard let end = ends.compactMap(\.self).filter({ $0 > now }).min() else { return }
+        endRefresh = Task { [weak self, wait] in
             do {
-                try await wait(.seconds(timer.remaining(at: now)))
+                try await wait(.seconds(end.timeIntervalSince(now)))
             } catch {
-                return // the rest changed or the workout ended
+                return // a countdown changed or the workout ended
             }
             guard !Task.isCancelled, let self else { return }
-            restEndRefresh = nil
+            endRefresh = nil
             // Never before the end, even if the wait came back a moment early.
-            refresh(now: max(.now, timer.endsAt))
+            refresh(now: max(.now, end))
         }
     }
 

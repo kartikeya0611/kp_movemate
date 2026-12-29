@@ -7,8 +7,9 @@ import SwiftData
 /// (so it survives a relaunch), and the "Walk done" notification for when the phone is locked.
 ///
 /// A countdown that ran out is kept as `ended` until its row is ticked, so its minutes can still be logged.
+/// A Lock Screen card can take the announcing over from the notification (`EndAnnouncing`).
 @Observable @MainActor
-public final class CardioController {
+public final class CardioController: EndAnnouncing {
     private static let countdownKey = "cardioCountdown"
     private static let endedKey = "endedCardio"
     private static let logger = Logger(subsystem: "io.github.kartikeya0611.workout", category: "workout")
@@ -17,6 +18,11 @@ public final class CardioController {
     public private(set) var countdown: CardioCountdown?
     /// One that ran out and whose row isn't ticked yet.
     public private(set) var ended: CardioCountdown?
+    /// The running countdown, or the one that ran out.
+    public var latest: CardioCountdown? { countdown ?? ended }
+
+    /// Whether a card, not the notification, is to announce the end. Nil after `restore`, when it isn't known.
+    @ObservationIgnored private var isCardAnnouncing: Bool? = false
 
     /// Run after every change of the countdown, in the order added.
     @ObservationIgnored private var changeListeners: [() -> Void] = []
@@ -75,6 +81,7 @@ public final class CardioController {
     /// Restores what was saved when the app was killed. One that ran out while the app was away is `ended`.
     /// (The notification for one still running stays scheduled with the system.)
     public func restore(at date: Date) {
+        isCardAnnouncing = nil
         if let saved = load(Self.countdownKey) {
             if saved.isFinished(at: date) {
                 store(countdown: nil, ended: saved)
@@ -114,6 +121,29 @@ public final class CardioController {
         return current.minutesDone(at: date)
     }
 
+    // MARK: - EndAnnouncing
+
+    public var phoneAnnouncesAt: Date? {
+        guard let countdown, !countdown.isFinished(at: .now) else { return nil }
+        return countdown.endsAt
+    }
+
+    public var alertTitle: String { latest?.doneTitle ?? "Cardio done" }
+
+    public var alertBody: String { latest?.alertBody ?? "" }
+
+    public func cardTookOver() {
+        // With nothing to announce, a pending notification is one that is due now, so it stays.
+        guard isCardAnnouncing != true, phoneAnnouncesAt != nil else { return }
+        isCardAnnouncing = true
+        notifications.cancel()
+    }
+
+    public func cardGaveBack() {
+        guard isCardAnnouncing != false, phoneAnnouncesAt != nil else { return }
+        updateNotification()
+    }
+
     // MARK: - Private
 
     private func settle() {
@@ -134,9 +164,11 @@ public final class CardioController {
         for listener in changeListeners { listener() }
     }
 
-    /// The one place that schedules or cancels the "Walk done" notification: pending at the end of a running
-    /// countdown, gone otherwise. Not for one that has just run out (see `clearEnded`).
+    /// Schedules or cancels the "Walk done" notification: pending at the end of a running countdown, gone
+    /// otherwise. Not for one that has just run out (see `clearEnded`). Apart from this, only `cardTookOver`
+    /// cancels it.
     private func updateNotification() {
+        isCardAnnouncing = false
         let now = Date.now
         guard let countdown, !countdown.isFinished(at: now) else {
             notifications.cancel()

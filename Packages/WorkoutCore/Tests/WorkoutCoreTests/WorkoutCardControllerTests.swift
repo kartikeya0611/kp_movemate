@@ -43,22 +43,16 @@ private final class FakePresenter: WorkoutCardShowing {
     func forgetCalls() { calls = [] }
 }
 
-/// Allows a rest without asking for or scheduling a real notification.
-private final class SilentNotifications: RestNotifying {
-    func requestAuthorizationIfNeeded() {}
-    func schedule(after interval: TimeInterval, title: String, body: String) {}
-    func cancel() {}
-}
-
 /// Stands in for the time until a rest ends: it passes when the test says so.
 @MainActor
 private final class FakeRestEnd {
-    private(set) var lastWait: Duration?
+    private(set) var waits: [Duration] = []
+    var lastWait: Duration? { waits.last }
     private var hasArrived = false
     private var waiting: [AsyncStream<Never>.Continuation] = []
 
     func wait(for duration: Duration) async throws {
-        lastWait = duration
+        waits.append(duration)
         if !hasArrived {
             let (stream, continuation) = AsyncStream.makeStream(of: Never.self)
             waiting.append(continuation)
@@ -77,7 +71,11 @@ private final class FakeRestEnd {
 @MainActor
 struct WorkoutCardControllerTests {
     private let ctx: ModelContext
-    private let rest = RestController(defaults: InMemoryDefaults(), notifications: SilentNotifications())
+    private let defaults = InMemoryDefaults()
+    private let notifications = FakeNotifications()
+    private let cardioNotifications = FakeNotifications()
+    private let rest: RestController
+    private let cardio: CardioController
     private let presenter = FakePresenter()
     private let restEnd = FakeRestEnd()
     private let controller: WorkoutCardController
@@ -87,7 +85,11 @@ struct WorkoutCardControllerTests {
 
     init() throws {
         ctx = try makeContext()
-        controller = WorkoutCardController(context: ctx, rest: rest, presenter: presenter, wait: restEnd.wait)
+        rest = RestController(defaults: defaults, notifications: notifications)
+        cardio = CardioController(defaults: defaults, notifications: cardioNotifications, rest: rest)
+        controller = WorkoutCardController(
+            context: ctx, rest: rest, cardio: cardio, presenter: presenter, wait: restEnd.wait
+        )
     }
 
     /// Saves an unfinished workout with two unticked sets, whose card is `set1`.
@@ -181,7 +183,7 @@ struct WorkoutCardControllerTests {
         presenter.forgetCalls()
 
         restEnd.arrive()
-        await controller.waitForRestEnd()
+        await controller.waitForCountdownEnd()
         #expect(presenter.calls == [.update(set1)])
     }
 
@@ -195,7 +197,7 @@ struct WorkoutCardControllerTests {
         presenter.forgetCalls()
 
         restEnd.arrive()
-        await controller.waitForRestEnd()
+        await controller.waitForCountdownEnd()
         #expect(presenter.calls == [.update(set1)])
         // Longer than the first rest was, however slowly the test runs.
         #expect(try #require(restEnd.lastWait) > .seconds(90))
@@ -212,6 +214,83 @@ struct WorkoutCardControllerTests {
         #expect(presenter.calls == [.update(set1)])
         // The update was made before waiting for the system to take it.
         #expect(presenter.callCountWhenWaited == 1)
+    }
+
+    @Test func saysRestOverWhenTheTickedSetsRestRunsOut() async throws {
+        let workout = try makeShownWorkout()
+        let set = try tickFirstSet(of: workout)
+        rest.start(seconds: 90, setID: set.id, label: "Set 2 · Cable Test")
+        await controller.waitForPendingRefresh()
+        presenter.forgetCalls()
+
+        restEnd.arrive()
+        await controller.waitForCountdownEnd()
+        #expect(presenter.calls == [.update(WorkoutCard(message: set2.message, rest: nil, heading: "Rest over"))])
+    }
+
+    // MARK: - A walk
+
+    /// Adds a 15 min treadmill walk to `workout`, after its sets.
+    private func addWalk(to workout: Workout) throws -> WorkoutSet {
+        let exercise = makeExercise("Treadmill Walk", muscles: ["cardio"], in: ctx)
+        let item = try WorkoutSession.addExercise(exercise, to: workout, in: ctx)
+        let walk = try #require(item.sortedSets.first)
+        walk.durationMinutes = 15
+        try ctx.save()
+        return walk
+    }
+
+    @Test func showsAWalkAndThenWalkDone() async throws {
+        let walk = try addWalk(to: try makeWorkout())
+        controller.start()
+        presenter.forgetCalls()
+
+        cardio.start(walk, at: .now)
+        await controller.waitForPendingRefresh()
+        #expect(presenter.shown?.card.isCardio == true)
+        #expect(presenter.shown?.card.rest?.endsAt == cardio.countdown?.endsAt)
+
+        restEnd.arrive()
+        await controller.waitForCountdownEnd()
+        #expect(presenter.shown?.card.heading == "Walk done")
+        // The walk's 15 minutes, however slowly the test runs.
+        #expect(try #require(restEnd.lastWait) > .seconds(600))
+    }
+
+    @Test func waitsForTheEarlierEnd() async throws {
+        let walk = try addWalk(to: try makeWorkout())
+        controller.start()
+        cardio.start(walk, at: .now)
+        await controller.waitForPendingRefresh()
+        rest.start(seconds: 90, setID: UUID(), label: "")
+        await controller.waitForPendingRefresh()
+
+        restEnd.arrive()
+        await controller.waitForCountdownEnd()
+        #expect(restEnd.waits.contains { $0 <= .seconds(90) })
+    }
+
+    // MARK: - The notification
+
+    /// Killed between saving a countdown and scheduling its alert: the launch puts it right.
+    @Test func schedulesTheAlertsAgainAtLaunch() throws {
+        let walk = try addWalk(to: try makeWorkout())
+        cardio.start(walk, at: .now)
+        rest.start(seconds: 90, setID: UUID(), label: "")
+        let relaunchedRest = RestController(defaults: defaults, notifications: notifications)
+        relaunchedRest.restore()
+        let relaunchedCardio = CardioController(
+            defaults: defaults, notifications: cardioNotifications, rest: relaunchedRest
+        )
+        relaunchedCardio.restore(at: .now)
+
+        let second = WorkoutCardController(
+            context: ctx, rest: relaunchedRest, cardio: relaunchedCardio, presenter: presenter, wait: restEnd.wait
+        )
+        second.start()
+        second.refresh()
+        #expect(notifications.scheduleCount == 2)
+        #expect(cardioNotifications.scheduleCount == 2)
     }
 
     // MARK: - The end of a workout

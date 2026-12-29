@@ -138,6 +138,71 @@ struct CardioControllerTests {
         #expect(relaunched(at: start + 901).ended?.setID == walk.id)
     }
 
+    // MARK: - A card taking over the alert
+
+    /// Whether the notification is due at the end of the countdown.
+    private func isScheduledAtTheEnd(of controller: CardioController) throws -> Bool {
+        let end = try #require(controller.countdown).endsAt
+        guard let pendingAt = notifications.pendingAt else { return false }
+        return abs(pendingAt.timeIntervalSince(end)) < 1
+    }
+
+    @Test func theCardTakingOverCancelsTheNotification() throws {
+        cardio.start(walk, at: .now)
+        #expect(cardio.phoneAnnouncesAt == cardio.countdown?.endsAt)
+        #expect(cardio.alertTitle == "Walk done")
+        #expect(cardio.alertBody == "15 min · Treadmill Walk")
+
+        cardio.cardTookOver()
+        cardio.cardTookOver()
+        #expect(notifications.pendingAt == nil)
+        #expect(notifications.cancelCount == 1)
+
+        cardio.cardGaveBack()
+        cardio.cardGaveBack()
+        #expect(try isScheduledAtTheEnd(of: cardio))
+        #expect(notifications.scheduleCount == 2)
+    }
+
+    @Test func givingBackAfterStopSchedulesNothing() {
+        cardio.start(walk, at: .now)
+        cardio.cardTookOver()
+        cardio.stop()
+        cardio.cardGaveBack()
+        #expect(cardio.phoneAnnouncesAt == nil)
+        #expect(notifications.pendingAt == nil)
+        #expect(notifications.scheduleCount == 1)
+    }
+
+    @Test func aCountdownThatRanOutIsNeitherCancelledNorScheduled() {
+        cardio.start(walk, at: .now - 1000)
+        let cancelCount = notifications.cancelCount
+        #expect(cardio.phoneAnnouncesAt == nil)
+        cardio.cardTookOver()
+        cardio.cardGaveBack()
+        #expect(notifications.cancelCount == cancelCount)
+        #expect(notifications.scheduleCount == 0)
+    }
+
+    @Test func afterRestoreTheFirstGiveBackSchedules() throws {
+        cardio.start(walk, at: .now)
+        let second = relaunched(at: .now)
+        second.cardGaveBack()
+        second.cardGaveBack()
+        #expect(try isScheduledAtTheEnd(of: second))
+        #expect(notifications.scheduleCount == 2)
+    }
+
+    @Test func latestIsTheRunningOrEndedCountdown() {
+        let start = Date.now
+        #expect(cardio.latest == nil)
+        cardio.start(walk, at: start)
+        #expect(cardio.latest == cardio.countdown)
+        cardio.clearEnded(at: start + 900)
+        #expect(cardio.latest == cardio.ended)
+        #expect(cardio.latest?.setID == walk.id)
+    }
+
     // MARK: - Following the workout
 
     private func apply(_ change: CardioRowChange) throws {

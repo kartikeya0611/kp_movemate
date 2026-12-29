@@ -25,6 +25,8 @@ final class AppState {
     /// The exercise demo open over the day screen or History, or nil. Screens that cover those show their own.
     var demo: ExerciseDemo?
     let rest = AppState.makeRestController()
+    /// The walk's countdown. Made in `init`, because it ends the rest when it starts.
+    let cardio: CardioController
     /// Whether "Plan changes" is open over the Plan tab. The Muse sheet shows its own.
     var planChangesAreOpen = false
     /// Set to show the Muse sheet; nil when it is closed.
@@ -43,6 +45,10 @@ final class AppState {
     /// RootView calls `completePendingEnd(in:)` from the cover's `onDismiss`.
     var pendingEnd: PendingWorkoutEnd?
 
+    init() {
+        cardio = Self.makeCardioController(rest: rest)
+    }
+
     /// UI tests (`-uiTestInMemory`) get throwaway storage, so they never touch the real Undo record.
     private static func makeImportDefaults() -> UserDefaults {
         guard ProcessInfo.processInfo.arguments.contains("-uiTestInMemory") else { return .standard }
@@ -56,6 +62,15 @@ final class AppState {
         }
         let defaults = UserDefaults(suiteName: UUID().uuidString) ?? .standard
         return RestController(defaults: defaults, notifications: SilentRestNotifications())
+    }
+
+    /// Like `makeRestController`.
+    private static func makeCardioController(rest: RestController) -> CardioController {
+        guard ProcessInfo.processInfo.arguments.contains("-uiTestInMemory") else {
+            return CardioController(notifications: SystemRestNotifications(identifier: "cardio"), rest: rest)
+        }
+        let defaults = UserDefaults(suiteName: UUID().uuidString) ?? .standard
+        return CardioController(defaults: defaults, notifications: SilentRestNotifications(), rest: rest)
     }
 
     /// Finishes or discards the workout in `pendingEnd`, if any. A finished workout opens in History.

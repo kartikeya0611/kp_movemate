@@ -137,6 +137,147 @@ struct RestControllerTests {
         #expect(notifications.scheduleCount == 0)
     }
 
+    // MARK: - A card taking over the alert
+
+    @Test func theCardTakingOverCancelsTheNotification() throws {
+        rest.start(seconds: 90, setID: UUID(), label: "Set 2 · A")
+        #expect(rest.phoneAnnouncesAt == rest.timer?.endsAt)
+        #expect(rest.alertTitle == "Rest over")
+        #expect(rest.alertBody == "next: Set 2 · A")
+
+        rest.cardTookOver()
+        rest.cardTookOver()
+        #expect(notifications.pendingAt == nil)
+        #expect(notifications.cancelCount == 1)
+
+        rest.cardGaveBack()
+        rest.cardGaveBack()
+        #expect(try isScheduledAtTheEnd())
+        #expect(notifications.scheduleCount == 2)
+    }
+
+    @Test func givingBackWhatWasNeverTakenSchedulesNothingMore() {
+        rest.start(seconds: 90, setID: UUID(), label: "")
+        rest.cardGaveBack()
+        #expect(notifications.scheduleCount == 1)
+    }
+
+    @Test func givingBackAfterSkipSchedulesNothing() {
+        rest.start(seconds: 90, setID: UUID(), label: "")
+        rest.cardTookOver()
+        rest.skip()
+        rest.cardGaveBack()
+        #expect(rest.phoneAnnouncesAt == nil)
+        #expect(notifications.pendingAt == nil)
+        #expect(notifications.scheduleCount == 1)
+    }
+
+    /// A rest that has run out has a notification that is due now, or none.
+    @Test func aRestThatRanOutIsNeitherCancelledNorScheduled() {
+        rest.replace(with: timer(owner: .phone, age: 91))
+        #expect(rest.phoneAnnouncesAt == nil)
+        rest.cardTookOver()
+        rest.cardGaveBack()
+        #expect(notifications.cancelCount == 0)
+        #expect(notifications.scheduleCount == 0)
+    }
+
+    @Test func theWatchAnnouncesItsOwnRest() {
+        rest.replace(with: timer(owner: .watch))
+        #expect(rest.phoneAnnouncesAt == nil)
+        rest.cardTookOver()
+        rest.cardGaveBack()
+        #expect(notifications.scheduleCount == 0)
+    }
+
+    @Test func changingTheTimeGivesTheAlertBackToTheNotification() throws {
+        rest.start(seconds: 90, setID: UUID(), label: "")
+        rest.cardTookOver()
+        rest.adjust(by: 15)
+        #expect(try isScheduledAtTheEnd())
+
+        // So the card can take it over once more.
+        rest.cardTookOver()
+        #expect(notifications.pendingAt == nil)
+    }
+
+    /// The phone stands in for a Watch that missed a time change, and the card can do that instead.
+    @Test func theWatchComingAndGoingKeepsTrackOfTheAlert() throws {
+        rest.replace(with: timer(owner: .watch))
+        rest.adjust(by: 15)
+        rest.watchMissed(try #require(rest.timer))
+        #expect(rest.phoneAnnouncesAt == rest.timer?.endsAt)
+        rest.cardTookOver()
+        #expect(notifications.pendingAt == nil)
+
+        rest.watchBecameReachable()
+        #expect(rest.phoneAnnouncesAt == nil)
+        rest.watchMissed(try #require(rest.timer))
+        #expect(try isScheduledAtTheEnd())
+        rest.cardTookOver()
+        #expect(notifications.pendingAt == nil)
+    }
+
+    /// The app may have been killed between saving the rest and scheduling its alert.
+    @Test func afterRestoreTheFirstGiveBackSchedules() {
+        rest.start(seconds: 90, setID: UUID(), label: "")
+        let relaunched = RestController(defaults: defaults, notifications: notifications)
+        relaunched.restore()
+        relaunched.cardGaveBack()
+        relaunched.cardGaveBack()
+        #expect(notifications.scheduleCount == 2)
+    }
+
+    @Test func afterRestoreTheFirstTakeOverCancels() {
+        rest.start(seconds: 90, setID: UUID(), label: "")
+        let relaunched = RestController(defaults: defaults, notifications: notifications)
+        relaunched.restore()
+        relaunched.cardTookOver()
+        #expect(notifications.pendingAt == nil)
+    }
+
+    // MARK: - The last rest
+
+    @Test func aRestThatRanOutStaysTheLatest() {
+        let ended = timer(owner: .phone, age: 91)
+        rest.replace(with: ended)
+        #expect(rest.latest == ended)
+        rest.clearEnded()
+        #expect(rest.timer == nil)
+        #expect(rest.latest == ended)
+
+        let relaunched = RestController(defaults: defaults, notifications: notifications)
+        relaunched.restore()
+        #expect(relaunched.timer == nil)
+        #expect(relaunched.latest == ended)
+    }
+
+    @Test func aRestThatRanOutWhileClosedIsTheLatest() {
+        let ended = timer(owner: .phone, age: 91)
+        rest.replace(with: ended)
+        for _ in 1...2 {
+            let relaunched = RestController(defaults: defaults, notifications: notifications)
+            relaunched.restore()
+            #expect(relaunched.latest == ended)
+        }
+    }
+
+    enum Forgetting: CaseIterable { case start, replace, replaceWithNothing, skip }
+
+    @Test(arguments: Forgetting.allCases)
+    func theLastRestIsForgotten(by change: Forgetting) {
+        rest.replace(with: timer(owner: .phone, age: 91))
+        rest.clearEnded()
+        switch change {
+        case .start: rest.start(seconds: 90, setID: UUID(), label: "")
+        case .replace: rest.replace(with: timer(owner: .watch))
+        case .replaceWithNothing: rest.replace(with: nil)
+        case .skip: rest.skip()
+        }
+        #expect(rest.latest == rest.timer)
+        #expect(defaults.data(forKey: "endedRest") == nil)
+    }
+
     // MARK: - Keeping the rest
 
     @Test func restoreKeepsARunningRest() {

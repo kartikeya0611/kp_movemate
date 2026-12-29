@@ -28,7 +28,7 @@ struct WorkoutCardWidget: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if context.state.rest != nil, !context.isStale {
+                    if context.state.canSkip, !context.isStale {
                         SkipRestButton()
                     }
                 }
