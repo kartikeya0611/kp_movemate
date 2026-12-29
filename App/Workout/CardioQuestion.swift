@@ -8,6 +8,8 @@ struct CardioQuestion: Equatable {
     let countdown: CardioCountdown
     /// The minutes "Log" puts in the row, or nil when it has run too briefly to log anything.
     let minutes: Double?
+    /// On the way to finishing: the rows of the walks already answered with "Finish without the walk".
+    var leftOut: Set<UUID> = []
 }
 
 extension AppState {
@@ -18,14 +20,17 @@ extension AppState {
         cardioQuestion = CardioQuestion(countdown: countdown, minutes: countdown.minutesDone(at: now))
     }
 
-    /// What to ask before finishing `workout`, or nil when it has no unlogged walk.
-    func unloggedCardioQuestion(for workout: Workout) -> CardioQuestion? {
-        guard workout.isAlive, let countdown = cardio.unlogged(in: workout),
-              let row = workout.sets.first(where: { $0.isAlive && $0.id == countdown.setID })
-        else { return nil }
-        // Zero typed into the row of an ended walk can't be logged.
-        let minutes = cardio.minutesToLog(for: row, at: .now).flatMap { $0 > 0 ? $0 : nil }
-        return CardioQuestion(countdown: countdown, minutes: minutes)
+    /// What to ask before finishing `workout`, or nil when it has no unlogged walk but those in `leftOut`.
+    /// Each walk gets its own question, so ask again after every answer.
+    func unloggedCardioQuestion(for workout: Workout, leavingOut leftOut: Set<UUID> = []) -> CardioQuestion? {
+        guard workout.isAlive else { return nil }
+        for countdown in cardio.unlogged(in: workout) where !leftOut.contains(countdown.setID) {
+            guard let row = workout.sets.first(where: { $0.isAlive && $0.id == countdown.setID }) else { continue }
+            // Zero typed into the row of an ended walk can't be logged.
+            let minutes = cardio.minutesToLog(for: row, at: .now).flatMap { $0 > 0 ? $0 : nil }
+            return CardioQuestion(countdown: countdown, minutes: minutes, leftOut: leftOut)
+        }
+        return nil
     }
 
     fileprivate var isAskingAboutCardio: Bool {
@@ -50,7 +55,7 @@ private struct CardioStopQuestion: ViewModifier {
                     Button("Log \(WorkoutSummary.formatWeight(minutes)) min") { log(minutes, for: question.countdown) }
                 }
                 Button(question.countdown.keepGoingTitle, role: .cancel) {}
-                Button("Cancel the timer", role: .destructive, action: appState.cardio.stop)
+                Button("Cancel the timer", role: .destructive, action: appState.cardio.cancel)
             }
             .onChange(of: appState.cardioQuestion?.countdown.word) { _, word in
                 if let word { lastWord = word }
@@ -83,7 +88,7 @@ private struct CardioStopQuestion: ViewModifier {
             let rows = try modelContext.fetch(FetchDescriptor<WorkoutSet>(predicate: #Predicate { $0.id == id }))
             guard let row = rows.first, row.isAlive, !row.isCompleted else { return }
             try WorkoutSession.tickCardio(row, minutes: minutes, at: .now, in: modelContext)
-            appState.cardio.stop()
+            appState.cardio.cancel()
         } catch {
             appState.report(error, while: "log the \(countdown.word.lowercased())")
         }
@@ -91,6 +96,7 @@ private struct CardioStopQuestion: ViewModifier {
 }
 
 /// "Your walk isn't logged yet": log the minutes and finish, finish without the walk, or keep going.
+/// Asked once for each unlogged walk; "Finish without the walk" answers for that walk only, "Keep going" stops it all.
 /// Stays open when the countdown ends; closes when the countdown is gone (its row ticked or deleted elsewhere).
 private struct CardioFinishQuestion: ViewModifier {
     @Environment(AppState.self) private var appState
@@ -100,6 +106,8 @@ private struct CardioFinishQuestion: ViewModifier {
     let workout: Workout?
     let finishLogged: () -> Void
     let finishWithout: () -> Void
+    /// The question about the next walk, waiting for the alert about this one to close.
+    @State private var next: CardioQuestion?
     /// Like `CardioStopQuestion.lastWord`.
     @State private var lastWord = "Cardio"
 
@@ -108,20 +116,28 @@ private struct CardioFinishQuestion: ViewModifier {
             .alert(title, isPresented: $question.isAsked, presenting: question) { question in
                 if let minutes = question.minutes {
                     Button("Log \(WorkoutSummary.formatWeight(minutes)) min and finish") {
-                        log(minutes, for: question.countdown)
+                        log(minutes, for: question)
                     }
                 }
-                Button(question.countdown.finishWithoutTitle, role: .destructive, action: finishWithout)
+                Button(question.countdown.finishWithoutTitle, role: .destructive) {
+                    askAboutNext(leavingOut: question.leftOut.union([question.countdown.setID]), orElse: finishWithout)
+                }
                 Button("Keep going", role: .cancel) {}
             }
             .onChange(of: question?.countdown.word) { _, word in
                 if let word { lastWord = word }
             }
-            // `latest`, not `countdown`: a walk that runs out is still unlogged.
-            .onChange(of: appState.cardio.latest, initial: true) { _, latest in
-                if let question, question.countdown != latest {
+            // `unticked`, not `countdown`: a walk that runs out is still unlogged.
+            .onChange(of: appState.cardio.unticked, initial: true) { _, unticked in
+                if let question, !unticked.contains(question.countdown) {
                     self.question = nil
                 }
+            }
+            // Set here, not in the button: closing the alert clears `question`.
+            .onChange(of: question == nil && next != nil) { _, isReady in
+                guard isReady else { return }
+                question = next
+                next = nil
             }
     }
 
@@ -129,11 +145,18 @@ private struct CardioFinishQuestion: ViewModifier {
         Text("Your \((question?.countdown.word ?? lastWord).lowercased()) isn't logged yet")
     }
 
-    private func log(_ minutes: Double, for countdown: CardioCountdown) {
-        guard let workout, workout.isAlive, appState.cardio.unlogged(in: workout) == countdown else { return }
+    /// Asks about the next unlogged walk, or runs `finish` when there is none.
+    private func askAboutNext(leavingOut leftOut: Set<UUID>, orElse finish: () -> Void) {
+        next = workout.flatMap { appState.unloggedCardioQuestion(for: $0, leavingOut: leftOut) }
+        if next == nil { finish() }
+    }
+
+    private func log(_ minutes: Double, for question: CardioQuestion) {
+        let countdown = question.countdown
+        guard let workout, workout.isAlive, appState.cardio.unlogged(in: workout).contains(countdown) else { return }
         do {
-            try appState.cardio.logUnlogged(in: workout, minutes: minutes, at: .now, context: modelContext)
-            finishLogged()
+            try appState.cardio.log(countdown, in: workout, minutes: minutes, at: .now, context: modelContext)
+            askAboutNext(leavingOut: question.leftOut, orElse: finishLogged)
         } catch {
             appState.report(error, while: "log the \(countdown.word.lowercased())")
         }
@@ -152,8 +175,9 @@ extension View {
         modifier(CardioStopQuestion())
     }
 
-    /// Asks about the unlogged walk of `workout` while `question` is set (by `AppState.unloggedCardioQuestion`).
-    /// `finishLogged` runs once the walk has been logged.
+    /// Asks about the unlogged walks of `workout`, one after another, once `question` is set (by
+    /// `AppState.unloggedCardioQuestion`). After the last answer, `finishLogged` runs if that walk was logged,
+    /// `finishWithout` if it wasn't.
     func cardioFinishQuestion(
         _ question: Binding<CardioQuestion?>,
         for workout: Workout?,

@@ -174,10 +174,13 @@ public final class WorkoutCardController {
                 counting: card(at: now), after: after, endsAt: end, alertTitle: counting.alertTitle,
                 alertBody: isWalking ? counting.alertBody : Self.restAlertBody(for: after.message)
             )
-            let canStartPair = canStart && !hasStartFailed && !hasPairFailed
-                && end.timeIntervalSince(now) >= Self.shortestPair
+            let hasTimeForPair = end.timeIntervalSince(now) >= Self.shortestPair
+            let canStartPair = canStart && !hasStartFailed && !hasPairFailed && hasTimeForPair
             // A swiped away counting card is only worth a new pair if one can be started.
-            if shownPair == wanted, shown?.isCountingVisible == true || !canStartPair {
+            let isRight = shownPair == wanted && (shown?.isCountingVisible == true || !canStartPair)
+            // Just before the end, an alert that is set is worth more than the right numbers. The end corrects them.
+            let isAlmostOver = shownPair?.endsAt == end && !hasTimeForPair
+            if isRight || isAlmostOver {
                 counting.cardTookOver()
                 return
             }

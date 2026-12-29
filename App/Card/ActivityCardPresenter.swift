@@ -65,6 +65,7 @@ final class ActivityCardPresenter: WorkoutCardShowing {
         UIApplication.shared.applicationState != .background
     }
 
+    /// Reading this can change state: a pair whose end has come becomes the normal card first.
     var shown: ShownWorkoutCard? {
         makePairNormalIfOver()
         if let pair {
@@ -244,6 +245,8 @@ final class ActivityCardPresenter: WorkoutCardShowing {
     }
 
     /// From its end on, or once the system has begun it, a pair's scheduled card is the normal card.
+    /// If the system began it before `endsAt`, its alert came early while the countdown still runs. The controller then
+    /// sees no pair and sets another alert for the end, so there could be two. That is accepted: never none.
     private func makePairNormalIfOver() {
         guard let pair, pair.plan.endsAt <= .now || Self.isRunning(pair.scheduled) else { return }
         // Its state is already being followed.

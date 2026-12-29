@@ -146,6 +146,17 @@ struct WorkoutCardTests {
         #expect(card.heading == nil)
     }
 
+    /// A left side or a drop set ticked mid-rest starts no new rest, so the old one runs on and its end is news:
+    /// on the card scheduled for the end, and on the one shown later.
+    @Test(arguments: [90.0, 100.0])
+    func restOverAfterATickDuringTheRest(now: TimeInterval) {
+        var left = row(3, side: .left, ticked: true)
+        left.completedAt = at(60)
+        let rows = [row(1, ticked: true), row(2, ticked: true), left, row(3, side: .right)]
+        let card = card([slot(rows: rows)], rest: rest(after: rows[1]), at: now)
+        #expect(card.heading == "Rest over")
+    }
+
     @Test func restOverWithAllSetsDone() {
         let rows = [row(1, ticked: true)]
         let card = card([slot(rows: rows)], rest: rest(after: rows[0]), at: 100)

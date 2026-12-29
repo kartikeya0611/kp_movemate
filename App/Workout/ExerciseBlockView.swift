@@ -91,10 +91,13 @@ struct ExerciseBlockView: View {
     // MARK: - Pieces
 
     /// The row "Start" goes below: the first unticked one of a cardio exercise in the live workout,
-    /// while nothing is counting down.
+    /// while nothing is counting down. None if that row's own countdown has ended: it waits for its tick.
     private var startRowID: UUID? {
-        guard mode == .live, kind == .cardio, appState.cardio.countdown == nil else { return nil }
-        return item.sortedSets.first { $0.isAlive && !$0.isCompleted }?.id
+        guard mode == .live, kind == .cardio, appState.cardio.countdown == nil,
+              let row = item.sortedSets.first(where: { $0.isAlive && !$0.isCompleted }),
+              !appState.cardio.hasEnded(row)
+        else { return nil }
+        return row.id
     }
 
     private var header: some View {

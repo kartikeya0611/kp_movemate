@@ -53,14 +53,15 @@ struct WorkoutStarter {
     /// Finishes the blocking workout (or discards it when nothing was ticked), then starts the new one.
     /// A workout left unfinished overnight ends at its last ticked set (`WorkoutSession.finish`).
     func finishAndStart(_ blocked: BlockedWorkoutStart) {
-        appState.rest.skip()
-        appState.cardio.stop()
         do {
             try WorkoutSession.finishOrDiscard(blocked.current, at: .now, in: context)
         } catch {
+            // The workout goes on, and so do its rest and its walk.
             appState.report(error, while: "finish the workout")
             return
         }
+        appState.rest.skip()
+        appState.cardio.stop()
         start(blocked.target)
     }
 
@@ -126,6 +127,9 @@ struct BlockedWorkoutStartDialog: ViewModifier {
 
     private func finishWaiting() {
         guard let waiting else { return }
+        self.waiting = nil
+        // It may have been deleted while the question was open.
+        guard waiting.current.isAlive else { return }
         WorkoutStarter(appState: appState, context: modelContext).finishAndStart(waiting)
     }
 

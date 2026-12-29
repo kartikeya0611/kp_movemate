@@ -251,6 +251,58 @@ struct WorkoutCardControllerPairTests {
         try stage.expectOneAlert()
     }
 
+    /// With under 5 seconds left no new pair can be started, so the alert that is set stays, with its old numbers.
+    /// The end corrects them.
+    @Test(arguments: [true, false], [true, false])
+    func anEditJustBeforeTheEndKeepsThePair(isWalking: Bool, isAppInForeground: Bool) async throws {
+        if isWalking { try await stage.showWalkPair() } else { try await stage.showRestPair() }
+        let old = try #require(presenter.shown)
+        let end = try #require(old.pair).endsAt
+        presenter.isAppInForeground = isAppInForeground
+
+        // Not followed by `settle`: that refresh would come at the real time, long before the end.
+        if isWalking { stage.walk.speedKmh = 6 } else { stage.set2.weightKg = 50 }
+        stage.refresh(at: end.addingTimeInterval(-4))
+        #expect(stage.steps.isEmpty)
+        #expect(presenter.shown == old)
+        try stage.expectOneAlert()
+
+        stage.refresh(at: end)
+        // A walk's "Walk done" card doesn't show the speed.
+        #expect(stage.steps == (isWalking ? [] : [.update]))
+        stage.expectNoAlert(after: end)
+    }
+
+    /// −15 with little time left: the old pair would announce the wrong moment.
+    @Test func aChangedEndJustBeforeTheEndRemovesThePair() async throws {
+        try await stage.showRestPair()
+        let old = try #require(stage.rest.timer)
+        stage.rest.replace(with: RestTimer(
+            setID: old.setID, startedAt: old.startedAt, seconds: 80, nextLabel: old.nextLabel
+        ))
+        let end = try #require(stage.rest.timer?.endsAt)
+        stage.refresh(at: end.addingTimeInterval(-4))
+        #expect(stage.steps == [.notify, .endAll, .start])
+        #expect(presenter.shown?.pair == nil)
+        try stage.expectOneAlert()
+    }
+
+    /// The left side has no rest after it, so the rest runs on. The alert and its card must say the same.
+    @Test func aTickWithoutARestKeepsRestOverOnTheCard() async throws {
+        try await stage.showRestPair()
+        try WorkoutSession.tick(stage.set2, at: .now, in: stage.ctx)
+        await stage.settle()
+        let pair = try #require(presenter.shown?.pair)
+        #expect(pair.alertTitle == "Rest over")
+        #expect(pair.after.heading == "Rest over")
+        try stage.expectOneAlert()
+        stage.forgetSteps()
+
+        stage.refresh(at: pair.endsAt)
+        #expect(stage.steps.isEmpty)
+        stage.expectNoAlert(after: pair.endsAt)
+    }
+
     @Test(arguments: Obstacle.allCases)
     func withoutAPairTheNotificationStays(_ obstacle: Obstacle) async throws {
         switch obstacle {
@@ -388,6 +440,21 @@ struct WorkoutCardControllerPairTests {
         stage.expectNoAlert()
     }
 
+    /// "Finish … and start …" stops the countdowns only once the finish has worked, in the same turn.
+    @Test(arguments: [true, false])
+    func finishingBeforeStoppingLeavesNoAlert(isWalking: Bool) async throws {
+        if isWalking { try await stage.showWalkPair() } else { try await stage.showRestPair() }
+        if isWalking { try WorkoutSession.tick(stage.set1, at: .now, in: stage.ctx) }
+        #expect(try WorkoutSession.finishOrDiscard(stage.workout, at: .now, in: stage.ctx))
+        stage.rest.skip()
+        stage.cardio.stop()
+        let next = try WorkoutSession.startEmpty(at: .now, in: stage.ctx)
+        await stage.settle()
+        #expect(presenter.shown?.workoutID == next.id)
+        #expect(presenter.shown?.pair == nil)
+        stage.expectNoAlert()
+    }
+
     // MARK: - Relaunch
 
     @Test(arguments: [true, false])
@@ -432,7 +499,7 @@ struct WorkoutCardControllerPairTests {
     }
 
     @Test func aRestThatRanOutWhileClosedRebuildsNothing() throws {
-        try WorkoutSession.tick(stage.set1, at: .now, in: stage.ctx)
+        try WorkoutSession.tick(stage.set1, at: .now.addingTimeInterval(-100), in: stage.ctx)
         stage.rest.replace(with: RestTimer(
             setID: stage.set1.id, startedAt: .now.addingTimeInterval(-100), seconds: 90, nextLabel: ""
         ))

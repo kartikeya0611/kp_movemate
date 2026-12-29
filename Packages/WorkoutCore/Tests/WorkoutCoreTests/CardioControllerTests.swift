@@ -39,6 +39,21 @@ struct CardioControllerTests {
         return second
     }
 
+    /// A second cardio row, in another exercise of the same workout: 10 minutes, unticked.
+    private func addSecondWalk() throws -> WorkoutSet {
+        let exercise = makeExercise("Outdoor Walk", muscles: ["cardio"], in: context)
+        let item = try WorkoutSession.addExercise(exercise, to: workout, in: context)
+        let second = try #require(item.sortedSets.first)
+        second.durationMinutes = 10
+        try context.save()
+        return second
+    }
+
+    /// The rows Finish would ask about, in order.
+    private func askedAbout(by controller: CardioController) -> [UUID] {
+        controller.unlogged(in: workout).map(\.setID)
+    }
+
     // MARK: - Starting and stopping
 
     @Test func startSchedulesOneNotificationAtTheEnd() throws {
@@ -284,6 +299,121 @@ struct CardioControllerTests {
         #expect(notifications.cancelCount == 0)
     }
 
+    // MARK: - Finished walks that wait for their tick
+
+    @Test func anEndedWalkIsStillAskedAboutAfterTheNextOne() throws {
+        cardio.follow(context)
+        let start = Date.now
+        let second = try addSecondWalk()
+        cardio.start(walk, at: start)
+        cardio.clearEnded(at: start + 900)
+
+        cardio.start(second, at: start + 1000)
+        #expect(askedAbout(by: cardio) == [walk.id, second.id])
+        #expect(askedAbout(by: relaunched(at: start + 1001)) == [walk.id, second.id])
+
+        cardio.cancel()
+        #expect(cardio.countdown == nil)
+        #expect(askedAbout(by: cardio) == [walk.id])
+        #expect(askedAbout(by: relaunched(at: start + 1002)) == [walk.id])
+    }
+
+    @Test func bothEndedWalksAreAskedAbout() throws {
+        cardio.follow(context)
+        let start = Date.now
+        let second = try addSecondWalk()
+        cardio.start(walk, at: start)
+        cardio.clearEnded(at: start + 900)
+        cardio.start(second, at: start + 1000)
+        cardio.clearEnded(at: start + 1600)
+
+        #expect(askedAbout(by: cardio) == [walk.id, second.id])
+        #expect(cardio.latest?.setID == second.id, "the card shows the latest one")
+        #expect(cardio.minutesToLog(for: walk, at: start + 1700) == 15)
+        #expect(cardio.minutesToLog(for: second, at: start + 1700) == 10)
+        #expect(askedAbout(by: relaunched(at: start + 1700)) == [walk.id, second.id])
+
+        try WorkoutSession.tick(second, at: start + 1800, in: context)
+        #expect(askedAbout(by: cardio) == [walk.id])
+        try WorkoutSession.deleteSet(walk, in: context)
+        #expect(cardio.latest == nil)
+        #expect(relaunched(at: start + 1900).latest == nil)
+    }
+
+    /// The second one ran out while the app was closed.
+    @Test func aRelaunchAfterTheSecondEndKeepsBoth() throws {
+        let start = Date.now
+        let second = try addSecondWalk()
+        cardio.start(walk, at: start)
+        cardio.clearEnded(at: start + 900)
+        cardio.start(second, at: start + 1000)
+
+        #expect(askedAbout(by: relaunched(at: start + 5000)) == [walk.id, second.id])
+        #expect(askedAbout(by: relaunched(at: start + 6000)) == [walk.id, second.id])
+    }
+
+    /// Nothing has cleared the first one yet when the second starts.
+    @Test func startingKeepsAWalkThatHasJustRunOut() throws {
+        let start = Date.now
+        let second = try addSecondWalk()
+        cardio.start(walk, at: start)
+        cardio.start(second, at: start + 901)
+        #expect(cardio.countdown?.setID == second.id)
+        #expect(askedAbout(by: cardio) == [walk.id, second.id])
+    }
+
+    @Test func anEndedWalkCannotBeStartedAgainUntilItWasTicked() throws {
+        cardio.follow(context)
+        let start = Date.now
+        cardio.start(walk, at: start)
+        cardio.clearEnded(at: start + 900)
+        #expect(cardio.hasEnded(walk))
+        cardio.start(walk, at: start + 1000)
+        #expect(cardio.countdown == nil)
+        #expect(askedAbout(by: cardio) == [walk.id])
+
+        try WorkoutSession.tick(walk, at: start + 1100, in: context)
+        try WorkoutSession.untick(walk, in: context)
+        #expect(askedAbout(by: cardio).isEmpty)
+        #expect(!cardio.hasEnded(walk))
+        cardio.start(walk, at: .now)
+        #expect(cardio.countdown?.setID == walk.id)
+    }
+
+    /// Ticking the finished walk must not take the running one's alert away.
+    @Test func tickingAnEndedWalkLeavesTheRunningOnesAlert() throws {
+        cardio.follow(context)
+        let second = try addSecondWalk()
+        cardio.start(walk, at: .now - 1000)
+        cardio.start(second, at: .now)
+        let cancelCount = notifications.cancelCount
+
+        try WorkoutSession.tick(walk, at: .now, in: context)
+        #expect(askedAbout(by: cardio) == [second.id])
+        #expect(cardio.isRunning(at: .now))
+        #expect(try isScheduledAtTheEnd(of: cardio))
+        #expect(notifications.cancelCount == cancelCount)
+    }
+
+    @Test func stopForgetsEveryWalk() throws {
+        let start = Date.now
+        let second = try addSecondWalk()
+        cardio.start(walk, at: start)
+        cardio.clearEnded(at: start + 900)
+        cardio.start(second, at: start + 1000)
+        cardio.stop()
+        #expect(cardio.latest == nil)
+        #expect(notifications.pendingAt == nil)
+        #expect(relaunched(at: start + 1001).latest == nil)
+    }
+
+    /// The first builds of this slice saved one countdown, not a list.
+    @Test func anOlderSavedStateIsNoCrash() throws {
+        let old = CardioCountdown(setID: walk.id, startedAt: .now - 1000, minutes: 15, exerciseName: "Treadmill Walk")
+        defaults.set(try JSONEncoder().encode(old), forKey: "endedCardio")
+        #expect(relaunched(at: .now).latest == nil)
+    }
+
     // MARK: - Logging
 
     @Test func minutesToLog() {
@@ -305,22 +435,22 @@ struct CardioControllerTests {
         let other = Workout(planDay: nil, title: "Other", startedAt: .now, source: .app)
         context.insert(other)
         let start = Date.now
-        #expect(cardio.unlogged(in: workout) == nil)
+        #expect(cardio.unlogged(in: workout).isEmpty)
 
         cardio.start(walk, at: start)
-        #expect(cardio.unlogged(in: workout)?.setID == walk.id)
-        #expect(cardio.unlogged(in: other) == nil)
+        #expect(askedAbout(by: cardio) == [walk.id])
+        #expect(cardio.unlogged(in: other).isEmpty)
         cardio.clearEnded(at: start + 900)
-        #expect(cardio.unlogged(in: workout)?.setID == walk.id)
+        #expect(askedAbout(by: cardio) == [walk.id])
 
         try WorkoutSession.tick(walk, at: .now, in: context)
-        #expect(cardio.unlogged(in: workout) == nil)
+        #expect(cardio.unlogged(in: workout).isEmpty)
     }
 
     @Test func unloggedIsNilAfterStop() {
         cardio.start(walk, at: .now)
         cardio.stop()
-        #expect(cardio.unlogged(in: workout) == nil)
+        #expect(cardio.unlogged(in: workout).isEmpty)
     }
 
     @Test func tickCardioLogsTheMinutesAndStartsNothing() throws {
@@ -346,11 +476,12 @@ struct CardioControllerTests {
 
     // MARK: - Logging on the way to Finish
 
-    @Test func logUnloggedWhileRunningTicksNowAndStops() throws {
+    @Test func loggingWhileRunningTicksNowAndStops() throws {
         let start = Date.now
         cardio.start(walk, at: start)
+        let running = try #require(cardio.countdown)
 
-        try cardio.logUnlogged(in: workout, minutes: 11, at: start + 640, context: context)
+        try cardio.log(running, in: workout, minutes: 11, at: start + 640, context: context)
 
         #expect(walk.durationMinutes == 11)
         #expect(walk.completedAt == start + 640)
@@ -367,8 +498,9 @@ struct CardioControllerTests {
         workout.startedAt = start
         cardio.start(walk, at: start)
         cardio.clearEnded(at: walkEnd)
+        let ended = try #require(cardio.ended)
 
-        try cardio.logUnlogged(in: workout, minutes: 15, at: nextMorning, context: context)
+        try cardio.log(ended, in: workout, minutes: 15, at: nextMorning, context: context)
         try WorkoutSession.finish(workout, at: nextMorning, in: context)
 
         #expect(walk.completedAt == walkEnd)
@@ -377,14 +509,31 @@ struct CardioControllerTests {
         #expect(cardio.latest == nil)
     }
 
-    @Test func logUnloggedDoesNothingForAnotherWorkout() throws {
+    @Test func loggingDoesNothingForAnotherWorkout() throws {
         let other = Workout(planDay: nil, title: "Other", startedAt: .now, source: .app)
         context.insert(other)
         cardio.start(walk, at: .now)
+        let running = try #require(cardio.countdown)
 
-        try cardio.logUnlogged(in: other, minutes: 11, at: .now, context: context)
+        try cardio.log(running, in: other, minutes: 11, at: .now, context: context)
 
         #expect(!walk.isCompleted)
         #expect(cardio.countdown?.setID == walk.id)
+    }
+
+    /// "Finish without the walk" for the ended one, then "Log" for the running one.
+    @Test func loggingOneWalkLeavesTheOther() throws {
+        let second = try addSecondWalk()
+        cardio.start(walk, at: .now - 1000)
+        cardio.start(second, at: .now)
+        let running = try #require(cardio.countdown)
+
+        try cardio.log(running, in: workout, minutes: 6, at: .now, context: context)
+
+        #expect(second.durationMinutes == 6)
+        #expect(second.isCompleted)
+        #expect(!walk.isCompleted)
+        #expect(askedAbout(by: cardio) == [walk.id])
+        #expect(notifications.pendingAt == nil)
     }
 }

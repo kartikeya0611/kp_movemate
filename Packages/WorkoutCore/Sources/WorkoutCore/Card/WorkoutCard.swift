@@ -75,10 +75,12 @@ public struct WorkoutCard: Codable, Hashable, Sendable {
             return
         }
 
-        // A rest's end is news only until the next tick, a walk's until its row is ticked.
-        let latestTick = rows.compactMap(\.completedAt).max()
+        // A rest's end is news until the next tick after it, a walk's until its row is ticked. A tick during the rest
+        // that starts no new one (a left side, a drop set) changes nothing.
         let endedRest = rest.flatMap { rest in
-            rows.contains { $0.id == rest.setID && $0.completedAt != nil && $0.completedAt == latestTick } ? rest : nil
+            let isStillTicked = rows.contains { $0.id == rest.setID && $0.completedAt != nil }
+            let hasLaterTick = rows.compactMap(\.completedAt).contains { $0 > rest.endsAt }
+            return isStillTicked && !hasLaterTick ? rest : nil
         }
         if let cardio, let cardioRow, cardioRow.completedAt == nil,
            endedRest.map({ cardio.endsAt > $0.endsAt }) ?? true {

@@ -128,6 +128,24 @@ final class CardioUITests: XCTestCase {
         XCTAssertFalse(app.alerts.firstMatch.exists)
     }
 
+    /// Starting the finished walk again by mistake would forget it.
+    @MainActor
+    func testAFinishedWalkHasNoStartButtonUntilTicked() throws {
+        let app = startWalkWorkout()
+        keepExerciseOpen(in: app)
+        runOutWalk(in: app)
+        let start = app.buttons["start-cardio"]
+        XCTAssertFalse(start.waitForExistence(timeout: 2), "the finished walk waits for its tick")
+
+        let tick = app.buttons["tick-0"]
+        tick.tap()
+        XCTAssertEqual(tick.value as? String, "Done")
+        tick.tap()
+        XCTAssertEqual(tick.value as? String, "Not done")
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertEqual(start.label, "Start 0.05 minute countdown", "the button is back under the first row")
+    }
+
     @MainActor
     func testTheQuestionClosesWhenTheCountdownEnds() throws {
         let app = startWalkWorkout()
@@ -158,7 +176,11 @@ final class CardioUITests: XCTestCase {
         question.buttons["Log 0.05 min and finish"].tap()
 
         XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.tabBars.buttons["History"].isSelected)
+        // The tab changes only once the workout screen has closed.
+        let selected = expectation(
+            for: NSPredicate(format: "isSelected == true"), evaluatedWith: app.tabBars.buttons["History"]
+        )
+        wait(for: [selected], timeout: 10)
         app.navigationBars.buttons["History"].tap()
         let card = app.buttons
             .matching(NSPredicate(format: "label CONTAINS 'Treadmill Incline Walk'")).firstMatch
@@ -177,6 +199,34 @@ final class CardioUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["1 unticked set will be discarded."].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["tick-0"].value as? String, "Done", "the walk is logged already")
+    }
+
+    /// Two finished walks in two exercises: Finish asks about each, and Keep going forgets no answer it wasn't given.
+    @MainActor
+    func testFinishAsksAboutEachFinishedWalk() throws {
+        let app = startWalkWorkout()
+        runOutWalk(in: app)
+        addExercise("Treadmill Incline Walk", in: app)
+        app.buttons.matching(NSPredicate(format: "value ENDSWITH 'sets done'")).firstMatch.tap()
+        runOutWalk(in: app, minutes: "0.06")
+
+        let question = app.alerts["Your walk isn't logged yet"]
+        let logFirst = question.buttons["Log 0.05 min and finish"]
+        let logSecond = question.buttons["Log 0.06 min and finish"]
+        app.buttons["Finish"].firstMatch.tap()
+        XCTAssertTrue(logFirst.waitForExistence(timeout: 5))
+        question.buttons["Finish without the walk"].tap()
+        XCTAssertTrue(logSecond.waitForExistence(timeout: 5), "that answer was for the first walk only")
+        attachScreenshot(of: app, named: "8-second-question")
+        question.buttons["Keep going"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+
+        app.buttons["Finish"].firstMatch.tap()
+        XCTAssertTrue(logFirst.waitForExistence(timeout: 5), "Keep going stopped it all")
+        logFirst.tap()
+        XCTAssertTrue(logSecond.waitForExistence(timeout: 5))
+        logSecond.tap()
+        XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5), "both are logged, so it finishes")
     }
 
     @MainActor
@@ -316,8 +366,8 @@ final class CardioUITests: XCTestCase {
 
     /// Counts a 3 second walk to its end, leaving the row unticked.
     @MainActor
-    private func runOutWalk(in app: XCUIApplication) {
-        typeMinutes("0.05", in: app)
+    private func runOutWalk(in app: XCUIApplication, minutes: String = "0.05") {
+        typeMinutes(minutes, in: app)
         app.buttons["start-cardio"].tap()
         let time = app.staticTexts["cardio-time"]
         XCTAssertTrue(time.waitForExistence(timeout: 5))
@@ -333,7 +383,8 @@ final class CardioUITests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText(name)
-        let row = app.buttons[name].firstMatch
+        // In the picker's list: the workout behind it may have the same exercise already.
+        let row = app.collectionViews.buttons[name].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
         XCTAssertTrue(search.waitForNonExistence(timeout: 5))
