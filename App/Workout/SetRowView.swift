@@ -123,6 +123,8 @@ struct SetRowView: View {
         .font(.body.weight(.semibold).monospacedDigit())
         .foregroundStyle(set.isCompleted ? Color.primary : Color.secondary)
         .focused(focus, equals: SetFieldFocus(setID: set.id, field: field))
+        // The countdown runs on these minutes.
+        .disabled(field == .minutes && isCounting)
         .onSubmit(commitEdits)
         .frame(width: SetColumns.width(of: field), height: 32)
         .background(set.isCompleted ? Color.clear : Theme.background.opacity(0.6), in: .rect(cornerRadius: 7))
@@ -178,11 +180,17 @@ struct SetRowView: View {
         guard !isGone else { return }
         revertInvalidTexts()
         let wasCompleted = set.isCompleted
+        // Ticking while its countdown runs asks first, so the whole goal is never logged after part of it.
+        if !wasCompleted, isCounting, appState.cardio.isRunning(at: .now) {
+            focus.wrappedValue = nil
+            appState.askToStopCardio()
+            return
+        }
         do {
             if wasCompleted {
                 try WorkoutSession.untick(set, in: modelContext)
             } else if let seconds = try WorkoutSession.tick(set, at: .now, in: modelContext),
-                      mode == .live, let workout = set.workout {
+                      mode == .live, !appState.cardio.isRunning(at: .now), let workout = set.workout {
                 appState.rest.start(seconds: seconds, setID: set.id, label: WorkoutSummary.nextUpLabel(workout) ?? "")
             }
         } catch {
@@ -207,6 +215,11 @@ struct SetRowView: View {
         } catch {
             appState.report(error, while: "delete the set")
         }
+    }
+
+    /// True while a countdown is on this row.
+    private var isCounting: Bool {
+        appState.cardio.countdown?.setID == set.id
     }
 
     /// True once the row's set has been deleted (the row was swiped away, its exercise removed or replaced):

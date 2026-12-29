@@ -27,6 +27,8 @@ final class AppState {
     let rest = AppState.makeRestController()
     /// The walk's countdown. Made in `init`, because it ends the rest when it starts.
     let cardio: CardioController
+    /// The question open about the running walk, or nil.
+    var cardioQuestion: CardioQuestion?
     /// Whether "Plan changes" is open over the Plan tab. The Muse sheet shows its own.
     var planChangesAreOpen = false
     /// Set to show the Muse sheet; nil when it is closed.

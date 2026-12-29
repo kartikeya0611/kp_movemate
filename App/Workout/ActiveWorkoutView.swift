@@ -86,7 +86,13 @@ struct ActiveWorkoutView: View {
             .background(Theme.background)
             .safeAreaInset(edge: .bottom) {
                 if mode == .live {
-                    RestBar()
+                    VStack(spacing: 0) {
+                        CardioBar(workout: workout)
+                        // A rest started on the Watch during a walk stays behind the walk's bar.
+                        if appState.cardio.countdown == nil {
+                            RestBar()
+                        }
+                    }
                 }
             }
             .safeAreaBar(edge: .top) {
@@ -119,6 +125,7 @@ struct ActiveWorkoutView: View {
         }
         // While the demo sheet is open, it shows the alert itself.
         .workoutErrorAlert(isActive: demo == nil)
+        .cardioStopQuestion()
         .onChange(of: scenePhase) { _, phase in
             // Typed values are already in the model; make sure they reach the disk before a possible kill.
             if phase != .active {
@@ -281,6 +288,8 @@ struct ActiveWorkoutView: View {
                 let fields = SetField.fields(for: item.exercise?.kind ?? .strength)
                 return item.sortedSets.filter(\.isAlive).flatMap { set in fields.map { SetFieldFocus(setID: set.id, field: $0) } }
             }
+            // The minutes of a counting row are locked.
+            .filter { $0.field != .minutes || $0.setID != appState.cardio.countdown?.setID }
         guard let index = order.firstIndex(of: current), order.indices.contains(index + 1) else {
             focus = nil
             return
@@ -332,6 +341,7 @@ struct ActiveWorkoutView: View {
     private func end(_ how: PendingWorkoutEnd) {
         focus = nil
         appState.rest.skip()
+        appState.cardio.stop()
         appState.pendingEnd = how
         appState.presentedWorkout = nil
         dismiss()

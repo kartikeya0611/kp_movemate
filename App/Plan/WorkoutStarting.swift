@@ -54,6 +54,7 @@ struct WorkoutStarter {
     /// A workout left unfinished overnight ends at its last ticked set (`WorkoutSession.finish`).
     func finishAndStart(_ blocked: BlockedWorkoutStart) {
         appState.rest.skip()
+        appState.cardio.stop()
         do {
             try WorkoutSession.finishOrDiscard(blocked.current, at: .now, in: context)
         } catch {
@@ -66,6 +67,7 @@ struct WorkoutStarter {
     /// Deletes the blocking workout, then starts the new one.
     func discardAndStart(_ blocked: BlockedWorkoutStart) {
         appState.rest.skip()
+        appState.cardio.stop()
         do {
             try WorkoutSession.discard(blocked.current, in: context)
         } catch {

@@ -47,6 +47,9 @@ struct ExerciseBlockView: View {
                     isFirstRow: set.id == firstSetID,
                     focus: focus
                 )
+                if set.id == startRowID {
+                    StartCardioButton(set: set, focus: focus)
+                }
             }
             Button("Add Set", systemImage: "plus", action: addSet)
                 .font(.subheadline.weight(.semibold))
@@ -86,6 +89,13 @@ struct ExerciseBlockView: View {
     }
 
     // MARK: - Pieces
+
+    /// The row "Start" goes below: the first unticked one of a cardio exercise in the live workout,
+    /// while nothing is counting down.
+    private var startRowID: UUID? {
+        guard mode == .live, kind == .cardio, appState.cardio.countdown == nil else { return nil }
+        return item.sortedSets.first { $0.isAlive && !$0.isCompleted }?.id
+    }
 
     private var header: some View {
         HStack(spacing: 10) {
