@@ -92,7 +92,7 @@ An ended card can't be changed, so each of these removes both cards and starts a
 | The announcing device changes mid-rest (our Watch app comes into or goes out of reach) | The pair stays as it is: two alerts are better than none [call] | The same |
 | Finish, discard, workout deleted | No cards, no alert | The same; removing cards works in the background |
 
-The background gaps only matter once our own Watch app is on the real Watch, which it isn't yet. The user knows and accepted this.
+The background gaps only matter once our own Watch app is on the real Watch, which it isn't yet. The user knows and accepted this. The same goes for one more case: our Watch app comes into reach mid-rest and then the next set is edited. The kept pair shows the old numbers until zero, because a scheduled card must have an alert and so can't be rebuilt silently. [call]
 
 ### Other cases
 
