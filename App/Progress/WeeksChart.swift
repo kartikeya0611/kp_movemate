@@ -31,7 +31,7 @@ struct WeeksChart: View {
                         y: .value("Workouts", week.workoutCount),
                         width: .fixed(22)
                     )
-                    .foregroundStyle(index == last ? Theme.lime : Theme.lime.opacity(0.5))
+                    .foregroundStyle(index == last ? Theme.accent : Theme.accent.opacity(0.5))
                     .clipShape(.rect(topLeadingRadius: 4, topTrailingRadius: 4))
                     .annotation(position: .top, spacing: 3) {
                         Text(week.workoutCount, format: .number)

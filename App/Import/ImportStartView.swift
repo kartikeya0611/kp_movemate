@@ -38,6 +38,8 @@ struct ImportStartView: View {
                         if let text = strings.first { paste(text) }
                     }
                 }
+                // The system draws its text white, which is hard to read on the accent.
+                .tint(Theme.control)
                 Button("Choose File", systemImage: "folder", action: chooseFile)
             } header: {
                 Text("Import by hand")

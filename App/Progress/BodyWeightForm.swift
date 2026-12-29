@@ -60,7 +60,7 @@ struct BodyWeightForm: View {
                 }
             }
         }
-        .tint(Theme.lime)
+        .tint(Theme.accent)
         // The app's error alert can't appear over a sheet, so the sheet shows its own.
         .workoutErrorAlert()
     }

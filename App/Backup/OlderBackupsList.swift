@@ -18,7 +18,7 @@ struct OlderBackupsList: View {
                         Text(line.workouts)
                         if line.fileName == current {
                             Image(systemName: "checkmark")
-                                .foregroundStyle(Theme.lime)
+                                .foregroundStyle(Theme.accent)
                                 .accessibilityHidden(true)
                         }
                     }

@@ -36,7 +36,7 @@ struct RestoreView: View {
                         choose: chooseOlder)
                 }
         }
-        .tint(Theme.lime)
+        .tint(Theme.accent)
         .fileImporter(
             isPresented: $isPicking, allowedContentTypes: [.folder], allowsMultipleSelection: false,
             onCompletion: picked, onCancellation: pickingCancelled)
@@ -56,7 +56,7 @@ struct RestoreView: View {
             WelcomeView(wasCutOff: model.wasCutOff, problem: nil, isStarting: true, restore: {}, startNew: {})
         case .choosingFolder:
             // Behind the picker. The button is only needed if that doesn't open.
-            RestorePage {} buttons: { LimeButton(title: "Choose folder", action: pickFolder) }
+            RestorePage {} buttons: { AccentButton(title: "Choose folder", action: pickFolder) }
         case .looking:
             LookingForBackupsView()
         case .noBackup(let skipped):
@@ -67,15 +67,15 @@ struct RestoreView: View {
                 Text("No internet. The backup has to be downloaded first.")
                     .foregroundStyle(.primary)
             } buttons: {
-                LimeButton(title: "Try again", action: model.tryAgain)
-                if hasOlder { LimeTextButton(title: "Older backups", action: showOlder) }
+                AccentButton(title: "Try again", action: model.tryAgain)
+                if hasOlder { AccentTextButton(title: "Older backups", action: showOlder) }
             }
         case .folderFailed(let reason):
             RestorePage {
                 Text(reason)
                     .foregroundStyle(.primary)
             } buttons: {
-                LimeButton(title: "Choose folder", action: pickFolder)
+                AccentButton(title: "Choose folder", action: pickFolder)
             }
         case .preview(let candidate, let refused):
             RestorePreviewList(
@@ -96,7 +96,7 @@ struct RestoreView: View {
                 Text("The app has new data now, so nothing was restored.")
                     .foregroundStyle(.primary)
             } buttons: {
-                LimeButton(title: "Done", action: model.cancel)
+                AccentButton(title: "Done", action: model.cancel)
             }
         case .done(let counts):
             RestoreDoneView(

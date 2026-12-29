@@ -24,7 +24,7 @@ struct RestorePreviewList: View {
                         Button("Show", action: showNewest)
                             .buttonStyle(.borderless)
                             .bold()
-                            .tint(Theme.lime)
+                            .tint(Theme.accent)
                     }
                 }
                 .listRowBackground(Theme.surface)
@@ -55,9 +55,9 @@ struct RestorePreviewList: View {
 
             Section {
                 VStack(spacing: 8) {
-                    LimeButton(title: "Restore", action: restore)
+                    AccentButton(title: "Restore", action: restore)
                     if hasOlder {
-                        LimeTextButton(title: "Older backups", action: showOlder)
+                        AccentTextButton(title: "Older backups", action: showOlder)
                     }
                 }
             }

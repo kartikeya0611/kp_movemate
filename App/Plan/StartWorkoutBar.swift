@@ -32,8 +32,8 @@ struct StartWorkoutBar: View {
         }
         .font(.headline)
         .frame(maxWidth: .infinity, minHeight: 50)
-        .background(Theme.lime, in: .rect(cornerRadius: 16))
-        .foregroundStyle(.black)
+        .background(Theme.accent, in: .rect(cornerRadius: 16))
+        .foregroundStyle(Theme.onAccent)
         .buttonStyle(.plain)
         .padding(.horizontal)
         .padding(.vertical, 8)

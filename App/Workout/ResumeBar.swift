@@ -1,7 +1,7 @@
 import SwiftUI
 import WorkoutCore
 
-/// Lime bar above the tab bar while a workout is unfinished: "Pull · 18:42 — Resume".
+/// Orange bar above the tab bar while a workout is unfinished: "Pull · 18:42 — Resume".
 struct ResumeBar: View {
     @Environment(AppState.self) private var appState
     let workout: Workout
@@ -17,8 +17,8 @@ struct ResumeBar: View {
             }
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.black)
-        .background(Theme.lime, in: .rect(cornerRadius: 14))
+        .foregroundStyle(Theme.onAccent)
+        .background(Theme.accent, in: .rect(cornerRadius: 14))
         .padding(.horizontal)
         .padding(.bottom, 6)
         .accessibilityIdentifier("resume-bar")

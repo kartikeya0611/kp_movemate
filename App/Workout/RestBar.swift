@@ -2,7 +2,7 @@ import SwiftUI
 import WorkoutCore
 
 /// The bar at the bottom of the live workout: "Rest 1:24" and what's next, with −15s, Skip and +15s below.
-/// At zero it plays a success haptic, flashes lime for a moment, then hides itself.
+/// At zero it plays a success haptic, flashes orange for a moment, then hides itself.
 struct RestBar: View {
     @Environment(AppState.self) private var appState
     @Environment(\.scenePhase) private var scenePhase
@@ -52,8 +52,8 @@ struct RestBar: View {
             }
         }
         .padding(12)
-        .foregroundStyle(finished ? .black : .white)
-        .background(finished ? Theme.lime : Theme.surface, in: .rect(cornerRadius: 14))
+        .foregroundStyle(finished ? Theme.onAccent : .white)
+        .background(finished ? Theme.accent : Theme.surface, in: .rect(cornerRadius: 14))
         .animation(.easeOut(duration: 0.2), value: finished)
         .padding(.horizontal)
         .padding(.bottom, 6)
@@ -80,7 +80,7 @@ struct RestBar: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background((finished ? Color.black : .white).opacity(0.12), in: .rect(cornerRadius: 10))
+                .background((finished ? Theme.onAccent : .white).opacity(0.12), in: .rect(cornerRadius: 10))
         }
         .buttonStyle(.plain)
     }

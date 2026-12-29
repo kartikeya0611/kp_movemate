@@ -60,9 +60,9 @@ struct PlanDayCard: View {
     private var chevron: some View {
         Image(systemName: "chevron.right")
             .font(.headline)
-            .foregroundStyle(.black)
+            .foregroundStyle(Theme.onAccent)
             .frame(width: 40, height: 40)
-            .background(Theme.lime, in: .rect(cornerRadius: 12))
+            .background(Theme.accent, in: .rect(cornerRadius: 12))
             .accessibilityHidden(true)
     }
 }

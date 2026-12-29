@@ -42,8 +42,8 @@ struct MuseAddressForm: View {
                 }
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, minHeight: 50)
-                .foregroundStyle(canConnect ? Color.black : Color.secondary)
-                .background(canConnect ? Theme.lime : Theme.surface, in: .rect(cornerRadius: 16))
+                .foregroundStyle(canConnect ? Theme.onAccent : Color.secondary)
+                .background(canConnect ? Theme.accent : Theme.surface, in: .rect(cornerRadius: 16))
             }
             .buttonStyle(.plain)
             .disabled(!canConnect)

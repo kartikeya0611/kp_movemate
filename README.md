@@ -491,7 +491,7 @@ Do these on the iPhone 13 (tick each box). Edit Plan is the pencil button on the
 
 ## Exercise demos
 
-Tap an exercise's picture (the one with the lime play mark) to see how to do it: 2 "Do this" tips, 2 "Avoid this" tips, a YouTube video and "Find on YouTube".
+Tap an exercise's picture (the one with the orange play mark) to see how to do it: 2 "Do this" tips, 2 "Avoid this" tips, a YouTube video and "Find on YouTube".
 The tips are in the app and work offline. The video needs internet, and is streamed: nothing is saved on the phone.
 An exercise with no guide shows Muse's form cues instead, with no video.
 

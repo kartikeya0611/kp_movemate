@@ -26,6 +26,8 @@ struct WorkoutApp: App {
     private let notificationPresenter = ForegroundNotificationPresenter()
 
     init() {
+        // Before anything draws a bar.
+        CondensedBars.install()
         // Must be set before launch finishes, so a rest ending while the app is open still shows its banner.
         UNUserNotificationCenter.current().delegate = notificationPresenter
         // UI tests pass -uiTestInMemory so they never touch the real store.

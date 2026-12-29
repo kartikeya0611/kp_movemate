@@ -13,12 +13,12 @@ struct RestoreFailedView: View {
             Text("Restoring didn't work. Nothing has changed.")
                 .foregroundStyle(.primary)
         } buttons: {
-            LimeButton(title: "Try again", action: tryAgain)
+            AccentButton(title: "Try again", action: tryAgain)
             if let showOlder {
-                LimeTextButton(title: "Older backups", action: showOlder)
+                AccentTextButton(title: "Older backups", action: showOlder)
             }
             if let startNew {
-                LimeTextButton(title: "Start new", action: startNew)
+                AccentTextButton(title: "Start new", action: startNew)
             }
         }
     }

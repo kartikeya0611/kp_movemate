@@ -66,7 +66,7 @@ struct SetRowView: View {
         }
         .padding(.vertical, 3)
         .padding(.horizontal, 4)
-        .background(set.isCompleted ? Theme.lime.opacity(0.14) : Color.clear, in: .rect(cornerRadius: 8))
+        .background(set.isCompleted ? Theme.accent.opacity(0.14) : Color.clear, in: .rect(cornerRadius: 8))
         .background(Theme.surface, in: .rect(cornerRadius: 8))
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button("Delete", systemImage: "trash", role: .destructive, action: deleteSet)
@@ -152,9 +152,9 @@ struct SetRowView: View {
         return Button(action: toggleTick) {
             Image(systemName: "checkmark")
                 .font(.subheadline.weight(.heavy))
-                .foregroundStyle(set.isCompleted ? Color.black : Color.secondary)
+                .foregroundStyle(set.isCompleted ? Theme.onAccent : Color.secondary)
                 .frame(width: 30, height: 30)
-                .background(set.isCompleted ? Theme.lime : Theme.background.opacity(0.6), in: .rect(cornerRadius: 8))
+                .background(set.isCompleted ? Theme.accent : Theme.background.opacity(0.6), in: .rect(cornerRadius: 8))
                 .frame(width: SetColumns.tick, height: 40)
                 .contentShape(.rect)
         }

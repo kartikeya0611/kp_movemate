@@ -46,14 +46,14 @@ import WorkoutCore
     NavigationStack {
         MuseAddressView(inboxURL: PreviewMuse.connected.inboxURL, isConnecting: false, isSharingOff: false)
     }
-    .tint(Theme.lime)
+    .tint(Theme.accent)
 }
 
 #Preview("Address and key: off") {
     NavigationStack {
         MuseAddressView(inboxURL: PreviewMuse.off.inboxURL, isConnecting: false, isSharingOff: true)
     }
-    .tint(Theme.lime)
+    .tint(Theme.accent)
 }
 
 #Preview("Form: key refused, connecting") {

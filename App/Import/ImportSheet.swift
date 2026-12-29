@@ -40,7 +40,7 @@ struct ImportSheet: View {
                     }
                 }
         }
-        .tint(Theme.lime)
+        .tint(Theme.accent)
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.json]) { result in
             read(result)
         }

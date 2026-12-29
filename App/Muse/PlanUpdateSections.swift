@@ -54,7 +54,7 @@ struct PlanUpdateSections: View {
             ForEach(lines.enumerated(), id: \.offset) { _, line in
                 Text(line)
                     .font(.subheadline)
-                    .foregroundStyle(line.hasPrefix("+ ") ? Theme.lime : .primary)
+                    .foregroundStyle(line.hasPrefix("+ ") ? Theme.accent : .primary)
             }
         }
         .listRowBackground(Theme.surface)

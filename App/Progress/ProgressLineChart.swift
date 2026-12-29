@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 import WorkoutCore
 
-/// A lime line with a point per date, as every Progress screen draws it. Needs at least two points.
+/// An orange line with a point per date, as every Progress screen draws it. Needs at least two points.
 struct ProgressLineChart: View {
     struct Point: Identifiable {
         let id: UUID
@@ -43,7 +43,7 @@ struct ProgressLineChart: View {
                 PointMark(x: .value("Date", point.date), y: .value("Value", point.height))
                     .symbolSize(point.id == selectedID ? 140 : 50)
             }
-            .foregroundStyle(Theme.lime)
+            .foregroundStyle(Theme.accent)
         }
         // A second at least, so that two points at the same time still make a scale.
         .chartXScale(domain: start...max(end, start.addingTimeInterval(1)), range: .plotDimension(padding: 8))

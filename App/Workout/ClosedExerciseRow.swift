@@ -42,7 +42,7 @@ struct ClosedExerciseRow: View {
                     .foregroundStyle(.secondary)
                 if isComplete {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(Theme.lime)
+                        .foregroundStyle(Theme.accent)
                 }
             }
             .allowsHitTesting(false)

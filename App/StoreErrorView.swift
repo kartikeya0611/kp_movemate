@@ -12,7 +12,7 @@ struct StoreErrorView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Label("Something went wrong", systemImage: "exclamationmark.triangle.fill")
                     .font(.title2.bold())
-                    .foregroundStyle(Theme.lime)
+                    .foregroundStyle(Theme.accent)
                 Text("Your data couldn't be opened. Nothing was deleted. Please send this to Claude:")
                 if hasBackups {
                     Text("Your backups in iCloud Drive are not affected.")
@@ -26,6 +26,7 @@ struct StoreErrorView: View {
             }
             .padding()
         }
+        .fontWidth(.condensed)
     }
 }
 

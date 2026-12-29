@@ -19,7 +19,7 @@ struct NoBackupView: View {
             }
             Text(RestoreText.mayStillArrive)
         } buttons: {
-            LimeButton(title: "Choose another folder", action: chooseFolder)
+            AccentButton(title: "Choose another folder", action: chooseFolder)
         }
     }
 }

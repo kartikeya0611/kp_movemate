@@ -46,7 +46,7 @@ struct LastWorkoutCard: View {
                 Button(action: showAll) {
                     Text("Show all")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.lime)
+                        .foregroundStyle(Theme.accent)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(.rect)
                 }

@@ -23,9 +23,9 @@ struct BackupSetupView: View {
                         .foregroundStyle(Theme.softRed)
                 }
                 VStack(spacing: 8) {
-                    LimeButton(title: "Choose folder", isWorking: isChoosing, action: chooseFolder)
+                    AccentButton(title: "Choose folder", isWorking: isChoosing, action: chooseFolder)
                     if let restore {
-                        LimeTextButton(title: "Restore from backup", action: restore)
+                        AccentTextButton(title: "Restore from backup", action: restore)
                     }
                 }
                 .padding(.top, 6)

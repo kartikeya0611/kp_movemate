@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The buttons pinned to the bottom of the Import sheet once a file was read: the lime Import button (only on a preview) and Cancel.
+/// The buttons pinned to the bottom of the Import sheet once a file was read: the orange Import button (only on a preview) and Cancel.
 struct ImportActionBar: View {
     var canImport = false
     var importFile: (() -> Void)?
@@ -19,8 +19,8 @@ struct ImportActionBar: View {
                     Text("Import")
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(canImport ? Theme.lime : Theme.surface, in: .rect(cornerRadius: 16))
-                        .foregroundStyle(canImport ? Color.black : Color.secondary)
+                        .background(canImport ? Theme.accent : Theme.surface, in: .rect(cornerRadius: 16))
+                        .foregroundStyle(canImport ? Theme.onAccent : Color.secondary)
                 }
                 .buttonStyle(.plain)
                 .disabled(!canImport)

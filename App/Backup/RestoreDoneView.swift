@@ -26,10 +26,10 @@ struct RestoreDoneView: View {
             }
         } buttons: {
             if needsFolder {
-                LimeButton(title: "Choose backup folder", isWorking: isChoosing, action: chooseFolder)
-                LimeTextButton(title: "Done", action: finish)
+                AccentButton(title: "Choose backup folder", isWorking: isChoosing, action: chooseFolder)
+                AccentTextButton(title: "Done", action: finish)
             } else {
-                LimeButton(title: "Done", action: finish)
+                AccentButton(title: "Done", action: finish)
             }
         }
     }

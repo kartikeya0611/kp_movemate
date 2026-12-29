@@ -58,7 +58,7 @@ struct WorkoutCardWidget: Widget {
 private struct RestSymbol: View {
     var body: some View {
         Image(systemName: "timer")
-            .foregroundStyle(Theme.lime)
+            .foregroundStyle(Theme.accent)
             .accessibilityLabel("Workout")
     }
 }

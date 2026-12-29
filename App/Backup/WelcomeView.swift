@@ -29,8 +29,8 @@ struct WelcomeView: View {
                 ProgressView()
                     .frame(minHeight: 50)
             } else {
-                LimeButton(title: "Restore from backup", action: restore)
-                LimeTextButton(title: "Start new", action: startNew)
+                AccentButton(title: "Restore from backup", action: restore)
+                AccentTextButton(title: "Start new", action: startNew)
             }
         }
     }

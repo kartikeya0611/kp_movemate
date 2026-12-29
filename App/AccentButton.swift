@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The button for the main thing to do on the screens for backups and restoring.
-struct LimeButton: View {
+struct AccentButton: View {
     let title: LocalizedStringKey
     /// Turns a wheel. The button still works, as looking at a folder may never end.
     var isWorking = false
@@ -12,7 +12,7 @@ struct LimeButton: View {
             HStack(spacing: 10) {
                 if isWorking {
                     ProgressView()
-                        .tint(.black)
+                        .tint(Theme.onAccent)
                 }
                 Text(title)
                     .font(.headline)
@@ -21,8 +21,8 @@ struct LimeButton: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .foregroundStyle(.black)
-            .background(Theme.lime, in: .rect(cornerRadius: 16))
+            .foregroundStyle(Theme.onAccent)
+            .background(Theme.accent, in: .rect(cornerRadius: 16))
         }
         .buttonStyle(.plain)
     }

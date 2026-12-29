@@ -49,12 +49,12 @@ struct BackupStatusList: View {
             Section {
                 VStack(spacing: 8) {
                     if status.offersFolder {
-                        LimeButton(title: "Choose folder", isWorking: isChoosing, action: chooseFolder)
+                        AccentButton(title: "Choose folder", isWorking: isChoosing, action: chooseFolder)
                     } else {
                         BackUpNowButton(isRunning: isRunning, backUpNow: backUpNow)
                     }
                     if let restore {
-                        LimeTextButton(title: "Restore from backup", action: restore)
+                        AccentTextButton(title: "Restore from backup", action: restore)
                     }
                 }
             }

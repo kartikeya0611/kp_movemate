@@ -17,12 +17,12 @@ struct EmptyPlanView: View {
                 appState.isAddingFirstDay = true
             }
             .buttonStyle(.borderedProminent)
-            .foregroundStyle(.black)
+            .foregroundStyle(Theme.onAccent)
             Button("Import from Muse") {
                 appState.importRequest = ImportRequest()
             }
         }
-        .tint(Theme.lime)
+        .tint(Theme.accent)
         .addDayAlert(isPresented: $appState.isAddingFirstDay)
         // In case the screen goes before SwiftUI has set it: nothing else would.
         .onDisappear { appState.isAddingFirstDay = false }

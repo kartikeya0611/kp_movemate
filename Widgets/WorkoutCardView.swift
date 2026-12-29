@@ -80,7 +80,7 @@ struct RestCountdown: View {
             .multilineTextAlignment(.leading)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .foregroundStyle(Theme.lime)
+            .foregroundStyle(Theme.accent)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -102,7 +102,7 @@ struct CardMessage: View {
             if let heading = card.heading {
                 Text(heading)
                     .font(headingFont ?? .system(size: headingSize, weight: .bold))
-                    .foregroundStyle(Theme.lime)
+                    .foregroundStyle(Theme.accent)
             }
             switch card.message {
             case .next(let values, let label):

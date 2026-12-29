@@ -13,14 +13,14 @@ struct WeekDayView: View {
                 .font(.caption.bold())
             Image(systemName: hasWorkout ? "checkmark.circle.fill" : "circle")
                 .font(.caption)
-                .foregroundStyle(hasWorkout ? Theme.lime : Color.white.opacity(0.25))
+                .foregroundStyle(hasWorkout ? Theme.accent : Color.white.opacity(0.25))
             Text(date, format: .dateTime.day())
                 .font(.caption)
-                .foregroundStyle(isToday ? Theme.lime : .primary)
+                .foregroundStyle(isToday ? Theme.accent : .primary)
                 .frame(width: 28, height: 28)
                 .overlay {
                     if isToday {
-                        Circle().strokeBorder(Theme.lime, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+                        Circle().strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                     }
                 }
         }

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The button for something else to do, below a `LimeButton`.
-struct LimeTextButton: View {
+/// The button for something else to do, below a `AccentButton`.
+struct AccentTextButton: View {
     let title: LocalizedStringKey
     let action: () -> Void
 
@@ -9,7 +9,7 @@ struct LimeTextButton: View {
         Button(action: action) {
             Text(title)
                 .font(.headline)
-                .foregroundStyle(Theme.lime)
+                .foregroundStyle(Theme.accent)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .contentShape(.rect)

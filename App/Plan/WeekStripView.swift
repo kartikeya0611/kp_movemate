@@ -29,7 +29,7 @@ struct WeekStripView: View {
             HStack(spacing: 4) {
                 ForEach(0..<planDayCount, id: \.self) { index in
                     Capsule()
-                        .fill(index < completedCount ? Theme.lime : Color.white.opacity(0.2))
+                        .fill(index < completedCount ? Theme.accent : Color.white.opacity(0.2))
                         .frame(height: 3)
                 }
             }

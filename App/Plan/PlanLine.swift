@@ -31,7 +31,7 @@ struct PlanLine: View {
             if let action {
                 Text(action)
                     .bold()
-                    .foregroundStyle(Theme.lime)
+                    .foregroundStyle(Theme.accent)
                     .layoutPriority(1)
             }
         }

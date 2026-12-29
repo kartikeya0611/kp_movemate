@@ -169,7 +169,7 @@ struct ActiveWorkoutView: View {
         .frame(maxWidth: .infinity, minHeight: 48)
         .background(Theme.surface, in: .rect(cornerRadius: 14))
         .buttonStyle(.plain)
-        .foregroundStyle(Theme.lime)
+        .foregroundStyle(Theme.accent)
         .padding(.top, 4)
     }
 
@@ -181,10 +181,13 @@ struct ActiveWorkoutView: View {
         ToolbarItem(placement: .confirmationAction) {
             switch mode {
             case .live:
-                Button("Finish", action: askToFinish)
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.lime)
-                    .foregroundStyle(.black)
+                // The colour is on the text: a toolbar ignores one set on the button, and draws white on the accent.
+                Button(action: askToFinish) {
+                    Text("Finish")
+                        .foregroundStyle(Theme.onAccent)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
             case .edit:
                 Button("Done", action: close)
             }

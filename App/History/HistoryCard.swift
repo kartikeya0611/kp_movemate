@@ -25,8 +25,8 @@ struct HistoryCard: View {
                         .font(.caption2.weight(.semibold))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(Theme.lime.opacity(0.2), in: .capsule)
-                        .foregroundStyle(Theme.lime)
+                        .background(Theme.accent.opacity(0.2), in: .capsule)
+                        .foregroundStyle(Theme.accent)
                 }
             }
             HStack(spacing: 14) {

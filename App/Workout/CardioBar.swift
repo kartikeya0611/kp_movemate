@@ -50,7 +50,7 @@ struct CardioBar: View {
                 Text("Stop")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .background((finished ? Color.black : .white).opacity(0.12), in: .rect(cornerRadius: 10))
+                    .background((finished ? Theme.onAccent : .white).opacity(0.12), in: .rect(cornerRadius: 10))
             }
             .buttonStyle(.plain)
             .disabled(finished)
@@ -58,8 +58,8 @@ struct CardioBar: View {
             .accessibilityIdentifier("cardio-stop")
         }
         .padding(12)
-        .foregroundStyle(finished ? .black : .white)
-        .background(finished ? Theme.lime : Theme.surface, in: .rect(cornerRadius: 14))
+        .foregroundStyle(finished ? Theme.onAccent : .white)
+        .background(finished ? Theme.accent : Theme.surface, in: .rect(cornerRadius: 14))
         .animation(.easeOut(duration: 0.2), value: finished)
         .padding(.horizontal)
         .padding(.bottom, 6)

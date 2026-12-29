@@ -85,6 +85,10 @@ struct RootView: View {
         .onChange(of: mayApplyMusePlan) { _, mayApply in
             if mayApply { museConnector?.applyIfPossible() }
         }
+        // Last, so the sheets and the workout cover above get them too. The tint is set here as well as in the asset
+        // catalog: without it the tab bar and menus came out in the system's blue.
+        .tint(Theme.accent)
+        .fontWidth(.condensed)
     }
 
     private var tabs: some View {

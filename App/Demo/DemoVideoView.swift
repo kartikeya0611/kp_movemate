@@ -70,8 +70,8 @@ struct DemoVideoView: View {
             Button("Play video", systemImage: "play.fill", action: play)
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-                .tint(Theme.lime)
-                .foregroundStyle(.black)
+                .tint(Theme.accent)
+                .foregroundStyle(Theme.onAccent)
             Text("Needs internet")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -111,7 +111,7 @@ struct DemoVideoView: View {
                 Button("Try again", systemImage: "arrow.clockwise", action: play)
                     .buttonStyle(.bordered)
                     .controlSize(.large)
-                    .tint(Theme.lime)
+                    .tint(Theme.accent)
             }
         }
         .multilineTextAlignment(.center)

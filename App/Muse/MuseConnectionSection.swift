@@ -10,8 +10,6 @@ struct MuseConnectionSection: View {
     var body: some View {
         Section {
             Toggle("Share with Muse", isOn: Binding(get: { status.state == .on }, set: { setOn($0) }))
-                // The app's lime would hide the white knob.
-                .tint(.green)
                 .disabled(status.isConnecting)
             if let problem {
                 VStack(alignment: .leading, spacing: 2) {

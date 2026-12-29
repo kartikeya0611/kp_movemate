@@ -19,7 +19,7 @@ struct ExerciseDemoSheet: View {
                     VStack(alignment: .leading, spacing: 12) {
                         header
                         if !demo.doTips.isEmpty {
-                            TipsBox(title: "Do this", tips: demo.doTips, systemImage: "checkmark", color: Theme.lime)
+                            TipsBox(title: "Do this", tips: demo.doTips, systemImage: "checkmark", color: Theme.accent)
                         }
                         if !demo.avoidTips.isEmpty {
                             TipsBox(title: "Avoid this", tips: demo.avoidTips, systemImage: "xmark", color: Theme.softRed)
@@ -84,7 +84,7 @@ struct ExerciseDemoSheet: View {
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
-        // Plain, so "Play video" stays the one lime button.
+        // Plain, so "Play video" stays the one orange button.
         .tint(.primary)
         .controlSize(.large)
     }
