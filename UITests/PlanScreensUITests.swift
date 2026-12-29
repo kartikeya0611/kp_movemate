@@ -24,6 +24,22 @@ final class PlanScreensUITests: XCTestCase {
         attach("3-pull-bottom", app)
     }
 
+    /// The drawing at the top of a day's screen says to VoiceOver what the day trains.
+    @MainActor
+    func testDayScreenSaysWhatItTrains() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestInMemory"]
+        app.launch()
+
+        let legs = app.buttons["Day 3 · Legs"]
+        XCTAssertTrue(legs.waitForExistence(timeout: 10))
+        legs.tap()
+        XCTAssertTrue(app.navigationBars["Legs"].waitForExistence(timeout: 5))
+        let drawing = app.descendants(matching: .any)["Day 3 · Legs. Trains quads, hamstrings, glutes, inner thighs, calves"]
+        XCTAssertTrue(drawing.waitForExistence(timeout: 5), "VoiceOver can reach the drawing")
+    }
+
     @MainActor
     private func attach(_ name: String, _ app: XCUIApplication) {
         let attachment = XCTAttachment(screenshot: app.screenshot())

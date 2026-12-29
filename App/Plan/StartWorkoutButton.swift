@@ -8,8 +8,7 @@ struct StartWorkoutButton: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Query(filter: #Predicate<Workout> { $0.finishedAt == nil }, sort: \Workout.startedAt, order: .reverse)
-    private var unfinished: [Workout]
+    @UnfinishedWorkout private var current
     @State private var blocked: BlockedWorkoutStart?
 
     let day: PlanDay
@@ -24,7 +23,6 @@ struct StartWorkoutButton: View {
     }
 
     @ViewBuilder private var content: some View {
-        let current = unfinished.first { $0.isAlive }
         let resumesThisDay = current != nil && current?.planDay == day
         let title = resumesThisDay ? String(localized: "Resume") : String(localized: "Start \(day.name)")
         // A day without exercises takes no time worth naming.

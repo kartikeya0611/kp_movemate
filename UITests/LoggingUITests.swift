@@ -34,10 +34,7 @@ final class LoggingUITests: XCTestCase {
         XCTAssertTrue(rest.waitForExistence(timeout: 5), "rest bar appears after the tick")
 
         // Finish and confirm.
-        app.buttons["Finish"].firstMatch.tap()
-        let confirm = app.buttons.matching(NSPredicate(format: "label == 'Finish'")).element(boundBy: 1)
-        _ = confirm.waitForExistence(timeout: 3)
-        if confirm.exists { confirm.tap() } else { app.sheets.buttons["Finish"].firstMatch.tap() }
+        app.finishWorkout()
 
         // The app lands on the new workout's History detail; going back shows the Pull card.
         XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5))

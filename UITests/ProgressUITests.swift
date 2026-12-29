@@ -89,10 +89,7 @@ final class ProgressUITests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
         tap(app.buttons["tick-0"], "the first row has a tick")
 
-        app.buttons["Finish"].firstMatch.tap()
-        let confirm = app.buttons.matching(NSPredicate(format: "label == 'Finish'")).element(boundBy: 1)
-        _ = confirm.waitForExistence(timeout: 3)
-        if confirm.exists { confirm.tap() } else { app.sheets.buttons["Finish"].firstMatch.tap() }
+        app.finishWorkout()
         XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5), "the workout screen closes")
     }
 
