@@ -17,26 +17,26 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 6 | HealthKit write | **Parked** by the user (2026-12-25, see Standing decisions) | n/a | n/a |
 | 7 | Lock Screen rest timer (Live Activity), then progress screens and body weight | Done, installed on iPhone. **Most iPhone checks still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`, `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md` | `a2fb213`, `d756125` |
 | 8 | Direct Muse connector (free-tier cloud inbox) | Done, live on Cloudflare, on iPhone, used with real data. **Part of the manual test still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-26-slice-8-muse-connector-design.md` | `d1caa36` |
-| 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **Built together with slice 13** (the user's order, 2026-12-29). Its brief, `docs/slices/slice-9-brief.md`, will be worked into the slice 13 brief | n/a | n/a |
-| 10 | Cloud backup and restore | **In progress** (2026-12-29), branch `slice-10-backup`. Brief: `docs/slices/slice-10-brief.md` | n/a | n/a |
+| 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **Next, built inside slice 13** (the user's order, 2026-12-29). Its brief, `docs/slices/slice-9-brief.md`, is read together with slice 13's | n/a | n/a |
+| 10 | Cloud backup and restore | Done, on iPhone; the first real backup is in iCloud Drive. One check at the next gym workout (see Open follow-ups) | `docs/superpowers/specs/2026-12-28-slice-10-backup-design.md` | `19fa1f1` |
 | 11 | Known issues: go through the backlog's defects and missing tests | **Last**, after 14. Brief not written | n/a | n/a |
-| 12 | Gym fixes: one "Rest over" instead of two, a countdown for treadmill and other cardio, less tapping on the Watch | **Started next to slice 10** (2026-12-29), in the folder `kp_movemate-slice-12`; merged after it. Brief: `docs/slices/slice-12-brief.md` | n/a | n/a |
-| 13 | New look for the whole app, with a muscle map | **After slice 12, together with slice 9.** Brief not written. Notes below, "Slice 13" | n/a | n/a |
+| 12 | Gym fixes: one alert when a rest ends, a countdown for treadmill and other cardio, Watch settings | Done, on iPhone, **not yet used in a gym workout** (see Open follow-ups) | `docs/superpowers/specs/2026-12-29-slice-12-gym-fixes-design.md` | in `f634dbe` |
+| 13 | New look for the whole app, with a muscle map, and the Plan tab (slice 9) | **Next.** Brief: `docs/slices/slice-13-brief.md` | n/a | n/a |
 | 14 | Many more exercises, and our own animations with the target muscles highlighted (with a skill to make them) | **After slice 13.** Brief not written. Notes below, "Slice 14" | n/a | n/a |
 
 ## The plan from here (agreed with the user, 2026-12-29)
 
 Slices may run side by side when each has its own folder and simulator (2026-12-29). They are merged one at a time, in this order, and the iPhone is used by one at a time. After each one the coordinator checks the hand-off and writes the next brief.
 
-1. **Slice 10, backup.** In progress. Afterwards the user's data is safe on iCloud Drive.
-2. **Slice 12, gym fixes.** One notice when a rest ends, a countdown for the treadmill, fewer touches on the Watch.
-3. **Slices 13 and 9, the new look.** Research on the web, a few clearly different directions for the user to choose from (they like Hevy), then mockups. Then the muscle map, and the Plan tab changes in the new style: no "+", a clear Muse button, completed days and next workout, calendar.
+1. **Slice 10, backup.** Done 2026-12-29.
+2. **Slice 12, gym fixes.** Done 2026-12-29. Seeing the time left on the Watch still takes the Digital Crown while Apple's Workout app is in front; no setting was found that changes this.
+3. **Slices 13 and 9, the new look. Next.** Research on the web, a few clearly different directions for the user to choose from (they like Hevy), then mockups. Then the muscle map, and the Plan tab changes in the new style: no "+", a clear Muse button, completed days and next workout, calendar.
 4. **Slice 14, exercises and animations.**
    - A: a trial of 3 animations. The user says whether they like the style; if not, the animations stop here and B goes on.
    - B: a much larger exercise list, each with 2 "do" and 2 "avoid" tips and a YouTube video.
    - C: the skill, then animations for all exercises in batches, each checked by a separate Claude reviewer.
 5. **Slice 11, known issues.** Last, because the new look changes many of the same screens.
-6. **The user's manual tests** from all slices, in one go. Alerts and Muse will partly be tested by normal gym sessions before that.
+6. **No manual test sessions (user, 2026-12-29).** Slices are tested on simulators, and the user's normal gym workouts are the final check. The open checks below are things to notice, not a session to plan.
 
 Along the way, for the user: renew the app every week, register the Watch on a borrowed Mac when one is available, and look at Cloudflare's computing time in mid to late January 2027.
 
@@ -47,6 +47,10 @@ Along the way, for the user: renew the app every week, register the Watch on a b
   - phone → Watch updates, which the simulator couldn't test.
   - Skip on the Lock Screen card may reach the Watch late, so it could buzz for a skipped rest; and whether the card should still show on the Watch next to our own app (slice 7 hand-off);
   - whether the rest buzz arrives while Apple's Workout app is running on the Watch. The user starts it at every session.
+- **At the next gym workout (slices 10 and 12), train as usual and notice:**
+  - each rest ends with one alert, not two, and it is felt on the Watch;
+  - the treadmill countdown runs with the phone locked and says "Walk done" once;
+  - after Finish, lock the phone at once. Later, History > Backup shows that workout as the last backup.
 - **Finish the slice 8 checks on the iPhone** (unticked in the README, "Manual test — slice 8"). Connecting, Muse reading the plan and last workout, the history import, a plan change applying by itself, and Undo passed on 2026-12-26. The ones that matter most:
   - finish a real workout and lock the phone at once: Muse knows it without the app being opened again;
   - finish a workout in airplane mode, then come back online;
@@ -54,12 +58,11 @@ Along the way, for the user: renew the app every week, register the Watch on a b
   - removing a day, with both Remove and Keep.
 - **Check Cloudflare's computing time again in mid to late January 2027** (Worker → Metrics → CPU time). On day one 99% of requests stayed under 7.3 ms of the 10 ms allowed; it may rise as the history grows. What to do if it climbs: `docs/slices/slice-8-handoff.md`.
 - **Do the slice 7 checks on the iPhone.** The user first used the app in the gym on 2026-12-29 and reported three things (slice 12), not these checks one by one. Full lists in the README, "Manual test — slice 7". The ones that matter most:
-  - exactly one "Rest over" with the Watch on, with it off, and with Apple's Workout app running;
   - no "Rest over" after tapping Skip on the locked phone;
   - the card on the Watch: readable, up to date, and not taking the screen from Apple's Workout app;
   - finishing, discarding or force-quitting leaves no old card behind;
   - Progress matches History, also after a workout is edited or deleted; charts scroll and can be tapped; body weight can be added, corrected and deleted.
-- **Renew the app's signing before 2 January 2027, about 11:36 am India time,** then weekly. The user says "renew the app" (skill `renewing-the-iphone-app`).
+- **Renew the app's signing before Tuesday 5 January 2027, 18:39 India time,** from `main`, then weekly. The user says "renew the app" (skill `renewing-the-iphone-app`).
 - **Finish the slice 5 checks on the iPhone** (unticked in the README's slice 5 lists). Memory passed on 2026-12-25 (17 videos). Still open: music while a video plays; auto-lock after a pause and after closing the sheet; "Find on YouTube" for an exercise with no guide; Play with the video half off screen; a Muse file opened over the tips; editing a finished workout; VoiceOver.
 - **Finish the slice 2b checks on the iPhone** (unticked in the README's slice 2b list): edit a day while its workout is open; import a Muse plan after hand edits; open a Muse file while the editor is open; VoiceOver and the largest text size.
 
@@ -69,7 +72,7 @@ Along the way, for the user: renew the app every week, register the Watch on a b
 - The native Watch app is a must-have; Live Activity and notification mirroring are only stopgaps.
 - Free Apple account: weekly renewal accepted (a plain reinstall doesn't renew; use the skill). Time-sensitive notifications are impossible; README has the Focus workaround.
 - Plan editor (2b): each change saves at once, with no Cancel or undo. Exercises can't be renamed or created in the app. The editor's limits don't apply to Muse files, and imports don't warn about hand edits (2026-12-25).
-- Lock Screen card: shown for the whole workout, put back if swiped away, and Skip is its only button. It adds no alert: "Rest over" is the one signal, and every rest's end must be heard or felt (2026-12-25).
+- Lock Screen card: shown for the whole workout, put back if swiped away, and Skip is its only button. "Rest over" is the one signal, and every rest's end must be heard or felt (2026-12-25). Since slice 12 the card itself gives that alert; the notification is only the fallback.
 - Progress: clean screens and nothing that needs explaining. No estimated strength number is shown or spoken. Dates from another year show their year (2026-12-26).
 - **Muse's plans apply by themselves**, never during a workout, with one Undo for the last update. Removing a day asks first. This replaced "always preview" from the slice 8 brief (2026-12-26).
 - Muse connects over MCP only, so other AI apps can be added later. It may read workouts, notes, plan, body weight and waist, and can't change the history. Switching sharing off only pauses it; the inbox keeps its data (2026-12-26).
@@ -81,25 +84,18 @@ Along the way, for the user: renew the app every week, register the Watch on a b
 - **Apple Health (slice 6) is parked.** The user starts Apple's Workout app on the Watch for the whole session, so saving a second workout would duplicate it (2026-12-25). Confirmed on 2026-12-29: they don't want to stop using it for any session, so our app must not start its own workout session on the Watch.
 - **Demo videos stream from YouTube** (ads accepted); nothing is stored in the app. Each exercise has 2 "do" and 2 "avoid" tips that work offline, and a "Find on YouTube" button. We choose the videos (views, length, one channel if possible) without waiting for the user's approval (2026-12-25).
 - **Adding an exercise in a new app version:** we research it and add its tips and video. Many more exercises come with slice 14.
+- **No manual test sessions** (2026-12-29): simulators first, then normal gym workouts.
+- **Backup** (slice 10): readable files without a password, the newest 30 kept, restore only in a new or reinstalled app, never over the user's data.
+- **Cardio countdown** (slice 12): the end never ticks the row; the user does.
 - Simulators slow this Mac down: boot them only for a specific check and shut them down straight after. No need to ask first (2026-12-26).
 
 ## Backlog (picked up only when the user says so)
-
-**Slice 10: cloud backup of workouts.** Asked for on 2026-12-26 as its own slice. Until it ships the only full copy of their data is inside the app on the iPhone; the Muse inbox follows the phone and isn't a backup.
-- Idea: after every finished workout, save a full backup file to a folder the user picks once in iCloud Drive, and keep the last few. "Restore from backup" brings back workouts, plan and body weight on a new phone.
-- iCloud sync (CloudKit) needs the paid account. Saving to a picked folder hasn't been tried on the iPhone. Details in `docs/slices/slice-7-handoff.md`, "Suggested next".
-
-**Slice 12: from the user's first gym session (2026-12-29).**
-- **Two notices when a rest ends.** The Lock Screen card stays on 0:00 with the next set, and "Rest over" below it names the same set. The user wants one: the timer turning into the next-exercise notice. The app is paused on a locked phone, so it can't change the card at that moment. To try on the iPhone first: ActivityKit can schedule a card with its own alert for a set time (`request(…alertConfiguration:start:)`), while the resting card is ended with a removal time. A scheduled card can only be requested with the app on screen, or from a Live Activity button, so ticks from the Watch need another answer. "Exactly one alert, always heard or felt" still holds.
-- **Cardio countdown.** Treadmill and other cardio rows have only a minutes box and a tick; `RestRules` starts no timer for them. The user wants to start a countdown from the row's minutes and be told when it ends, also with the phone locked. To settle: whether the end ticks the row, pausing, and stopping early.
-- **The Watch keeps showing Apple's Workout app,** so the timer or next set takes 2 or 3 touches. **Decided by the user (2026-12-29): Apple's Workout app keeps running in every session; our app never replaces it.** So Apple's screen stays in front, and the goal is only fewer touches and a rest end that is felt without looking. To check on the user's Watch: the Live Activity settings for our app (Watch app on the iPhone, Smart Stack), and later, once the Watch is registered, our own Watch app's buzz while Apple's app runs.
-- AlarmKit was looked at: its alert breaks through silent mode and shows on the Watch, but has to be stopped by hand. Perhaps right for the treadmill, too much for every rest.
 
 **Slice 13: the look (user, 2026-12-29).** "Fine and easy to use", but no wow; it should look like an app people would pay for.
 - **Muscle map:** show which muscles were trained on a day and highlight them on a body, from that day's workouts. Every exercise already has `primaryMuscles` (20 names in the seed plan, without cardio), but no secondary muscles. Muse can add other names, so an unknown one needs a fallback. The body drawing must be our own or freely licensed.
 - **Seen by the coordinator:** the exercise pictures come from two sources with different styles, and some have an unconfirmed licence. One accent colour and similar dark cards everywhere.
 - **The user likes Hevy's interface** and has no other picture of a good look in mind. The slice starts with research on the web: show them a few clearly different directions to choose from, then mockups.
-- Body drawings under the MIT licence exist (for example `react-native-body-highlighter`, `Jsplice/MuscleMap`). Only their shapes would be used, not the packages. Check the licence files first.
+- Body drawings under the MIT licence exist (for example `react-native-body-highlighter`, `Jsplice/MuscleMap`). Only their shapes would be used, not the packages. Licences checked 2026-12-29: both MIT; `MuscleMap` separates muscles more finely.
 - Still holds: clean screens, nothing that needs explaining, mockups approved first, $0, Apple frameworks, light on memory.
 
 **Slice 14: exercise animations (user, 2026-12-29).** Short loops that show how an exercise is done and highlight the muscles it targets, like Hevy's. The user wants a project skill that makes new ones faster, and a check of each one against the exercise's name and description.
@@ -117,6 +113,19 @@ Along the way, for the user: renew the app every week, register the Watch on a b
 
 **Slice 11 takes the defects and missing tests from the lists below.** Reading Apple Health stays in the backlog until the user picks it. The equipment variants moved to slice 14.
 
+From slice 12 (more under "Known limits" in its hand-off):
+- A failed save while finishing can leave a rest running into the next workout.
+- A crash at the exact moment a rest is being set can lose one alert.
+- Completing a restore at launch can leave one stray notification.
+- Three joins between slices 10 and 12 have no tests of their own.
+- Only once our Watch app is on the real Watch: old numbers on the card after a mid-rest edit, a possible double alert if a message to the Watch fails, a lost "Walk done" if the walk ends during a rest started on the Watch, and the phone's card staying on 0:00 after such a rest.
+
+From slice 10 (more under "Known limits" in its hand-off):
+- iCloud Drive off or signed out probably shows as "Something went wrong" instead of naming the cause.
+- After the iPhone's clock was set forward once, more than 30 backups can stay. Nothing is lost.
+- The UI test `testFinishedWorkoutIsBackedUp` could fail on a slow computer: it doesn't wait for the new backup.
+- `RestoreModel`'s rarer pages were tried only by hand.
+
 From slice 8 (rarer cases are under "Known limits" in its hand-off):
 - Undo goes back one Muse update only.
 - Undoing a history import, importing it again and then undoing a Muse update can leave an exercise in the library twice. No sets are lost.
@@ -126,7 +135,6 @@ From slice 8 (rarer cases are under "Known limits" in its hand-off):
 - The UI test `testRefusedDayNameAsksAgain` fails now and then; it did before slice 8.
 
 From slice 7:
-- If a rest ends with the phone locked, the card stays on 0:00.
 - iOS stops updating the card after 8 hours. If Live Activities are then turned off and another workout is started, the old card can stay.
 - A tap on the card while a dialog is open: what iOS does is unknown.
 - `ActivityCardPresenter`, the part that talks to iOS, has no unit tests.
