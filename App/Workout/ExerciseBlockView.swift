@@ -278,12 +278,10 @@ struct ExerciseBlockView: View {
 
     private var setsLine: String? { PlanSummary.setsLine(for: item) }
 
-    /// The row to do next: the first unticked one after the last ticked one, or else the first unticked one, as in
-    /// `SetQueue`. Only its look depends on it.
+    /// The row to do next. Only its look and its VoiceOver hint depend on it.
     private func nextRowID(in rows: [WorkoutSet]) -> UUID? {
         guard mode == .live else { return nil }
-        let afterLastTick = rows.lastIndex(where: \.isCompleted).map { $0 + 1 } ?? 0
-        return (rows[afterLastTick...].first { !$0.isCompleted } ?? rows.first { !$0.isCompleted })?.id
+        return SetQueue.nextRow(in: rows, isTicked: \.isCompleted).map { rows[$0].id }
     }
 
     /// Unilateral strength exercises log a left and a right row per set.

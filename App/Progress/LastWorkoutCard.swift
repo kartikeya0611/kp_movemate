@@ -41,6 +41,8 @@ struct LastWorkoutCard: View {
                                 .fontWeight(.bold)
                                 .foregroundStyle(Theme.warm)
                         }
+                        // Stays on one line beside the name, which wraps instead.
+                        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
                     }
                 }
                 .buttonStyle(.plain)

@@ -53,7 +53,7 @@ struct CalendarWorkoutRow: View {
     private var picture: some View {
         let parts = TrainedParts.parts(in: [workout], targets: BodyLibrary.targets)
         if parts.isEmpty {
-            Image(systemName: symbol)
+            Image(systemName: EquipmentSymbol.name(for: workout))
                 .font(.title3)
                 .foregroundStyle(Theme.secondaryText)
                 .frame(width: 44, height: 64)
@@ -62,13 +62,6 @@ struct CalendarWorkoutRow: View {
             BodyThumbnail(
                 parts: parts, side: BodyCrop.side(for: parts), crop: .whole, size: CGSize(width: 44, height: 64))
         }
-    }
-
-    private var symbol: String {
-        let exercises = workout.sortedExercises.compactMap { $0.isAlive ? $0.exercise : nil }
-        // A walk before the weights doesn't make it a walk.
-        let exercise = exercises.first { $0.kind != .cardio } ?? exercises.first
-        return EquipmentSymbol.name(for: exercise?.equipment ?? "")
     }
 
     /// "8:10 AM · 58 min · 21 sets"; cardio on its own has no sets to count.

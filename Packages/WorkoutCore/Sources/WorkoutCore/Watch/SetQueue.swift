@@ -73,11 +73,11 @@ public enum SetQueue {
 
     /// Where the current set is: the index of its exercise and of its row.
     private static func currentPosition(in slots: [WorkoutSnapshot.Slot]) -> (slot: Int, row: Int)? {
-        if let latest = latestTickedSlot(in: slots), let row = nextRow(in: slots[latest]) {
+        if let latest = latestTickedSlot(in: slots), let row = nextRow(in: slots[latest].rows, isTicked: isTicked) {
             return (latest, row)
         }
         for (index, slot) in slots.enumerated() {
-            if let row = nextRow(in: slot) {
+            if let row = nextRow(in: slot.rows, isTicked: isTicked) {
                 return (index, row)
             }
         }
@@ -95,11 +95,14 @@ public enum SetQueue {
         return latest?.index
     }
 
-    /// The first unticked row after the last ticked one; if there is none, the first unticked row.
-    private static func nextRow(in slot: WorkoutSnapshot.Slot) -> Int? {
-        let rows = slot.rows
-        let afterLastTick = rows.lastIndex { $0.completedAt != nil }.map { $0 + 1 } ?? 0
-        return rows[afterLastTick...].firstIndex { $0.completedAt == nil }
-            ?? rows.firstIndex { $0.completedAt == nil }
+    private static func isTicked(_ row: WorkoutSnapshot.Row) -> Bool {
+        row.completedAt != nil
+    }
+
+    /// The row to do next in one exercise: the first unticked one after the last ticked one; if there is none, the
+    /// first unticked one. Nil when every row is ticked.
+    public static func nextRow<Row>(in rows: [Row], isTicked: (Row) -> Bool) -> Int? {
+        let afterLastTick = rows.lastIndex(where: isTicked).map { $0 + 1 } ?? 0
+        return rows[afterLastTick...].firstIndex { !isTicked($0) } ?? rows.firstIndex { !isTicked($0) }
     }
 }

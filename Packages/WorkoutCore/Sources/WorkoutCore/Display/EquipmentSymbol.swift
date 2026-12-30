@@ -11,4 +11,13 @@ public enum EquipmentSymbol {
         default: "dumbbell.fill" // dumbbell, ez bar, smith machine and anything unknown
         }
     }
+
+    /// For a workout without a muscle to show: its first exercise that isn't cardio, or else its first one.
+    /// A walk before the weights doesn't make it a walk. Only for a workout that is alive.
+    @MainActor
+    public static func name(for workout: Workout) -> String {
+        let exercises = workout.sortedExercises.compactMap { $0.isAlive ? $0.exercise : nil }.filter(\.isAlive)
+        let exercise = exercises.first { $0.kind != .cardio } ?? exercises.first
+        return name(for: exercise?.equipment ?? "")
+    }
 }
