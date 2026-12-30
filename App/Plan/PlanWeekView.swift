@@ -58,8 +58,12 @@ struct PlanWeekView<Notices: View>: View {
         .safeAreaInset(edge: .bottom) {
             PlanBottomBar(next: week.next)
         }
-        // Whatever ends the view or changes this also ends the waiting inside.
-        .task(id: Run(isSeen: appState.planIsInView && scenePhase != .background, isStill: isStill)) {
+        // Whatever ends the view or changes this also ends the waiting inside. `new` stays the same when `coming` begins
+        // to move.
+        .task(id: Run(
+            isSeen: appState.planIsInView && scenePhase != .background, isStill: isStill,
+            new: coming ?? motion?.filling)
+        ) {
             await play(coming, nextParts: nextParts)
         }
     }
@@ -69,6 +73,9 @@ struct PlanWeekView<Notices: View>: View {
     private struct Run: Equatable {
         let isSeen: Bool
         let isStill: Bool
+        /// So that it also starts for a workout finished while Plan is seen, and starts anew if what will fill changes
+        /// before it does.
+        let new: Set<BodyPart>?
     }
 
     /// Whether to show the end without moving.
@@ -91,15 +98,18 @@ struct PlanWeekView<Notices: View>: View {
 
     private func play(_ coming: Set<BodyPart>?, nextParts: Set<BodyPart>) async {
         guard appState.planIsInView, scenePhase != .background else { return }
-        // Once, whatever comes in between.
-        appState.planShowsFinished()
-        guard let coming, !(coming.isEmpty && nextParts.isEmpty) else { return }
-        // First as it was before the workout.
-        let pause = 0.4
-        let motion = BodyMotion(filling: coming, outlined: nextParts, start: .now + pause)
+        guard let coming, !(coming.isEmpty && nextParts.isEmpty) else {
+            appState.planShowsFinished()
+            return
+        }
+        // First as it was before the workout. What comes in between, a file or a tap on a card, leaves it for later.
+        guard (try? await Task.sleep(for: .seconds(0.4))) != nil else { return }
+        // Together: from here on it doesn't come again.
+        let motion = BodyMotion(filling: coming, outlined: nextParts, start: .now)
         self.motion = motion
+        appState.planShowsFinished()
         do {
-            try await Task.sleep(for: .seconds(pause + motion.length))
+            try await Task.sleep(for: .seconds(motion.length))
             withAnimation(.easeOut(duration: 0.3)) { self.motion = nil }
         } catch {
             // Another tab, a page or a sheet, or the app was left. By now the next run may have begun.
