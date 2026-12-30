@@ -103,6 +103,17 @@ struct MuscleSetsTests {
         result.rows.first { $0.muscle == muscle }?.sets
     }
 
+    @Test func theIntervalRunsFromAMondayToTheNextOne() throws {
+        let week = MuscleSets.interval(.thisWeek, now: now, calendar: calendar)
+        let fourWeeks = MuscleSets.interval(.fourWeeks, now: now, calendar: calendar)
+        let may25 = try #require(calendar.date(from: DateComponents(year: 2026, month: 5, day: 25)))
+
+        #expect(week.start == (try june(15, 0)))
+        #expect(week.end == (try june(22, 0)))
+        #expect(fourWeeks.start == may25)
+        #expect(fourWeeks.end == week.end)
+    }
+
     @Test func aSetForSeveralPartsCountsOnceForTheMuscle() {
         let result = count([log(exercise("chest"), normalSets(3))])
 

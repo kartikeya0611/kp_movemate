@@ -9,7 +9,7 @@ public struct MuscleSets {
         /// This week and the three before it.
         case fourWeeks
 
-        var weeks: Int {
+        nonisolated var weeks: Int {
             switch self {
             case .thisWeek: 1
             case .fourWeeks: 4
@@ -31,6 +31,14 @@ public struct MuscleSets {
         public let parts: [Part]
     }
 
+    /// The weeks of `range`: from a Monday at 0:00 to the Monday after `now`, which is not part of it.
+    public nonisolated static func interval(_ range: Range, now: Date, calendar: Calendar = .current) -> DateInterval {
+        let firstDay = calendar.date(byAdding: .day, value: -7 * (range.weeks - 1), to: now) ?? now
+        return DateInterval(
+            start: CalendarWeek.interval(containing: firstDay, calendar: calendar).start,
+            end: CalendarWeek.interval(containing: now, calendar: calendar).end)
+    }
+
     /// Sets a week of every part that got any.
     public let perPart: [BodyPart: Double]
     /// Most sets first, ties in the order of `Muscle.allCases`; none without sets.
@@ -45,7 +53,12 @@ public struct MuscleSets {
     ) {
         var partCounts: [BodyPart: Int] = [:]
         var muscleCounts: [Muscle: Int] = [:]
-        for workout in Self.workouts(workouts, in: range, now: now, calendar: calendar) {
+        let interval = Self.interval(range, now: now, calendar: calendar)
+        let inRange = workouts.filter {
+            // Not `interval.contains`: that would take the next Monday at 0:00 too.
+            $0.isAlive && $0.isFinished && $0.startedAt >= interval.start && $0.startedAt < interval.end
+        }
+        for workout in inRange {
             for set in CountedSet.all(in: workout) {
                 let parts = set.parts(targets: targets)
                 for part in parts {
@@ -81,15 +94,6 @@ public struct MuscleSets {
         case ..<5: 1
         case ..<8: 2
         default: 3
-        }
-    }
-
-    private static func workouts(
-        _ workouts: [Workout], in range: Range, now: Date, calendar: Calendar
-    ) -> [Workout] {
-        (0..<range.weeks).flatMap { weeksBack in
-            let day = calendar.date(byAdding: .day, value: -7 * weeksBack, to: now) ?? now
-            return WeekProgress.finished(workouts, inWeekOf: day, calendar: calendar)
         }
     }
 }

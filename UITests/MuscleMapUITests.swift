@@ -40,9 +40,12 @@ final class MuscleMapUITests: XCTestCase {
             + "quads, hamstrings, glutes, inner thighs, calves"
         XCTAssertTrue(element(rest, in: app).exists, rest)
 
+        let caption = app.staticTexts["Average sets a week"]
+        XCTAssertFalse(caption.exists, "this week's numbers aren't averages")
         app.buttons["4 weeks"].tap()
-        XCTAssertTrue(element("Lats, 2.3 sets", in: app).waitForExistence(timeout: 5), "a week on average")
-        XCTAssertTrue(element("Forearms, 0.5 sets", in: app).exists)
+        XCTAssertTrue(caption.waitForExistence(timeout: 5), "the page says the numbers are averages")
+        XCTAssertTrue(element("Lats, 2.3 sets a week", in: app).waitForExistence(timeout: 5), "a week on average")
+        XCTAssertTrue(element("Forearms, 0.5 sets a week", in: app).exists)
         XCTAssertTrue(element("Not trained in 4 weeks, Chest, ", in: app).exists)
     }
 

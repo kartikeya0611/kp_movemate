@@ -15,11 +15,19 @@ struct MuscleMapView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                Picker("Range", selection: $range) {
-                    Text("This week").tag(MuscleSets.Range.thisWeek)
-                    Text("4 weeks").tag(MuscleSets.Range.fourWeeks)
+                VStack(spacing: 6) {
+                    Picker("Range", selection: $range) {
+                        Text("This week").tag(MuscleSets.Range.thisWeek)
+                        Text("4 weeks").tag(MuscleSets.Range.fourWeeks)
+                    }
+                    .pickerStyle(.segmented)
+                    if range == .fourWeeks {
+                        Text("Average sets a week")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.secondaryText)
+                            .multilineTextAlignment(.center)
+                    }
                 }
-                .pickerStyle(.segmented)
                 if let totals {
                     MuscleMapContent(totals: totals)
                 }
@@ -38,13 +46,12 @@ struct MuscleMapView: View {
         .onChange(of: range, read)
     }
 
-    /// Fetches only the range's workouts. Earlier totals stay on screen if reading fails.
+    /// Fetches only the range's workouts. If reading fails, earlier totals of this range stay on screen.
     private func read() {
         let now = Date.now
-        let weeksBack = range == .thisWeek ? 0 : 3
-        let firstDay = Calendar.current.date(byAdding: .day, value: -7 * weeksBack, to: now) ?? now
-        let start = CalendarWeek.interval(containing: firstDay).start
-        let end = CalendarWeek.interval(containing: now).end
+        let interval = MuscleSets.interval(range, now: now)
+        let start = interval.start
+        let end = interval.end
         do {
             let workouts = try modelContext.fetch(FetchDescriptor<Workout>(predicate: #Predicate {
                 $0.finishedAt != nil && $0.startedAt >= start && $0.startedAt < end
@@ -57,6 +64,8 @@ struct MuscleMapView: View {
             hasFailed = false
         } catch {
             Logger.workout.error("Couldn't load the muscle map: \(String(describing: error), privacy: .public)")
+            // Another range's numbers must not stay under this one.
+            if totals?.range != range { totals = nil }
             hasFailed = true
         }
     }
@@ -83,7 +92,7 @@ private struct MuscleMapContent: View {
                 count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
             LazyVGrid(columns: columns, spacing: 0) {
                 ForEach(totals.sets.rows) { row in
-                    MuscleSetRow(row: row)
+                    MuscleSetRow(row: row, isAverage: totals.range == .fourWeeks)
                 }
             }
             if !totals.sets.notTrained.isEmpty {
@@ -108,12 +117,12 @@ private struct MuscleMapContent: View {
 
     /// The muscles the plan trains that got no set, as one sentence: "Quads, glutes".
     private var notTrained: some View {
-        let names = totals.sets.notTrained.map { $0.name.lowercased() }.joined(separator: ", ")
+        let names = Muscle.words(for: Set(totals.sets.notTrained.flatMap(\.parts)))
         return VStack(alignment: .leading, spacing: 2) {
             Text(totals.range == .thisWeek ? "Not trained yet this week" : "Not trained in 4 weeks")
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)
-            Text(names.prefix(1).uppercased() + names.dropFirst())
+            Text(names.firstCapitalised)
                 .font(.headline)
                 .foregroundStyle(Theme.bright)
         }

@@ -24,17 +24,9 @@ struct MuscleMapBody: View {
             return step > 0 ? Self.stepColours[step - 1] : nil
         }
         VStack(spacing: 8) {
-            // Sized and overlapped as on the Plan tab.
-            HStack(spacing: -56) {
-                BodyView(side: .front, colours: colours)
-                BodyView(side: .back, colours: colours)
-            }
-            .frame(height: 330)
-            .padding(.horizontal, -40)
-            .padding(.top, -16)
-            .padding(.bottom, -23)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken)
+            BodyPair(colours: colours)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken)
             if showsLegend {
                 // A key to the colours; each row says its number, so VoiceOver has no use for it.
                 ViewThatFits(in: .horizontal) {
