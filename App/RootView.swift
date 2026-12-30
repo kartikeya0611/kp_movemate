@@ -4,7 +4,8 @@ import SwiftUI
 import WorkoutCore
 
 /// The app's three tabs, or `RestoreView` in their place: in a new app, which asks whether to restore a backup or start
-/// new, and while the user restores one. Starting new loads Muse's bundled plan and history.
+/// new, and while the user restores one. Starting new loads Muse's bundled plan and history. After a workout, `FinishView`
+/// covers the tabs.
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
@@ -22,6 +23,14 @@ struct RootView: View {
         ZStack {
             if appState.holdsUserData {
                 tabs
+                    .allowsHitTesting(!appState.finishCoversTabs)
+                    .accessibilityHidden(appState.finishCoversTabs)
+                // Not a cover of its own: it must already be there when the workout screen slides away.
+                if appState.finishCoversTabs {
+                    FinishView(summary: appState.finished, done: appState.closeFinished) {
+                        appState.openFinishedInHistory(in: modelContext)
+                    }
+                }
             } else if let backupController, !isStartingNewByItself {
                 RestoreView(model: RestoreModel(
                     appState: appState, backupController: backupController, context: modelContext,

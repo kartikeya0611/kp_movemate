@@ -97,7 +97,8 @@ public enum ProgressReader {
                 id: exercise.id,
                 name: exercise.name,
                 result: progress.resultText(session),
-                gain: progress.gain(from: before, to: session)
+                gain: progress.gain(from: before, to: session),
+                count: progress.count(from: before, to: session)
             ))
         }
         return records

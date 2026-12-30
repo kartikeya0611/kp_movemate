@@ -134,6 +134,7 @@ final class BackupUITests: XCTestCase {
         if lastBackup.contains(String(format: ":%02d", minute)) { Thread.sleep(forTimeInterval: Double(secondsLeft)) }
 
         app.finishWorkout()
+        app.leaveFinishScreen(by: "See workout")
         XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5), "the workout screen closes")
     }
 

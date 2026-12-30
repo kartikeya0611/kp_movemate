@@ -88,5 +88,27 @@ struct FinishSummaryTests {
 
         #expect(result.muscles.isEmpty)
         #expect(result.setCount == 1)
+        #expect(result.isCardioOnly)
+
+        addSlot(ctx, exercise("something else"), to: workout, sets: normalSets(1))
+        #expect(!summary(workout).isCardioOnly)
+    }
+
+    /// Every muscle must be seen on the side it is best shown on.
+    @Test(arguments: [
+        ([], []),
+        (["chest", "front shoulder", "side shoulder"], [.front]),
+        (["lats", "upper back"], [.back]),
+        (["chest", "triceps"], [.front, .back]),
+        (["lats", "forearms"], [.front, .back]),
+        (["calves"], [.back]),
+    ] as [([String], [BodySide])])
+    func itShowsTheSidesWithTrainedMuscles(muscles: [String], sides: [BodySide]) {
+        let workout = emptyWorkout(ctx, at: start)
+        for muscle in muscles {
+            addSlot(ctx, exercise(muscle), to: workout, sets: normalSets(1))
+        }
+
+        #expect(summary(workout).sides == sides)
     }
 }

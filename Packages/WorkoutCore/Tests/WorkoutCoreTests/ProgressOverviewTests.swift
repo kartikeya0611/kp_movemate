@@ -133,7 +133,9 @@ struct ProgressOverviewTests {
 
         let records = try #require(try read().lastWorkout).records
 
-        #expect(records == [.init(id: press.id, name: "Test Press", result: result, gain: gain)])
+        let count = try #require(records.first?.count)
+        #expect(records == [.init(id: press.id, name: "Test Press", result: result, gain: gain, count: count)])
+        #expect(count.text(at: 1) == result)
     }
 
     @Test func theGainIsOverTheBestBeforeNotTheTimeBefore() throws {
@@ -141,7 +143,9 @@ struct ProgressOverviewTests {
         log(press, daysAgo(10), [(40, 10)])
         log(press, daysAgo(1), [(62.5, 10)])
 
-        #expect(try read().lastWorkout?.records.map(\.gain) == ["+2.5 kg"])
+        let records = try read().lastWorkout?.records
+        #expect(records?.map(\.gain) == ["+2.5 kg"])
+        #expect(records?.map { $0.count?.text(at: 1) } == records?.map(\.result))
     }
 
     @Test func theFirstTimeWithWeightIsARecordOverNone() throws {

@@ -19,6 +19,12 @@ public struct FillSchedule: Hashable, Sendable {
         Double(index) * step
     }
 
+    /// How full a muscle is at `time`, from 0 to 1. It fills quickly at first and slows down.
+    public func level(_ index: Int, at time: Double) -> Double {
+        let left = 1 - min(max((time - start(index)) / Self.fill, 0), 1)
+        return 1 - left * left * left
+    }
+
     /// When the last muscle is full; 0 without muscles.
     public var end: Double {
         // Adding up can come out a hair over the limit.

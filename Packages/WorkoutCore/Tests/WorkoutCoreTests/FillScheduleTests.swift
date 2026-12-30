@@ -29,4 +29,23 @@ struct FillScheduleTests {
         #expect(schedule.end <= 4)
         #expect(schedule.end > 3.999)
     }
+
+    @Test func aMuscleIsEmptyBeforeItsTurnAndFullAfterIt() {
+        let schedule = FillSchedule(count: 3)
+        #expect(schedule.level(1, at: 0) == 0)
+        #expect(schedule.level(1, at: schedule.start(1)) == 0)
+        let early = schedule.level(1, at: schedule.start(1) + 0.2)
+        let late = schedule.level(1, at: schedule.start(1) + 0.6)
+        #expect(0 < early && early < late && late < 1)
+        #expect(schedule.level(1, at: schedule.start(1) + FillSchedule.fill) > 0.999_999)
+        #expect(schedule.level(1, at: 100) == 1)
+    }
+
+    @Test(arguments: [1, 5, 18])
+    func atTheEndEveryMuscleIsFull(count: Int) {
+        let schedule = FillSchedule(count: count)
+        for index in 0..<count {
+            #expect(schedule.level(index, at: schedule.end) > 0.999_999)
+        }
+    }
 }

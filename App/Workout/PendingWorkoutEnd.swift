@@ -1,7 +1,8 @@
 import Foundation
 import WorkoutCore
 
-/// How the user ended the active workout; carried out after its screen closes (see `AppState.pendingEnd`).
+/// How the user ended the active workout; carried out after its screen closes (see `AppState.pendingEnd`). A finished
+/// workout is then shown on the finish screen.
 enum PendingWorkoutEnd {
     case finish(Workout, at: Date)
     /// Chosen when nothing was ticked. If a set is ticked by the time it is carried out, the workout is finished.

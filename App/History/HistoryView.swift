@@ -3,8 +3,8 @@ import SwiftUI
 import WorkoutCore
 
 /// The History tab: finished workouts, newest first, loaded 20 at a time as you scroll.
-/// Tapping a card opens its detail; Finish on the active workout opens the new workout here. The calendar and the Backup
-/// screen open from the buttons at the top, the Backup screen from the line on the Plan tab too.
+/// Tapping a card opens its detail; "See workout" on the finish screen opens the new workout here. The calendar and the
+/// Backup screen open from the buttons at the top, the Backup screen from the line on the Plan tab too.
 struct HistoryView: View {
     @Environment(AppState.self) private var appState
     /// Nil in previews and in UI tests that aren't about backups. Then there is no Backup button.
@@ -50,7 +50,7 @@ struct HistoryView: View {
         }
     }
 
-    /// Shows the workout Finish just saved, or the Backup screen, on top of the list.
+    /// Shows the workout just finished, or the Backup screen, on top of the list.
     private func openFocus() {
         guard let route = appState.historyFocus else { return }
         appState.historyFocus = nil
