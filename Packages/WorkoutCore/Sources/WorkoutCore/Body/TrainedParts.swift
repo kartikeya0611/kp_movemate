@@ -22,7 +22,7 @@ public enum TrainedParts {
         return parts
     }
 
-    private static func parts(of exercise: Exercise?, targets: MuscleTargets) -> Set<BodyPart> {
+    static func parts(of exercise: Exercise?, targets: MuscleTargets) -> Set<BodyPart> {
         guard let exercise, exercise.isAlive, exercise.kind != .cardio else { return [] }
         return targets.target(for: exercise).parts
     }

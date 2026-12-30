@@ -82,6 +82,18 @@ struct ProgressOverviewTests {
         #expect(try read().latestWeightKg == 81.2)
     }
 
+    @Test func theRecordsOfOneWorkoutAreReadByThemselves() throws {
+        log(press, daysAgo(14), [(50, 10)])
+        let middle = log(press, daysAgo(7), [(52.5, 10)])
+        log(press, daysAgo(1), [(55, 10)])
+        try ctx.save()
+
+        let records = try ProgressReader.records(of: middle, in: ctx)
+
+        #expect(records.map(\.gain) == ["+2.5 kg"])
+        #expect(records.map(\.result) == ["52.5 kg × 10"])
+    }
+
     @Test func theFirstWorkoutHasNoRecords() throws {
         let other = makeExercise("Test Row", in: ctx)
         let walk = makeExercise("Test Walk", muscles: ["cardio"], in: ctx)
