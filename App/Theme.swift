@@ -15,6 +15,8 @@ enum Theme {
     static let control = Color(red: 0x23 / 255, green: 0x2B / 255, blue: 0x35 / 255)
     /// Something on top of a control.
     static let raised = Color(red: 0x2A / 255, green: 0x32 / 255, blue: 0x3D / 255)
+    /// The part of a rest or walk bar already passed, on `control`. White and secondary text stay readable on it.
+    static let countdownFill = Color(red: 0x5A / 255, green: 0x2C / 255, blue: 0x1E / 255)
     /// For things to avoid.
     static let softRed = Color(red: 0xFF / 255, green: 0x8A / 255, blue: 0x7A / 255)
 }
