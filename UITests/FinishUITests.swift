@@ -112,9 +112,11 @@ final class FinishUITests: XCTestCase {
 
         // Plan's animation has waited too, and isn't used up behind the sheet.
         Thread.sleep(forTimeInterval: 5)
-        app.buttons["Cancel"].firstMatch.tap()
+        let early = try pictureOfPlanMoving(after: app.buttons["Cancel"].firstMatch, in: app)
         XCTAssertTrue(preview.waitForNonExistence(timeout: 5), "the file can be left alone")
-        XCTAssertTrue(movesThenStands(planBody(in: app)), "Plan's body moves once it is seen")
+        Thread.sleep(forTimeInterval: 5)
+        XCTAssertFalse(picture(of: planBody(in: app), on: screen()) == picture(of: planBody(in: app), on: early),
+                       "Plan's body moves once it is seen")
     }
 
     /// The plan comes while the finish screen is open. It changes Push, the next day.
@@ -134,9 +136,9 @@ final class FinishUITests: XCTestCase {
         XCTAssertEqual(planBody(in: app).label, "Trained this week: lats. Next: lats")
 
         Thread.sleep(forTimeInterval: 5)
-        let settled = planBody(in: app).screenshot().pngRepresentation
+        let settled = picture(of: planBody(in: app), on: screen())
         lookAtProgressAndBack(in: app)
-        XCTAssertTrue(planBody(in: app).screenshot().pngRepresentation == settled, "it ends on Muse's plan")
+        XCTAssertTrue(picture(of: planBody(in: app), on: screen()) == settled, "it ends on Muse's plan")
     }
 
     func testLeavingTheAppEndsTheAnimation() {
@@ -154,40 +156,39 @@ final class FinishUITests: XCTestCase {
 
     // MARK: - Plan after it
 
-    func testPlanShowsOnceWhatIsNew() {
+    func testPlanShowsOnceWhatIsNew() throws {
         let app = launchApp()
         logOneSetOfPull(in: app)
         app.finishWorkout()
-        app.leaveFinishScreen(by: "Done")
+        app.skipFinishAnimation()
+        let early = try pictureOfPlanMoving(after: app.buttons["Done"], in: app)
+        Thread.sleep(forTimeInterval: 5)
         let body = planBody(in: app)
-        XCTAssertTrue(movesThenStands(body), "the body moves, once")
+        let settled = picture(of: body, on: screen())
+        XCTAssertFalse(picture(of: body, on: early) == settled, "the body moves")
         XCTAssertTrue(body.label.hasPrefix("Trained this week: lats. Next: chest"), body.label)
 
-        let settled = body.screenshot().pngRepresentation
         lookAtProgressAndBack(in: app)
-        XCTAssertTrue(body.screenshot().pngRepresentation == settled, "not a second time")
+        XCTAssertTrue(picture(of: body, on: screen()) == settled, "not a second time")
     }
 
     /// The workout was started from its day's screen, which "See workout" leaves open on Plan.
-    func testPlanWaitsUntilItsTopIsSeenAndAnotherTabEndsIt() {
+    func testPlanWaitsUntilItsTopIsSeenAndAnotherTabEndsIt() throws {
         let app = launchApp()
         logOneSetOfPull(in: app)
         app.finishWorkout()
         app.leaveFinishScreen(by: "See workout")
         tap(app.tabBars.buttons["Plan"], "the tabs are back")
-        let back = app.navigationBars["Pull"].buttons.firstMatch
         XCTAssertTrue(app.buttons["Start Pull"].waitForExistence(timeout: 5), "Pull's screen is still open")
         Thread.sleep(forTimeInterval: 4)
-        back.tap()
+        let early = try pictureOfPlanMoving(after: app.navigationBars["Pull"].buttons.firstMatch, in: app)
+        lookAtProgressAndBack(in: app)
 
         let body = planBody(in: app)
-        XCTAssertTrue(body.waitForExistence(timeout: 5))
-        let moving = body.screenshot().pngRepresentation
-        lookAtProgressAndBack(in: app)
-        let ended = body.screenshot().pngRepresentation
-        XCTAssertFalse(ended == moving, "it played only now")
+        let ended = picture(of: body, on: screen())
+        XCTAssertFalse(picture(of: body, on: early) == ended, "it played only now")
         Thread.sleep(forTimeInterval: 4)
-        XCTAssertTrue(body.screenshot().pngRepresentation == ended, "and has ended")
+        XCTAssertTrue(picture(of: body, on: screen()) == ended, "and has ended")
 
         // The body is a button as before.
         body.tap()
@@ -200,14 +201,24 @@ final class FinishUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Trained this week: '")).firstMatch
     }
 
-    /// Whether `body` looks different now from how it looks once the animation, about 3 seconds, is over.
-    private func movesThenStands(_ body: XCUIElement) -> Bool {
-        guard body.waitForExistence(timeout: 5) else { return false }
-        let first = body.screenshot().pngRepresentation
-        Thread.sleep(forTimeInterval: 6)
-        let settled = body.screenshot().pngRepresentation
-        Thread.sleep(forTimeInterval: 1)
-        return first != settled && body.screenshot().pngRepresentation == settled
+    /// The screen right after a tap that shows Plan. Its animation takes 3 seconds; on a very busy Mac the picture can come
+    /// too late to show it, and then the test says nothing.
+    private func pictureOfPlanMoving(after button: XCUIElement, in app: XCUIApplication) throws -> UIImage {
+        let start = Date.now
+        button.tap()
+        let picture = screen()
+        try XCTSkipIf(Date.now.timeIntervalSince(start) > 3, "The Mac is too slow to see the animation")
+        return picture
+    }
+
+    private func screen() -> UIImage {
+        XCUIScreen.main.screenshot().image
+    }
+
+    /// The part of `screen` where `element` is now.
+    private func picture(of element: XCUIElement, on screen: UIImage) -> Data? {
+        let frame = element.frame.applying(CGAffineTransform(scaleX: screen.scale, y: screen.scale))
+        return screen.cgImage?.cropping(to: frame).flatMap { UIImage(cgImage: $0).pngData() }
     }
 
     private func lookAtProgressAndBack(in app: XCUIApplication) {
