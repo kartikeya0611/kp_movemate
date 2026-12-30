@@ -44,7 +44,7 @@ struct ProgressExerciseList: View {
                             } detail: {
                                 Text("Not done yet")
                                     .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Theme.secondaryText)
                             }
                         }
                     }

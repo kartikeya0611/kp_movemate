@@ -15,27 +15,31 @@ struct LastWorkoutCard: View {
         let shown = showsAll ? records : Array(records.prefix(3))
         VStack(alignment: .leading, spacing: 2) {
             Text("Last workout · \(workout.title), \(ProgressFormat.weekday(workout.date, now: now))")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondaryText)
             Text(headline)
-                .font(.title2.bold())
+                .font(.title.bold())
                 .accessibilityAddTraits(.isHeader)
             if records.isEmpty {
                 Text(exercisesDone)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
             }
             ForEach(shown) { record in
-                if record.id != shown.first?.id { Divider() }
+                Divider()
                 NavigationLink(value: ProgressRoute.exercise(record.id)) {
                     ProgressLine {
                         Text(record.name)
                     } detail: {
-                        VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing) {
+                        let layout = dynamicTypeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading))
+                            : AnyLayout(HStackLayout(spacing: 16))
+                        layout {
                             Text(record.result)
+                                .foregroundStyle(Theme.secondaryText)
                             Text(record.gain)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .fontWeight(.bold)
+                                .foregroundStyle(Theme.warm)
                         }
                     }
                 }

@@ -2,21 +2,23 @@ import Charts
 import SwiftUI
 import WorkoutCore
 
-/// "Workouts per week": a bar for each of the last 8 weeks, this week brightest.
+/// "Workouts per week": a bar for each of the last 8 weeks, this week orange and the others grey.
 struct WeeksChart: View {
+    private static let earlierBar = Color(red: 0x43 / 255, green: 0x4E / 255, blue: 0x5B / 255)
+
     /// Oldest first; the last is this week.
     let weeks: [ProgressOverview.Week]
     let now: Date
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 14) {
             Text("Workouts per week")
-                .font(.title3.bold())
+                .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             chart
-                .padding(14)
-                .background(Theme.surface, in: .rect(cornerRadius: 16))
         }
+        .padding(14)
+        .background(Theme.surface, in: .rect(cornerRadius: 16))
     }
 
     private var chart: some View {
@@ -29,35 +31,34 @@ struct WeeksChart: View {
                     BarMark(
                         x: .value("Week", Double(index)),
                         y: .value("Workouts", week.workoutCount),
-                        width: .fixed(22)
+                        width: .fixed(32)
                     )
-                    .foregroundStyle(index == last ? Theme.accent : Theme.accent.opacity(0.5))
-                    .clipShape(.rect(topLeadingRadius: 4, topTrailingRadius: 4))
+                    .foregroundStyle(index == last ? Theme.accent : Self.earlierBar)
+                    .clipShape(.rect(cornerRadius: 7))
                     .annotation(position: .top, spacing: 3) {
                         Text(week.workoutCount, format: .number)
-                            .font(.caption.weight(.semibold))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(index == last ? .white : Theme.secondaryText)
                     }
                 }
             }
-            RuleMark(y: .value("Workouts", 0))
-                .foregroundStyle(.white.opacity(0.16))
-                .lineStyle(StrokeStyle(lineWidth: 1))
         }
         .chartXScale(domain: -0.5...(Double(last) + 0.5))
         .chartYScale(domain: 0...top)
         .chartYAxis(.hidden)
         .chartXAxis {
             // "This week" ends at the right edge.
-            AxisMarks(values: [Double(last) + 0.5]) { _ in
+            AxisMarks(values: [Double(last) + 0.4]) { _ in
                 AxisValueLabel(anchor: .topTrailing, collisionResolution: .disabled) {
                     Text("This week")
                         .font(.caption)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
             if let first = weeks.firstIndex(where: { $0.workoutCount > 0 }), first < last {
                 // Last week's bar is so close to "This week" that its date has to end under the bar.
                 let isNextToLast = first == last - 1
-                AxisMarks(values: [Double(first) - (isNextToLast ? 0.1 : 0.3)]) { _ in
+                AxisMarks(values: [Double(first) - (isNextToLast ? 0.15 : 0.4)]) { _ in
                     AxisValueLabel(
                         anchor: isNextToLast ? .topTrailing : .topLeading, collisionResolution: .disabled
                     ) {
@@ -65,6 +66,7 @@ struct WeeksChart: View {
                             weeks[first].start, in: weeks[first].start...weeks[last].start, now: now
                         ))
                             .font(.caption)
+                            .foregroundStyle(Theme.secondaryText)
                     }
                 }
             }

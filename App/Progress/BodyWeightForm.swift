@@ -85,7 +85,7 @@ struct BodyWeightForm: View {
                         .frame(minHeight: 44)
                         .accessibilityLabel("\(title), \(spokenUnit)")
                     Text(unit)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .accessibilityHidden(true)
                 }
             }
