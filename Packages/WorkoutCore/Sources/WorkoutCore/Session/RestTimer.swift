@@ -55,6 +55,11 @@ public struct RestTimer: Codable, Equatable, Sendable {
         return min(1, remaining(at: date) / length)
     }
 
+    /// The share of the whole rest already over at `date`, from 0 up to 1.
+    public func fractionDone(at date: Date) -> Double {
+        1 - fractionLeft(at: date)
+    }
+
     /// The same rest lengthened (or shortened, with a negative number); the end never moves before `now`.
     public func adding(seconds: Int, now: Date) -> RestTimer {
         ending(at: endsAt.addingTimeInterval(TimeInterval(seconds)), changedAt: now)

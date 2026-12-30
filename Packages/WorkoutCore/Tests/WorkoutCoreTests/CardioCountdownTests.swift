@@ -34,6 +34,27 @@ struct CardioCountdownTests {
         #expect(tiny.minutesDone(at: t + 3) == 0.05)   // run out
     }
 
+    @Test func fractionDone() {
+        let c = countdown()
+        #expect(c.fractionDone(at: t) == 0)
+        #expect(c.fractionDone(at: t + 450) == 0.5)
+        #expect(c.fractionDone(at: t + 900) == 1)
+        #expect(c.fractionDone(at: t - 60) == 0)
+        #expect(c.fractionDone(at: t + 86_400) == 1)
+
+        let long = countdown(minutes: 90)
+        #expect(long.fractionDone(at: t + 2700) == 0.5)
+        #expect(long.fractionDone(at: t + 3600) == 1 - 1800.0 / 5400.0)
+    }
+
+    @Test(arguments: [0, -5] as [Double])
+    func fractionDoneOfACountdownWithNoLengthIsOne(minutes: Double) {
+        let c = countdown(minutes: minutes)
+        #expect(c.fractionDone(at: t - 1000) == 1)
+        #expect(c.fractionDone(at: t) == 1)
+        #expect(c.fractionDone(at: t + 1000) == 1)
+    }
+
     @Test func wordsForAWalk() {
         let c = countdown()
         #expect(c.word == "Walk")

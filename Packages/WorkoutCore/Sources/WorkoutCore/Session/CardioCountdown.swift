@@ -36,6 +36,13 @@ public struct CardioCountdown: Codable, Equatable, Sendable {
         remaining(at: date) <= 0
     }
 
+    /// The share of the goal already counted at `date`, from 0 up to 1. No length: 1.
+    public func fractionDone(at date: Date) -> Double {
+        let length = endsAt.timeIntervalSince(startedAt)
+        guard length > 0 else { return 1 }
+        return 1 - min(1, remaining(at: date) / length)
+    }
+
     /// The minutes to log if it stops at `date`: to the nearest whole minute, never above the goal, and
     /// exactly the goal from the end on. Nil when it has run for under 30 seconds.
     public func minutesDone(at date: Date) -> Double? {

@@ -210,6 +210,43 @@ struct ProgressListTests {
         #expect(try suggested() == .other)
     }
 
+    private func best(_ id: UUID) throws -> String? {
+        try ctx.save()
+        return try ProgressReader.bestText(exerciseID: id, in: ctx)
+    }
+
+    @Test func bestTextIsTheHeaviestSetOfAFinishedWorkout() throws {
+        let press = makeExercise("Test Press", in: ctx)
+        log(press, on: 0, kg: 24, reps: 10)
+        log(press, on: 1, kg: 22.5, reps: 12)
+        log(press, on: 2, kg: 40, reps: 10, finished: false)
+        log(press, on: 3, kg: 50, reps: 10, type: .warmup)
+
+        #expect(try best(press.id) == "24 kg × 10")
+    }
+
+    @Test func bestTextWithoutWeightIsTheMostRepsInOneWorkout() throws {
+        let pullUp = makeExercise("Test Pull", in: ctx)
+        logWorkout(ctx, exercise: pullUp, startedAt: day(0), sets: [
+            (0, nil, .normal, nil, 15), (1, nil, .normal, 0, 9),
+        ])
+        log(pullUp, on: 1, kg: nil, reps: 18)
+
+        #expect(try best(pullUp.id) == "24 reps")
+    }
+
+    @Test func bestTextIsNilWithNothingToShow() throws {
+        let press = makeExercise("Test Press", in: ctx)
+        let walk = makeExercise("Test Walk", muscles: ["cardio"], in: ctx)
+        log(walk, on: 0)
+
+        #expect(try best(press.id) == nil, "never logged")
+        log(press, on: 1, finished: false)
+        #expect(try best(press.id) == nil, "only in an unfinished workout")
+        #expect(try best(walk.id) == nil, "cardio")
+        #expect(try best(UUID()) == nil, "no such exercise")
+    }
+
     @Test func readsAStoreFileOnDisk() throws {
         try withTemporaryStore { url in
             let writer = ModelContext(try WorkoutStore.makeContainer(url: url))

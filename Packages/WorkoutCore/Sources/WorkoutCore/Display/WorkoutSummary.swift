@@ -27,6 +27,15 @@ public enum WorkoutSummary {
         return (rows.filter(\.isCompleted).count, rows.count)
     }
 
+    /// Ticked rows out of all rows of one exercise, 0...1, for the drawing that fills as sets are done.
+    /// Unlike `setCounts`, a left and a right row each count, and so do warm-ups. No rows: 0.
+    public static func tickedShare(_ item: WorkoutExercise) -> Double {
+        guard item.isAlive else { return 0 }
+        let rows = item.sets.filter(\.isAlive)
+        guard !rows.isEmpty else { return 0 }
+        return Double(rows.filter(\.isCompleted).count) / Double(rows.count)
+    }
+
     /// The exercise's best ticked working set: the heaviest, ties broken by reps ("72.5 × 8").
     /// Rows without reps don't count. Bodyweight sets read "BW × 12". Cardio reads "15 min · 5.5 km/h".
     /// Nil when no working set counts.

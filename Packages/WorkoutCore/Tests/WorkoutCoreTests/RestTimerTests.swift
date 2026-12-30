@@ -73,6 +73,36 @@ struct RestTimerTests {
         #expect(timer(seconds: 0).fractionLeft(at: t0) == 0)
     }
 
+    @Test func fractionDone() {
+        let timer = timer()
+        #expect(timer.fractionDone(at: t0) == 0)
+        #expect(timer.fractionDone(at: t0.addingTimeInterval(45)) == 0.5)
+        #expect(timer.fractionDone(at: t0.addingTimeInterval(90)) == 1)
+        #expect(timer.fractionDone(at: t0.addingTimeInterval(-10)) == 0)
+        #expect(timer.fractionDone(at: t0.addingTimeInterval(86_400)) == 1)
+    }
+
+    @Test func fractionDoneAfterAddingAndTakingAwayTime() {
+        let halfway = t0.addingTimeInterval(45)
+        let longer = timer().adding(seconds: 15, now: halfway)
+        #expect(longer.fractionDone(at: halfway) == 1 - 60.0 / 105.0)
+
+        let shorter = timer().adding(seconds: -15, now: halfway)
+        #expect(shorter.fractionDone(at: halfway) == 1 - 30.0 / 75.0)
+
+        let cutShort = timer().adding(seconds: -15, now: t0)
+            .adding(seconds: -200, now: t0)
+        #expect(cutShort.fractionDone(at: t0) == 1)
+    }
+
+    @Test(arguments: [0, -30])
+    func fractionDoneOfARestWithNoLengthIsOne(seconds: Int) {
+        let timer = timer(seconds: seconds)
+        #expect(timer.fractionDone(at: t0.addingTimeInterval(-100)) == 1)
+        #expect(timer.fractionDone(at: t0) == 1)
+        #expect(timer.fractionDone(at: t0.addingTimeInterval(100)) == 1)
+    }
+
     @Test func endingAtANewTime() {
         let changed = t0.addingTimeInterval(10)
         let moved = timer().ending(at: t0.addingTimeInterval(120), changedAt: changed)

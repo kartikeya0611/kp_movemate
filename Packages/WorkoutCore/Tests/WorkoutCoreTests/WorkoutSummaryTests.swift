@@ -150,6 +150,47 @@ struct WorkoutSummaryTests {
         #expect(!WorkoutSummary.isComplete(empty))
     }
 
+    @Test func tickedShareCountsRowsWarmupsIncluded() throws {
+        let workout = logWorkout(ctx, exercise: single, startedAt: t0, sets: [
+            (0, nil, .warmup, 10, 10),
+            (0, .left, .normal, 20, 10),
+            (0, .right, .normal, 20, 10),
+            (1, nil, .normal, 20, 10),
+        ])
+        let item = workout.exercises[0]
+        #expect(WorkoutSummary.tickedShare(item) == 1)
+
+        item.sortedSets.suffix(2).forEach { $0.completedAt = nil }
+        #expect(WorkoutSummary.tickedShare(item) == 0.5)
+
+        item.sets.forEach { $0.completedAt = nil }
+        #expect(WorkoutSummary.tickedShare(item) == 0)
+    }
+
+    @Test func tickedShareWithoutRowsIsZero() {
+        let empty = WorkoutExercise(exercise: lat, sortOrder: 0, targetSets: 0, repRangeLow: nil, repRangeHigh: nil, restSeconds: 0, notes: "")
+        ctx.insert(empty)
+        #expect(WorkoutSummary.tickedShare(empty) == 0)
+    }
+
+    @Test func tickedShareSkipsDeletedRowsAndExercises() throws {
+        let workout = logWorkout(ctx, exercise: lat, startedAt: t0, sets: [
+            (0, nil, .normal, 70, 10),
+            (1, nil, .normal, 70, 10),
+        ])
+        let item = workout.exercises[0]
+        item.sortedSets[1].completedAt = nil
+        try ctx.save()
+
+        ctx.delete(item.sortedSets[1])
+        #expect(WorkoutSummary.tickedShare(item) == 1, "before the save")
+        try ctx.save()
+        #expect(WorkoutSummary.tickedShare(item) == 1, "after the save")
+
+        ctx.delete(item)
+        #expect(WorkoutSummary.tickedShare(item) == 0)
+    }
+
     private func pullDay() throws -> PlanDay {
         try #require(try ctx.fetch(FetchDescriptor<PlanDay>()).first { $0.name == "Pull" })
     }

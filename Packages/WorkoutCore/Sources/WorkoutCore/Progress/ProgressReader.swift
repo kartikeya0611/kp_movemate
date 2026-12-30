@@ -12,6 +12,16 @@ public enum ProgressReader {
         return try progress(of: exercise, in: context)
     }
 
+    /// The best of one exercise as the Progress screens word it: "24 kg × 10", or "24 reps" when it was
+    /// never done with weight. Nil when it was never logged, is cardio, or there is no such exercise.
+    public static func bestText(exerciseID: UUID, in context: ModelContext) throws -> String? {
+        try exercise(id: exerciseID, in: context).flatMap(bestText)
+    }
+
+    private static func bestText(_ progress: ExerciseProgress) -> String? {
+        progress.best.map(progress.resultText)
+    }
+
     public static func overview(
         now: Date, calendar: Calendar = .current, in context: ModelContext
     ) throws -> ProgressOverview {
@@ -67,7 +77,7 @@ public enum ProgressReader {
         }
         return try exercises.map { exercise in
             let progress = try progress(of: exercise, in: context)
-            return ProgressRow(id: exercise.id, name: exercise.name, best: progress.best.map(progress.resultText))
+            return ProgressRow(id: exercise.id, name: exercise.name, best: bestText(progress))
         }
     }
 
