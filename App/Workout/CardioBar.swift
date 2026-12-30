@@ -2,8 +2,9 @@ import SwiftData
 import SwiftUI
 import WorkoutCore
 
-/// The bar at the bottom of the live workout while a walk counts down: "Walk 12:31", the exercise and speed,
-/// and Stop. At zero it plays a success haptic, flashes "Walk done" for a moment, then hides itself.
+/// The bar at the bottom of the live workout while a walk counts down: "12:31", the exercise and speed, and Stop,
+/// filling up as the walk passes. At zero it plays a success haptic, shows "Walk done" on orange for a moment,
+/// then hides itself.
 struct CardioBar: View {
     @Environment(AppState.self) private var appState
     @Environment(\.scenePhase) private var scenePhase
@@ -32,37 +33,23 @@ struct CardioBar: View {
     private func bar(for countdown: CardioCountdown, at date: Date) -> some View {
         let finished = countdown.isFinished(at: date)
         let remaining = countdown.remaining(at: date)
-        return VStack(spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(finished ? countdown.doneTitle : "\(countdown.word) \(Self.clock(remaining))")
-                    .font(.title2.bold().monospacedDigit())
-                    .lineLimit(1)
-                    .layoutPriority(1)
-                    .accessibilityLabel(finished ? countdown.doneTitle : Self.spoken(remaining, of: countdown))
-                    .accessibilityIdentifier("cardio-time")
-                Spacer(minLength: 0)
-                Text(details(of: countdown))
-                    .font(.caption)
-                    .lineLimit(1)
-                    .opacity(0.7)
-            }
-            Button(action: appState.askToStopCardio) {
-                Text("Stop")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background((finished ? Theme.onAccent : .white).opacity(0.12), in: .rect(cornerRadius: 10))
-            }
-            .buttonStyle(.plain)
+        return CountdownBar(
+            share: countdown.fractionDone(at: date), isFinished: finished, startedAt: countdown.startedAt
+        ) {
+            Text(finished ? countdown.doneTitle : Self.clock(remaining))
+                .modifier(CountdownTimeStyle())
+                .accessibilityLabel(finished ? countdown.doneTitle : Self.spoken(remaining, of: countdown))
+                .accessibilityIdentifier("cardio-time")
+            Text(details(of: countdown))
+                .modifier(CountdownWordsStyle(isFinished: finished))
+        } buttons: {
+            CountdownButton(
+                title: "Stop", isMain: true, isFinished: finished, minWidth: 92, action: appState.askToStopCardio
+            )
             .disabled(finished)
             .accessibilityLabel("Stop the \(countdown.word.lowercased())")
             .accessibilityIdentifier("cardio-stop")
         }
-        .padding(12)
-        .foregroundStyle(finished ? Theme.onAccent : .white)
-        .background(finished ? Theme.accent : Theme.surface, in: .rect(cornerRadius: 14))
-        .animation(.easeOut(duration: 0.2), value: finished)
-        .padding(.horizontal)
-        .padding(.bottom, 6)
         .sensoryFeedback(.success, trigger: finished) { _, nowFinished in nowFinished }
         // Hide after the flash, but only if this same countdown is still showing.
         .task(id: finished ? countdown : nil) {
