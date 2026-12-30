@@ -94,7 +94,7 @@ public struct MuscleSets {
     }
 }
 
-/// One set as it counts for muscles and for the finish screen: the ticked rows of one exercise slot with one
+/// One set as it counts for muscles: the ticked rows of one exercise slot with one
 /// set number (left and right), warm-ups left out.
 @MainActor
 struct CountedSet {

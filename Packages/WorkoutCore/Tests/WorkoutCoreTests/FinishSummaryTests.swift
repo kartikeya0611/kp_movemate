@@ -31,8 +31,21 @@ struct FinishSummaryTests {
         #expect(result.id == workout.id)
         #expect(result.title == "Made-up day")
         #expect(result.minutes == 60)
-        #expect(result.setCount == 2)
+        // The warm-up counts and the pair is one set, as on the workout screen.
+        #expect(result.setCount == 3)
         #expect(result.records == [record])
+    }
+
+    @Test func theSetCountIsTheWorkoutsOwn() {
+        let workout = emptyWorkout(ctx, at: start)
+        addSlot(ctx, exercise("lats"), to: workout, sets: [(0, nil, .warmup), (0, .left, .normal)])
+
+        let result = summary(workout)
+
+        // A left row alone is not a set there, though its muscle was trained.
+        #expect(result.setCount == WorkoutSummary.setCounts(workout).done)
+        #expect(result.setCount == 1)
+        #expect(result.muscles == [.lats])
     }
 
     @Test func musclesComeInTheOrderOfTheirFirstTick() {

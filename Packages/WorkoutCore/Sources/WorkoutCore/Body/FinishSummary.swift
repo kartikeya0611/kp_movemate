@@ -6,7 +6,7 @@ public struct FinishSummary: Identifiable, Hashable, Sendable {
     public let id: UUID
     public let title: String
     public let minutes: Int
-    /// Ticked sets without warm-ups, a left and right pair as one; cardio included.
+    /// Ticked sets as the workout screen counts them (`WorkoutSummary.setCounts`): warm-ups and cardio included.
     public let setCount: Int
     /// The trained muscles, in the order they were first ticked.
     public let muscles: [Muscle]
@@ -34,7 +34,7 @@ public struct FinishSummary: Identifiable, Hashable, Sendable {
         id = workout.id
         title = workout.title
         minutes = workout.durationMinutes ?? 0
-        setCount = sets.count
+        setCount = WorkoutSummary.setCounts(workout).done
         self.muscles = muscles
         self.parts = parts
         self.records = records
