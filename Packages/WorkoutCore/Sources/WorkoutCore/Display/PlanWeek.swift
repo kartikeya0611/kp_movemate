@@ -33,4 +33,18 @@ public struct PlanWeek {
         trained = TrainedParts.parts(in: thisWeek, targets: targets)
         workoutDates = WeekProgress.daysWithWorkouts(thisWeek, weekContaining: now, calendar: calendar)
     }
+
+    /// The parts that only the workouts `ids` trained in the week of `now`: empty when others trained them all, nil when
+    /// none of the workouts is in that week (any more). Always asked of the workouts as they are now, so one that was
+    /// changed or deleted since adds only what is left of it.
+    public static func added(
+        by ids: Set<UUID>, in workouts: [Workout], now: Date, targets: MuscleTargets, calendar: Calendar = .current
+    ) -> Set<BodyPart>? {
+        let thisWeek = WeekProgress.finished(workouts, inWeekOf: now, calendar: calendar)
+        let new = thisWeek.filter { ids.contains($0.id) }
+        guard !new.isEmpty else { return nil }
+        let others = thisWeek.filter { !ids.contains($0.id) }
+        return TrainedParts.parts(in: new, targets: targets)
+            .subtracting(TrainedParts.parts(in: others, targets: targets))
+    }
 }

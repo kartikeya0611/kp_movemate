@@ -132,7 +132,7 @@ public struct BodyDrawing: Sendable {
 
 extension CGPath {
     /// The path cut where it starts anew.
-    var closedLines: [CGPath] {
+    public var closedLines: [CGPath] {
         var lines: [CGMutablePath] = []
         applyWithBlock { element in
             let points = element.pointee.points

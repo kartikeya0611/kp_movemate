@@ -33,8 +33,8 @@ struct FinishBody: View {
                 Canvas { context, size in
                     for (index, figure) in figures.enumerated() {
                         let context = Self.context(context, for: index, in: size)
-                        for fill in figure.fills {
-                            Self.draw(fill, level: level(fill.index, at: timeline.date, schedule), in: context)
+                        for muscle in figure.trained {
+                            muscle.draw(level: level(muscle.index, at: timeline.date, schedule), in: context)
                         }
                     }
                 }
@@ -56,22 +56,6 @@ struct FinishBody: View {
         case .full: 1
         }
     }
-
-    private static func draw(_ fill: Figure.Fill, level: Double, in context: GraphicsContext) {
-        guard level > 0 else { return }
-        guard level < 1 else {
-            context.fill(fill.path, with: .color(Theme.accent))
-            return
-        }
-        var context = context
-        let height = fill.bounds.height * level
-        context.clip(to: Path(CGRect(
-            x: fill.bounds.minX, y: fill.bounds.maxY - height, width: fill.bounds.width, height: height)))
-        // Pale while it rises, orange once it is full.
-        context.fill(fill.path, with: .color(Self.rising.mix(with: Theme.accent, by: max(0, level * 2 - 1))))
-    }
-
-    private static let rising = Color(red: 0xFF / 255, green: 0xD6 / 255, blue: 0xC4 / 255)
 
     // MARK: - Layout
 
@@ -97,17 +81,9 @@ struct FinishBody: View {
     // MARK: - Shapes
 
     private struct Figure {
-        /// One muscle's trained parts together.
-        struct Fill {
-            /// Its place in the order of filling.
-            let index: Int
-            let path: Path
-            let bounds: CGRect
-        }
-
         let outline: Path
         let muscles: Path
-        let fills: [Fill]
+        let trained: [RisingMuscle]
     }
 
     private func makeFigures() {
@@ -115,19 +91,10 @@ struct FinishBody: View {
         figures = summary.sides.map { side in
             Figure(
                 outline: Path(drawing.outline(side)),
-                muscles: Self.joined(drawing.shapes(side).map(\.path)),
-                fills: summary.muscles.enumerated().compactMap { index, muscle in
-                    let path = Self.joined(drawing.paths(of: summary.parts[muscle] ?? [], on: side))
-                    return path.isEmpty ? nil : Figure.Fill(index: index, path: path, bounds: path.boundingRect)
+                muscles: Path(joining: drawing.shapes(side).map(\.path)),
+                trained: summary.muscles.enumerated().compactMap { index, muscle in
+                    RisingMuscle(index: index, parts: summary.parts[muscle] ?? [], on: side, of: drawing)
                 })
         }
-    }
-
-    private static func joined(_ paths: [CGPath]) -> Path {
-        var joined = Path()
-        for path in paths {
-            joined.addPath(Path(path))
-        }
-        return joined
     }
 }

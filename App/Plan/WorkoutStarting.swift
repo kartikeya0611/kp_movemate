@@ -54,7 +54,9 @@ struct WorkoutStarter {
     /// A workout left unfinished overnight ends at its last ticked set (`WorkoutSession.finish`).
     func finishAndStart(_ blocked: BlockedWorkoutStart) {
         do {
-            try WorkoutSession.finishOrDiscard(blocked.current, at: .now, in: context)
+            if try WorkoutSession.finishOrDiscard(blocked.current, at: .now, in: context) {
+                appState.planWillShow(blocked.current)
+            }
         } catch {
             // The workout goes on, and so do its rest and its walk.
             appState.report(error, while: "finish the workout")

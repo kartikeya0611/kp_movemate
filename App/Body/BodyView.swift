@@ -9,6 +9,8 @@ struct BodyView: View {
     var outlined: Set<BodyPart> = []
     /// Further lit parts, each in a colour of its own.
     var colours: [BodyPart: Color] = [:]
+    /// What moves at the moment, besides what is lit and outlined.
+    var motion: BodyMotion?
     var palette = BodyPalette.onBackground
 
     var body: some View {
@@ -35,12 +37,20 @@ struct BodyView: View {
                 ForEach(muscles(in: outlined), id: \.self) { muscle in
                     if let contour = BodyLibrary.contour(of: outlined.intersection(muscle.parts), on: side) {
                         BodyShape(paths: [contour])
-                            .stroke(Theme.bright, style: StrokeStyle(lineWidth: 1.25, lineJoin: .round))
+                            .stroke(Theme.bright, style: Self.lineStyle())
                     }
+                }
+                if let motion {
+                    BodyMotionView(side: side, motion: motion)
                 }
             }
         }
         .aspectRatio(BodyDrawing.size, contentMode: .fit)
+    }
+
+    /// The line around a muscle. `zoom` is that of the space it is drawn in.
+    static func lineStyle(zoom: CGFloat = 1) -> StrokeStyle {
+        StrokeStyle(lineWidth: 1.25 / zoom, lineJoin: .round)
     }
 
     private func muscles(in parts: Set<BodyPart>) -> [Muscle] {
@@ -60,11 +70,7 @@ private struct BodyShape: Shape {
     private let pieces: Path
 
     init(paths: [CGPath]) {
-        var pieces = Path()
-        for path in paths {
-            pieces.addPath(Path(path))
-        }
-        self.pieces = pieces
+        pieces = Path(joining: paths)
     }
 
     func path(in rect: CGRect) -> Path {

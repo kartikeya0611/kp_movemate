@@ -48,4 +48,11 @@ struct FillScheduleTests {
             #expect(schedule.level(index, at: schedule.end) > 0.999_999)
         }
     }
+
+    @Test func aShorterGapStartsTheNextMuscleSooner() {
+        let schedule = FillSchedule(count: 3, gap: 0.35)
+        #expect(schedule.start(1) == 0.35)
+        #expect(abs(schedule.end - (0.7 + FillSchedule.fill)) < 0.000_1)
+        #expect(FillSchedule(count: 18, gap: 0.35).end <= FillSchedule.longest)
+    }
 }
