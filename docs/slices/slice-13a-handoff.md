@@ -1,5 +1,7 @@
 # Slice 13, part A hand-off: new look, muscle drawing, Plan tab
 
+Part A was merged into local `main` on 30 December 2026 (`0dc6315`); `slice-13-handoff.md` covers the whole slice.
+
 Written 2026-12-30 for the coordinator session. Branch: `slice-13a-look-and-plan`; not merged into `main` yet, nothing pushed.
 Design: `docs/superpowers/specs/2026-12-30-slice-13-new-look-design.md`. Plan: `docs/superpowers/plans/2026-12-30-slice-13a-look-and-plan.md`.
 

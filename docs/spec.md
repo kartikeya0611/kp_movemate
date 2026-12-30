@@ -73,7 +73,7 @@ Seed data from Muse (22 Dec 2026), bundled in the app and loaded on first launch
 1. **Today / Plan** — the five days, next session highlighted, tap to start.
 2. **Plan editor** — add/edit/reorder plan days and exercises, sets, rep range, rest. I can build any workout by hand.
 3. **Active workout** — per set: weight, reps, big tick button. Last session prefilled ("Last: 70 kg × 10"). Ticking starts the rest timer with the planned rest. Add an ad-hoc exercise mid-workout.
-4. **Exercise demo sheet** — one tap on any exercise (its picture, marked with an orange play mark; on some screens also its name or row): a YouTube video, target muscles, 2 "do this" and 2 "avoid this" tips, and a "Find on YouTube" button. Headline feature.
+4. **Exercise demo sheet** — one tap on any exercise (its muscle drawing, marked with an orange play mark; on some screens also its name or row. Closed rows in a workout have no play mark, and tapping the drawing there still opens it): a YouTube video, target muscles, 2 "do this" and 2 "avoid this" tips, and a "Find on YouTube" button. Headline feature.
 5. **Rest timer** — countdown on phone and watch, −15 / Skip / +15, haptic + sound at zero, "next: Set 2 · Lat Pulldown". Also on the Lock Screen (Live Activity) — later polish.
 6. **Muse** — the connection (address, key, on/off, last sent), Muse's last change with Undo, and import by hand: paste or open Muse JSON, preview what will be added/changed, confirm.
 7. **History** — completed workouts, set by set, editable/deletable; loads gradually as you scroll.
@@ -121,7 +121,7 @@ Each exercise's demo sheet has:
 
 An exercise that isn't in the guide file (for example one Muse has just added) shows its form cues and the button. Whenever a new version of the app adds an exercise, we research it and add its tips and video.
 
-**Exercise thumbnails (decided 22 Dec 2026):** still images beside each exercise from wger drawings, with free-exercise-db photos filling the gaps. These sources are for personal use; some licences are unconfirmed, which the user accepted. Because this repo is **public**, the images are never committed: `scripts/fetch-exercise-images.sh` downloads them into git-ignored `data/exercise-images/`, the build bundles them, and `DATA_SOURCES.md` records each source.
+**Exercise thumbnails (decided 22 Dec 2026):** still images of each exercise from wger drawings, with free-exercise-db photos filling the gaps. Since slice 13 the photo is only in the exercise sheet; rows show the muscle drawing. These sources are for personal use; some licences are unconfirmed, which the user accepted. Because this repo is **public**, the images are never committed: `scripts/fetch-exercise-images.sh` downloads them into git-ignored `data/exercise-images/`, the build bundles them, and `DATA_SOURCES.md` records each source.
 
 **Do not reuse the Workout Dashboard's demo clips** — Muse confirmed they came from web image search with unconfirmed licences.
 
