@@ -17,6 +17,12 @@ enum CondensedBars {
             UIBarButtonItem.appearance().setTitleTextAttributes([.font: button], for: state)
         }
 
+        // The muscle map's segmented control.
+        let segment = font(size: 15, weight: .semibold, style: .subheadline, maximum: 21)
+        for state: UIControl.State in [.normal, .selected] {
+            UISegmentedControl.appearance().setTitleTextAttributes([.font: segment], for: state)
+        }
+
         // Tab bars hardly grow with the text size. The iOS 27 tab bar ignores `UITabBarItem`'s own attributes, so this
         // one takes an appearance, left at the default apart from the fonts.
         let tab = font(size: 10, weight: .medium, style: .caption2, maximum: 12)

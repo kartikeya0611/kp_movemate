@@ -23,6 +23,7 @@ struct ProgressOverviewView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.surface, in: .rect(cornerRadius: 16))
             }
+            link("Muscles", to: .muscles)
             if overview.lastWorkout != nil, overview.hasExercises {
                 link("All exercises", to: .exercises)
             }

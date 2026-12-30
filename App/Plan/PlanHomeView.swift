@@ -49,6 +49,8 @@ struct PlanHomeView: View {
                     }
                 case .calendar:
                     CalendarView { appState.planPath.append(.workout($0)) }
+                case .muscles:
+                    MuscleMapView()
                 case .workout(let workout):
                     WorkoutDetailView(workout: workout, now: now)
                 }

@@ -46,6 +46,7 @@ struct PlanWeekView<Notices: View>: View {
 }
 
 /// The body from both sides: orange where it was trained this week, a white line around what the next day trains.
+/// All of it is one button that opens the muscle map.
 private struct WeekBody: View {
     let trained: Set<BodyPart>
     /// Nil when every day is done.
@@ -53,17 +54,22 @@ private struct WeekBody: View {
 
     var body: some View {
         let nextParts = next.map { TrainedParts.parts(of: $0, targets: BodyLibrary.targets) } ?? []
-        // The drawings have empty margins. They overlap here and reach past the page, so that the figures get the room.
-        HStack(spacing: -56) {
-            BodyView(side: .front, lit: trained, outlined: nextParts)
-            BodyView(side: .back, lit: trained, outlined: nextParts)
+        NavigationLink(value: PlanRoute.muscles) {
+            // The drawings have empty margins. They overlap here and reach past the page, so that the figures get
+            // the room.
+            HStack(spacing: -56) {
+                BodyView(side: .front, lit: trained, outlined: nextParts)
+                BodyView(side: .back, lit: trained, outlined: nextParts)
+            }
+            .frame(height: 330)
+            .padding(.horizontal, -40)
+            .padding(.top, -16)
+            .padding(.bottom, -23)
+            .contentShape(.rect)
         }
-        .frame(height: 330)
-        .padding(.horizontal, -40)
-        .padding(.top, -16)
-        .padding(.bottom, -23)
-        .accessibilityElement(children: .ignore)
+        .buttonStyle(.plain)
         .accessibilityLabel(spokenLabel(nextParts: nextParts))
+        .accessibilityHint("Opens the muscle map")
     }
 
     /// "Trained this week: chest, side shoulder. Next: quads, glutes".

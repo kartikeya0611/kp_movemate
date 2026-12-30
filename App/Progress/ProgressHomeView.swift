@@ -33,6 +33,7 @@ struct ProgressHomeView: View {
                 case .exercises: ProgressExercisesView()
                 case .exercise(let id): ExerciseProgressView(exerciseID: id)
                 case .bodyWeight: BodyWeightView()
+                case .muscles: MuscleMapView()
                 }
             }
         }
