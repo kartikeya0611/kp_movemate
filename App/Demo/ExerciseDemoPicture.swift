@@ -6,7 +6,7 @@ import WorkoutCore
 struct ExerciseDemoPicture: View {
     let exercise: Exercise
     let size: CGFloat
-    /// In a workout, how much of the exercise is done: its drawing fills by it. Otherwise nil, for the photo with
+    /// In a workout, how much of the exercise is done: its drawing fills by it. Otherwise nil, for the drawing with
     /// the play mark.
     var share: Double?
     /// See `SetProgressPicture`.
@@ -14,24 +14,27 @@ struct ExerciseDemoPicture: View {
     let action: () -> Void
 
     var body: some View {
-        // Makes the touch area at least 44 points without moving anything.
-        let reach = max(0, (44 - size) / 2)
-        Button(action: action) {
-            picture
-                .padding(reach)
-                .contentShape(.rect)
+        // SwiftUI can re-run a row on its own after its exercise was deleted.
+        if exercise.isAlive {
+            // Makes the touch area at least 44 points without moving anything.
+            let reach = max(0, (44 - size) / 2)
+            Button(action: action) {
+                picture
+                    .padding(reach)
+                    .contentShape(.rect)
+            }
+            // In a list row, this keeps its tap and the row's tap apart.
+            .buttonStyle(.borderless)
+            .padding(-reach)
+            .accessibilityLabel("How to do \(exercise.name)")
         }
-        // In a list row, this keeps its tap and the row's tap apart.
-        .buttonStyle(.borderless)
-        .padding(-reach)
-        .accessibilityLabel("How to do \(exercise.name)")
     }
 
     @ViewBuilder private var picture: some View {
         if let share {
             SetProgressPicture(exercise: exercise, share: share, size: size, flashes: flashes)
         } else {
-            ExerciseImage(exercise: exercise, size: size)
+            ExerciseTargetPicture(exercise: exercise, size: size)
                 .playMark(pictureSize: size)
         }
     }
