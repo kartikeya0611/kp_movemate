@@ -174,9 +174,9 @@ final class CardioUITests: XCTestCase {
         XCTAssertTrue(question.buttons["Keep going"].exists)
         attachScreenshot(of: app, named: "6-finish-question")
         question.buttons["Log 0.05 min and finish"].tap()
+        app.leaveFinishScreen(by: "See workout")
 
         XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5))
-        // The tab changes only once the workout screen has closed.
         let selected = expectation(
             for: NSPredicate(format: "isSelected == true"), evaluatedWith: app.tabBars.buttons["History"]
         )
@@ -226,6 +226,7 @@ final class CardioUITests: XCTestCase {
         logFirst.tap()
         XCTAssertTrue(logSecond.waitForExistence(timeout: 5))
         logSecond.tap()
+        app.leaveFinishScreen(by: "See workout")
         XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5), "both are logged, so it finishes")
     }
 
@@ -302,6 +303,7 @@ final class CardioUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1 unticked set will be discarded."].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["cardio-time"].exists, "it counts until the workout really ends")
         app.buttons.matching(NSPredicate(format: "label == 'Finish'")).element(boundBy: 1).tap()
+        app.leaveFinishScreen(by: "See workout")
 
         XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Plan"].tap()
@@ -364,6 +366,7 @@ final class CardioUITests: XCTestCase {
         let log = app.alerts.buttons["Log 0.05 min and finish"]
         XCTAssertTrue(log.waitForExistence(timeout: 5))
         log.tap()
+        app.leaveFinishScreen(by: "See workout")
 
         // The workout's page in History, then the list.
         let list = app.navigationBars.buttons["History"]

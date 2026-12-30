@@ -16,6 +16,7 @@ final class PlanWeekUITests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
         tap(app.buttons["tick-0"], "the first row has a tick")
         app.finishWorkout()
+        app.leaveFinishScreen(by: "Done")
 
         tap(app.tabBars.buttons["Plan"], "the workout screen closes")
         XCTAssertTrue(app.buttons["Day 1 · Pull, done this week"].waitForExistence(timeout: 5), "Pull is done")

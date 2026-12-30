@@ -17,7 +17,7 @@ final class AppState {
     var selectedTab: AppTab = .plan
     /// The screens pushed on the Plan tab. Kept here so opening a file can go back to the top.
     var planPath: [PlanRoute] = []
-    /// What History should open: a workout after Finish, or the Backup screen. History opens it and clears this.
+    /// What History should open: a workout after "See workout", or the Backup screen. History opens it and clears this.
     var historyFocus: HistoryRoute?
     /// The finished workout open in the edit sheet, or nil.
     var editingWorkout: Workout?
@@ -41,7 +41,7 @@ final class AppState {
     /// The sentence shown after an import, like "Plan updated: 1 day changed", or nil.
     var importMessage: String?
     /// A file opened while a workout screen, the plan editor, the body weight form, an exercise demo or Muse's plan
-    /// changes were up, waiting for it to close; nil when none is waiting.
+    /// changes or the finish screen were up, waiting for it to close; nil when none is waiting.
     private(set) var pendingImportData: Data?
     /// Where the last history import is remembered for Undo. The first-launch work, Muse and backups use it too.
     let importDefaults = AppState.makeImportDefaults()
@@ -51,6 +51,9 @@ final class AppState {
     /// both delete rows the screen is showing, and a view reading a deleted model crashes.
     /// RootView calls `completePendingEnd(in:)` from the cover's `onDismiss`.
     var pendingEnd: PendingWorkoutEnd?
+    /// The workout just finished, while the finish screen shows it; nil when that is closed. Plain values, made once
+    /// the workout is saved.
+    private(set) var finished: FinishSummary?
 
     init() {
         cardio = Self.makeCardioController(rest: rest)
@@ -95,6 +98,7 @@ final class AppState {
     /// to be opened stays.
     func closeEverything() {
         pendingEnd = nil
+        finished = nil
         presentedWorkout = nil
         editingWorkout = nil
         historyFocus = nil
@@ -109,7 +113,7 @@ final class AppState {
         importMessage = nil
     }
 
-    /// Finishes or discards the workout in `pendingEnd`, if any. A finished workout opens in History.
+    /// Finishes or discards the workout in `pendingEnd`, if any. A finished workout is shown on the finish screen.
     /// Discard is only offered when nothing is ticked, so if a set has arrived from the Watch since,
     /// the workout is finished instead.
     func completePendingEnd(in context: ModelContext) {
@@ -119,14 +123,14 @@ final class AppState {
         case .finish(let workout, _):
             do {
                 try WorkoutSession.finish(workout, at: end.date, in: context)
-                openInHistory(workout)
+                showFinished(workout, in: context)
             } catch {
                 report(error, while: "finish the workout")
             }
         case .discard(let workout):
             do {
                 if try WorkoutSession.finishOrDiscard(workout, at: end.date, in: context) {
-                    openInHistory(workout)
+                    showFinished(workout, in: context)
                 }
             } catch {
                 report(error, while: "discard the workout")
@@ -134,23 +138,71 @@ final class AppState {
         }
     }
 
-    /// True while the tabs are there with no other screen or alert over them, or still sliding away after Finish or
-    /// Discard.
+    /// Whether the finish screen covers the tabs. From the tap on Finish, so that it is there when the workout screen
+    /// slides away; if saving then fails, it goes. A discard shows it only once it has turned into a finish.
+    var finishCoversTabs: Bool {
+        if case .finish = pendingEnd { return true }
+        return finished != nil
+    }
+
+    /// The workout is saved by now, so a failure here is only logged. Plan then shows it as done.
+    private func showFinished(_ workout: Workout, in context: ModelContext) {
+        do {
+            finished = FinishSummary(
+                workout: workout, records: try ProgressReader.records(of: workout, in: context),
+                targets: BodyLibrary.targets)
+        } catch {
+            let error = error as NSError
+            let code = "\(error.domain) \(error.code)"
+            Logger.workout.error("Summing up the workout failed: \(code, privacy: .public)")
+            openPlan()
+        }
+    }
+
+    /// "Done" on the finish screen: shows the Plan tab at its top level.
+    func closeFinished() {
+        finished = nil
+        openPlan()
+        openPendingImportIfAny()
+    }
+
+    /// "See workout" on the finish screen: shows the workout in History.
+    func openFinishedInHistory(in context: ModelContext) {
+        guard let id = finished?.id else { return }
+        finished = nil
+        do {
+            var descriptor = FetchDescriptor<Workout>(predicate: #Predicate { $0.id == id })
+            descriptor.fetchLimit = 1
+            historyFocus = try context.fetch(descriptor).first.map(HistoryRoute.workout)
+        } catch {
+            report(error, while: "open the workout")
+        }
+        selectedTab = .history
+        openPendingImportIfAny()
+    }
+
+    /// At once: the screens on top of Plan would otherwise be seen sliding away.
+    private func openPlan() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            planPath = []
+            selectedTab = .plan
+        }
+    }
+
+    /// True while the tabs are there with no other screen or alert over them, the finish screen included, or still
+    /// sliding away after Finish or Discard.
     private var nothingIsOpen: Bool {
         holdsUserData && presentedWorkout == nil && editingWorkout == nil && importRequest == nil && planEditor == nil
             && !isAddingFirstDay && bodyWeightForm == nil && demo == nil && !planChangesAreOpen && pendingEnd == nil
-            && importMessage == nil && errorMessage == nil
+            && finished == nil && importMessage == nil && errorMessage == nil
     }
 
     /// Whether the plan may change by itself without disturbing the user: nothing is open or about to open,
     /// and the Plan tab is at its top level.
     var isQuiet: Bool {
         nothingIsOpen && pendingImportData == nil && planPath.isEmpty
-    }
-
-    private func openInHistory(_ workout: Workout) {
-        historyFocus = .workout(workout)
-        selectedTab = .history
     }
 
     /// Shows the Backup screen, from the line on the Plan tab.
@@ -171,15 +223,15 @@ final class AppState {
     }
 
     /// Shows the Import sheet for a file opened from outside the app. A live workout, an edit of a finished one,
-    /// a plan edit or the body weight form is never interrupted: the file is held (a newer one replaces it) until that
-    /// screen has closed.
+    /// a plan edit, the body weight form or the finish screen is never interrupted: the file is held (a newer one
+    /// replaces it) until that screen has closed.
     /// An exercise demo and Muse's plan changes have nothing to lose, so they are closed for the user; the file is
     /// held only while they slide away.
     func openImport(_ data: Data) {
         // `pendingEnd` is set while the workout screen is still sliding away after Finish or Discard.
         // Until the user has chosen between restoring and starting new, and while they restore, it would be lost.
         guard holdsUserData, presentedWorkout == nil, editingWorkout == nil, planEditor == nil, bodyWeightForm == nil,
-              pendingEnd == nil else {
+              pendingEnd == nil, finished == nil else {
             pendingImportData = data
             return
         }
@@ -197,8 +249,8 @@ final class AppState {
     }
 
     /// Opens the held file, if there is one. Called when the workout screen, the edit of a finished one,
-    /// the plan editor, the body weight form, an exercise demo or Muse's plan changes close, and once the
-    /// app is set up or restored.
+    /// the plan editor, the body weight form, an exercise demo, Muse's plan changes or the finish screen close, and
+    /// once the app is set up or restored.
     func openPendingImportIfAny() {
         guard let data = pendingImportData else { return }
         pendingImportData = nil

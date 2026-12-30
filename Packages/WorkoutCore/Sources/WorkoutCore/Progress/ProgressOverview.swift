@@ -11,12 +11,15 @@ public struct ProgressOverview: Hashable, Sendable {
         public let result: String
         /// "+2.5 kg", or "+2 reps".
         public let gain: String
+        /// From the best before to `result`; nil shows only `result`.
+        public let count: RecordCount?
 
-        public init(id: UUID, name: String, result: String, gain: String) {
+        public init(id: UUID, name: String, result: String, gain: String, count: RecordCount? = nil) {
             self.id = id
             self.name = name
             self.result = result
             self.gain = gain
+            self.count = count
         }
     }
 

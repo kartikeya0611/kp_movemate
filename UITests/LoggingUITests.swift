@@ -35,8 +35,9 @@ final class LoggingUITests: XCTestCase {
 
         // Finish and confirm.
         app.finishWorkout()
+        app.leaveFinishScreen(by: "See workout")
 
-        // The app lands on the new workout's History detail; going back shows the Pull card.
+        // "See workout" lands on the new workout's History detail; going back shows the Pull card.
         XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["History"].isSelected)
         app.navigationBars.buttons["History"].tap()

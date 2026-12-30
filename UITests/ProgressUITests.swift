@@ -90,6 +90,7 @@ final class ProgressUITests: XCTestCase {
         tap(app.buttons["tick-0"], "the first row has a tick")
 
         app.finishWorkout()
+        app.leaveFinishScreen(by: "See workout")
         XCTAssertTrue(app.tabBars.buttons["History"].waitForExistence(timeout: 5), "the workout screen closes")
     }
 

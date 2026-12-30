@@ -100,7 +100,19 @@ public struct ExerciseProgress: Hashable, Sendable {
         }
     }
 
-    private static func repsText(_ reps: Int) -> String {
+    /// The number that `gain` names, counting up from `old` to `new`.
+    func count(from old: Session, to new: Session) -> RecordCount {
+        switch measure {
+        case .totalReps: RecordCount(.totalReps, from: Double(old.totalReps), to: Double(new.totalReps))
+        case .weight where old.bestSet.weightKg == new.bestSet.weightKg:
+            RecordCount(
+                .reps(weightKg: new.bestSet.weightKg), from: Double(old.bestSet.reps), to: Double(new.bestSet.reps))
+        case .weight:
+            RecordCount(.weight(reps: new.bestSet.reps), from: old.bestSet.weightKg, to: new.bestSet.weightKg)
+        }
+    }
+
+    static func repsText(_ reps: Int) -> String {
         reps == 1 ? "1 rep" : "\(reps) reps"
     }
 

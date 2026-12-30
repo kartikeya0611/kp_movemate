@@ -8,11 +8,19 @@ public struct FinishSummary: Identifiable, Hashable, Sendable {
     public let minutes: Int
     /// Ticked sets as the workout screen counts them (`WorkoutSummary.setCounts`): warm-ups and cardio included.
     public let setCount: Int
+    /// Then the app shows no number of sets.
+    public let isCardioOnly: Bool
     /// The trained muscles, in the order they were first ticked.
     public let muscles: [Muscle]
     /// The trained parts of each of `muscles`.
     public let parts: [Muscle: Set<BodyPart>]
     public let records: [ProgressOverview.NewRecord]
+
+    /// The sides of the body to show: each one that a trained part is best seen on. None without muscles.
+    public var sides: [BodySide] {
+        let trained = Set(parts.values.joined().map(\.mainSide))
+        return BodySide.allCases.filter(trained.contains)
+    }
 
     /// `records` are the workout's own (`ProgressReader.records(of:in:)`).
     @MainActor
@@ -35,6 +43,7 @@ public struct FinishSummary: Identifiable, Hashable, Sendable {
         title = workout.title
         minutes = workout.durationMinutes ?? 0
         setCount = WorkoutSummary.setCounts(workout).done
+        isCardioOnly = workout.exercises.allSatisfy { $0.isAlive && $0.exercise?.kind == .cardio }
         self.muscles = muscles
         self.parts = parts
         self.records = records

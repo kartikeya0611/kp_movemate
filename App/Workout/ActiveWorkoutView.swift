@@ -353,7 +353,7 @@ struct ActiveWorkoutView: View {
     }
 
     /// Closes the screen and lets RootView finish the workout once it has closed (finishing deletes the
-    /// unticked rows this screen shows). The workout then opens in History.
+    /// unticked rows this screen shows). The finish screen then shows the workout.
     private func finish() {
         guard hasTickedSet else {
             showingNothingLogged = true
