@@ -504,8 +504,8 @@ Do these on the iPhone 13 (tick each box). Edit Plan is the pencil button on the
 The app draws what each exercise mainly trains. Helper muscles are never lit, and if the app doesn't know an exercise, nothing is lit for it.
 
 - **During a workout,** an exercise's drawing turns a little more orange with every set you tick.
-- **After you finish,** a screen fills in the muscles you trained and shows your time, your sets and any new records. Tap anywhere to skip to the end. **Done** goes to the Plan tab, **See workout** opens the workout in History. TODO-CHECK
-- **Back on the Plan tab,** the new muscles fill in once, and then the outline draws itself around the next day's muscles. TODO-CHECK
+- **After you finish,** a screen fills in the muscles you trained and shows your time, your sets and any new records. Tap anywhere to skip to the end. **Done** goes to the Plan tab, **See workout** opens the workout in History.
+- **Back on the Plan tab,** the new muscles fill in once, and then the outline draws itself around the next day's muscles.
 - **Muscle map** (tap the body on Plan, or **Muscles** on Progress): the sets each muscle got **This week**, or the average a week over **4 weeks**. A stronger orange means more sets. The steps are only there to make it easy to see; they are not training advice.
 - **History:** each workout has a small body with its muscles.
 
@@ -519,8 +519,8 @@ No separate session: after the update is on your phone, use the app as usual and
 - [ ] Before training, the **Start** button names the day you meant to do, and the ticks are under the days you trained.
 - [ ] Each ticked set fills the drawing a little more, and logging is as quick as before.
 - [ ] During a rest, the bar at the bottom and the line on the locked phone fill up, and the buttons are easy to hit.
-- [ ] After **Finish**, the muscles you trained fill in, a tap skips to the end, and **Done** shows the Plan tab. TODO-CHECK
-- [ ] On the Plan tab that day has a tick, "Next" has moved on, and the body is orange only where you trained. TODO-CHECK
+- [ ] After **Finish**, the muscles you trained fill in, a tap skips to the end, and **Done** shows the Plan tab.
+- [ ] On the Plan tab that day has a tick, "Next" has moved on, and the body is orange only where you trained.
 - [ ] The drawing and words of each exercise match the muscle you feel. Tell Claude about any that looks wrong.
 - [ ] The muscle map opens from the body on Plan, and its numbers look like your week.
 - [ ] Tap the week's dates: the calendar shows your past workouts, and one opens when you tap it.

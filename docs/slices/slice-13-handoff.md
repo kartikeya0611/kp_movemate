@@ -23,8 +23,8 @@ No stored field, no backup format change, no new dependency, nothing changed in 
 
 **Part C: muscle map, finish, Plan animation, skill**
 - Muscle map: sets per muscle and part, this week or the average a week over four, from the body on Plan and from "Muscles" on Progress.
-- After Finish, the workout is saved as before, then a screen fills the trained muscles one by one, shows time, sets and new records, and offers "Done" (to Plan) and "See workout" (to History); a tap skips. TODO-CHECK
-- The first time Plan appears afterwards, the newly trained muscles fill and the next day's outline draws itself, once, remembered only in memory. TODO-CHECK
+- After Finish, the workout is saved as before, then a screen fills the trained muscles one by one, shows time, sets and new records, and offers "Done" (to Plan) and "See workout" (to History); a tap skips.
+- The first time Plan appears afterwards, the newly trained muscles fill and the next day's outline draws itself, once, remembered only in memory.
 - The skill for adding an exercise.
 
 ## Where the code is
