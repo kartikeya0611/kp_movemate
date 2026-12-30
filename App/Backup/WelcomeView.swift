@@ -15,7 +15,7 @@ struct WelcomeView: View {
         RestorePage {
             if wasCutOff {
                 Text("Restoring didn't finish. Your backup is unchanged, so you can try again.")
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.bright)
                     .padding(.bottom, 14)
             }
             RestorePageTitle(title: "Welcome")

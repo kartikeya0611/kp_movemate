@@ -32,7 +32,7 @@ struct PlanChangesView: View {
             if status.isWorkoutUnfinished {
                 Text(MuseText.afterWorkout(canUndo: status.update != nil, canAnswer: status.removalQuestion != nil))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding()

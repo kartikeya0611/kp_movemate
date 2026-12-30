@@ -42,11 +42,12 @@ struct ImportStartView: View {
                 .tint(Theme.control)
                 Button("Choose File", systemImage: "folder", action: chooseFile)
             } header: {
-                Text("Import by hand")
+                SectionTitle("Import by hand")
             } footer: {
                 Text("Ask Muse for your plan or workout history, then paste its reply here or choose the .json file. You'll see what changes before anything is saved.")
+                    .foregroundStyle(Theme.secondaryText)
             }
-            .listRowBackground(Theme.surface)
+            .cardRows()
 
             if let undoRecord {
                 Section {
@@ -61,14 +62,14 @@ struct ImportStartView: View {
                         Text(question(for: undoRecord))
                     }
                 }
-                .listRowBackground(Theme.surface)
+                .cardRows()
             }
 
             if let undoMessage {
                 Section {
                     Label(undoMessage, systemImage: "checkmark.circle")
                 }
-                .listRowBackground(Theme.surface)
+                .cardRows()
             }
         }
         .scrollContentBackground(.hidden)

@@ -16,6 +16,7 @@ struct OlderBackupsList: View {
                 LabeledContent {
                     HStack(spacing: 8) {
                         Text(line.workouts)
+                            .foregroundStyle(Theme.secondaryText)
                         if line.fileName == current {
                             Image(systemName: "checkmark")
                                 .foregroundStyle(Theme.accent)
@@ -30,7 +31,7 @@ struct OlderBackupsList: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(line.fileName == current ? .isSelected : [])
-            .listRowBackground(Theme.surface)
+            .cardRows()
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)

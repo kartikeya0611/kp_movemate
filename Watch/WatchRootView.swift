@@ -67,7 +67,7 @@ struct WatchRootView: View {
         VStack(spacing: 8) {
             Image(systemName: systemImage)
                 .font(.title2)
-                .foregroundStyle(WatchTheme.lime)
+                .foregroundStyle(WatchTheme.accent)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.headline)

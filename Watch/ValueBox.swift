@@ -18,7 +18,7 @@ struct ValueBox: View {
                     .font(.title2.scaled(by: 0.9))
                     .fontWeight(.semibold)
                     .monospacedDigit()
-                    .foregroundStyle(hasCrown ? WatchTheme.lime : .white)
+                    .foregroundStyle(hasCrown ? WatchTheme.accent : .white)
                     .minimumScaleFactor(0.5)
                 // The space keeps the box as tall as the others when there is no unit.
                 Text(current.unit(for: field) ?? " ")
@@ -33,7 +33,7 @@ struct ValueBox: View {
             .overlay {
                 if hasCrown {
                     RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(WatchTheme.lime, lineWidth: 2)
+                        .strokeBorder(WatchTheme.accent, lineWidth: 2)
                 }
             }
         }

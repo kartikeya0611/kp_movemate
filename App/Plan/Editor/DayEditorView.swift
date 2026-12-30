@@ -28,10 +28,11 @@ struct DayEditorView: View {
                 DayNameField(day: day)
             } footer: {
                 Text("Muse matches days by name. If you rename a day, a Muse file with the old name adds it as a second day.")
+                    .foregroundStyle(Theme.secondaryText)
             }
-            .listRowBackground(Theme.surface)
+            .cardRows()
 
-            Section("Exercises") {
+            Section {
                 ForEach(day.livingExercises) { item in
                     row(item)
                 }
@@ -39,8 +40,10 @@ struct DayEditorView: View {
                 Button("Add Exercise", systemImage: "plus") {
                     addingExercise = true
                 }
+            } header: {
+                SectionTitle("Exercises")
             }
-            .listRowBackground(Theme.surface)
+            .cardRows()
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
@@ -65,7 +68,7 @@ struct DayEditorView: View {
                             .font(.headline)
                         Text(PlanSummary.setsLine(for: item))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     }
                 }
             }
@@ -74,11 +77,11 @@ struct DayEditorView: View {
         .overlay(alignment: .leading) {
             if item.isAlive {
                 if let exercise = item.exercise {
-                    ExerciseDemoPicture(exercise: exercise, size: Self.pictureSize) {
+                    ExerciseTargetButton(exercise: exercise, size: Self.pictureSize) {
                         demo = ExerciseGuides.demo(for: exercise)
                     }
                 } else {
-                    ExerciseImage(exercise: nil, size: Self.pictureSize)
+                    ExerciseTargetPicture(exercise: nil, size: Self.pictureSize)
                         .allowsHitTesting(false)
                 }
             }

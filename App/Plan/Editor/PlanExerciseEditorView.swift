@@ -31,7 +31,7 @@ struct PlanExerciseEditorView: View {
                     try PlanEditor.setRest(seconds: $0, for: item, in: modelContext)
                 }
             }
-            .listRowBackground(Theme.surface)
+            .cardRows()
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
@@ -68,7 +68,7 @@ struct PlanExerciseEditorView: View {
             onIncrement: value < limits.upperBound ? increase : nil,
             onDecrement: value > limits.lowerBound ? decrease : nil
         ) {
-            LabeledContent(title, value: format(value))
+            ValueRow(title, value: format(value))
         }
     }
 

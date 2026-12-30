@@ -14,7 +14,7 @@ struct NoBackupView: View {
             } else {
                 ForEach(reasons, id: \.self) { reason in
                     Text(reason)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Theme.bright)
                 }
             }
             Text(RestoreText.mayStillArrive)

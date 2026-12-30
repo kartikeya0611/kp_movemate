@@ -27,30 +27,34 @@ struct HistoryPreviewList: View {
 
     @ViewBuilder private func rows(_ title: LocalizedStringKey, _ rows: [HistoryImportPreview.Row]) -> some View {
         if !rows.isEmpty {
-            Section(title) {
+            Section {
                 ForEach(rows.enumerated(), id: \.offset) { _, row in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(row.title)
                             .font(.headline)
                         Text("\(date(row.date)) · \(row.setCount) \(row.setCount == 1 ? "set" : "sets") · \(row.source)")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     }
                     .accessibilityElement(children: .combine)
                 }
+            } header: {
+                SectionTitle(title)
             }
-            .listRowBackground(Theme.surface)
+            .cardRows()
         }
     }
 
     @ViewBuilder private func lines(_ title: LocalizedStringKey, _ lines: [String]) -> some View {
         if !lines.isEmpty {
-            Section(title) {
+            Section {
                 ForEach(lines.enumerated(), id: \.offset) { _, line in
                     Text(line)
                 }
+            } header: {
+                SectionTitle(title)
             }
-            .listRowBackground(Theme.surface)
+            .cardRows()
         }
     }
 

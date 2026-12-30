@@ -24,15 +24,15 @@ struct BackupStatusList: View {
                             .foregroundStyle(Theme.softRed)
                         Text(problem.advice)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     }
                     .accessibilityElement(children: .combine)
                 }
-                .listRowBackground(Theme.surface)
+                .cardRows()
             }
 
             Section {
-                LabeledContent("Last backup", value: status.lastBackup)
+                ValueRow("Last backup", value: status.lastBackup)
                     .accessibilityElement(children: .combine)
                 if let upload = status.upload {
                     uploadRow(upload)
@@ -44,7 +44,7 @@ struct BackupStatusList: View {
                         .foregroundStyle(Theme.softRed)
                 }
             }
-            .listRowBackground(Theme.surface)
+            .cardRows()
 
             Section {
                 VStack(spacing: 8) {
@@ -75,6 +75,7 @@ struct BackupStatusList: View {
                         .font(.footnote)
                 }
             }
+            .foregroundStyle(Theme.secondaryText)
         }
         .accessibilityElement(children: .combine)
     }
@@ -82,7 +83,7 @@ struct BackupStatusList: View {
     /// Tapping it changes the folder. Not while the button below asks for that.
     @ViewBuilder private var folderRow: some View {
         if status.offersFolder {
-            LabeledContent("Folder", value: folderName)
+            ValueRow("Folder", value: folderName)
                 .accessibilityElement(children: .combine)
         } else {
             Button(action: chooseFolder) {
@@ -100,6 +101,7 @@ struct BackupStatusList: View {
                                 .accessibilityHidden(true)
                         }
                     }
+                    .foregroundStyle(Theme.secondaryText)
                 }
                 .contentShape(.rect)
             }

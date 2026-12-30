@@ -9,7 +9,7 @@ struct MuseLastChangeSection: View {
 
     var body: some View {
         if status.removalQuestion != nil || status.planProblem != nil || status.update != nil {
-            Section("Last change from Muse") {
+            Section {
                 if let question = status.removalQuestion {
                     NavigationLink(MuseNotice.removal(days: question.days).text, value: MuseRoute.planChanges)
                 }
@@ -19,21 +19,22 @@ struct MuseLastChangeSection: View {
                             .foregroundStyle(Theme.softRed)
                         Text(problem.reason)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                         Text(MuseText.sendAgain(after: problem))
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     }
                     .accessibilityElement(children: .combine)
                 }
                 if let update = status.update {
                     NavigationLink(value: MuseRoute.planChanges) {
-                        LabeledContent(
-                            MuseText.lastChange(days: update.days), value: MuseText.day(update.receivedAt, now: .now))
+                        ValueRow(
+                            verbatim: MuseText.lastChange(days: update.days),
+                            value: MuseText.day(update.receivedAt, now: .now))
                     }
                     if status.isWorkoutUnfinished {
                         Text(MuseText.afterWorkout(canUndo: true, canAnswer: status.removalQuestion != nil))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     } else {
                         UndoPlanChangesButton(failure: $failure) {
                             Label("Undo", systemImage: "arrow.uturn.backward")
@@ -45,8 +46,10 @@ struct MuseLastChangeSection: View {
                     Text(failure)
                         .foregroundStyle(Theme.softRed)
                 }
+            } header: {
+                SectionTitle("Last change from Muse")
             }
-            .listRowBackground(Theme.surface)
+            .cardRows()
         }
     }
 }

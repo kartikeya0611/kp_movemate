@@ -30,8 +30,9 @@ struct MuseAddressForm: View {
             .disabled(isBusy)
         } header: {
             Text(title)
+                .foregroundStyle(Theme.secondaryText)
         }
-        .listRowBackground(Theme.surface)
+        .cardRows()
 
         Section {
             Button(action: connect) {
@@ -42,7 +43,7 @@ struct MuseAddressForm: View {
                 }
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, minHeight: 50)
-                .foregroundStyle(canConnect ? Theme.onAccent : Color.secondary)
+                .foregroundStyle(canConnect ? Theme.onAccent : Theme.secondaryText)
                 .background(canConnect ? Theme.accent : Theme.surface, in: .rect(cornerRadius: 16))
             }
             .buttonStyle(.plain)
@@ -56,6 +57,7 @@ struct MuseAddressForm: View {
                         .foregroundStyle(Theme.softRed)
                 }
                 Text(explanation)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
     }

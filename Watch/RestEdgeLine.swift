@@ -4,7 +4,7 @@ import SwiftUI
 struct RestEdgeLine: View {
     /// How much of the line is left, from 1 down to 0.
     let fractionLeft: Double
-    /// Orange instead of lime, for the last seconds.
+    /// White instead of orange, for the last seconds.
     let isEnding: Bool
 
     /// True on the dimmed screen shown while the wrist is down.
@@ -31,7 +31,7 @@ struct RestEdgeLine: View {
     }
 
     private var color: Color {
-        isEnding ? .orange : WatchTheme.lime
+        isEnding ? .white : WatchTheme.accent
     }
 
     /// All widths share the same middle, half the main line's width from the screen's edge.

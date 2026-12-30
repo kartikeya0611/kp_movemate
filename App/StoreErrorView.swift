@@ -26,6 +26,8 @@ struct StoreErrorView: View {
             }
             .padding()
         }
+        .foregroundStyle(Theme.bright)
+        .background(Theme.background)
         .fontWidth(.condensed)
     }
 }

@@ -17,14 +17,14 @@ struct MuseConnectionSection: View {
                         .foregroundStyle(Theme.softRed)
                     Text(problem.advice)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 .accessibilityElement(children: .combine)
             }
-            LabeledContent("Last sent", value: status.lastSentAt.map { MuseText.moment($0, now: .now) } ?? "Not yet")
+            ValueRow("Last sent", value: status.lastSentAt.map { MuseText.moment($0, now: .now) } ?? "Not yet")
             NavigationLink("Address and key", value: MuseRoute.address)
         }
-        .listRowBackground(Theme.surface)
+        .cardRows()
     }
 
     private var problem: (title: String, advice: LocalizedStringKey)? {
