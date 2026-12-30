@@ -46,4 +46,36 @@ final class LoggingUITests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH 'Pull' AND label CONTAINS 'Lat Pulldown'")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5), "History shows a Pull card")
     }
+
+    /// Deletes a workout with muscles from History, over made-up workouts, while the cards around it are loaded.
+    @MainActor
+    func testDeleteAWorkoutFromHistory() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestInMemory", "-uiTestManyWorkouts"]
+        app.launch()
+
+        let history = app.tabBars.buttons["History"]
+        XCTAssertTrue(history.waitForExistence(timeout: 30))
+        history.tap()
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pull,'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "History shows a Pull card")
+        // Title and date, which no other card has.
+        let start = card.label.components(separatedBy: ", ").prefix(3).joined(separator: ", ")
+        let deleted = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start))
+        card.tap()
+
+        let more = app.navigationBars.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        more.tap()
+        let delete = app.buttons["Delete Workout"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        delete.tap()
+        XCTAssertTrue(app.staticTexts["Delete this workout?"].waitForExistence(timeout: 5))
+        app.buttons["Delete Workout"].firstMatch.tap()
+
+        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5), "back on the list")
+        XCTAssertTrue(deleted.firstMatch.waitForNonExistence(timeout: 5), "the card is gone")
+        let walk = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Treadmill Walk'")).firstMatch
+        XCTAssertTrue(walk.waitForExistence(timeout: 5), "the other cards are still there")
+    }
 }
