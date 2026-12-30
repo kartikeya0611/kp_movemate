@@ -432,7 +432,7 @@ Here you always see what will change first. Nothing is saved until you tap **Imp
   "Also remove these days" (past workouts stay in History). A plan imported this way can't be undone.
 - **History file:** adds past workouts and skips ones already imported. **Undo** on the Muse screen removes
   what the last history import added.
-- If a workout is open, the file waits until you finish or close it.
+- If a workout is open, the file waits until you finish or close it. It also waits until you close the finish screen.
 - Errors name the line and field, for example `Line 6, …targetSets: expected a whole number`.
 
 ## Tests

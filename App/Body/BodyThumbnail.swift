@@ -13,7 +13,7 @@ struct BodyThumbnail: View {
             switch self {
             case .accent: Theme.accent
             case .white: Theme.bright
-            case .glow: Color(red: 0xFF / 255, green: 0xD6 / 255, blue: 0xC4 / 255)
+            case .glow: Theme.pale
             }
         }
     }
@@ -70,6 +70,7 @@ private enum BodyPicture {
     private static let store: NSCache<Key, UIImage> = {
         let store = NSCache<Key, UIImage>()
         store.countLimit = 150
+        store.totalCostLimit = 24 * 1024 * 1024
         NotificationCenter.default.addObserver(
             store,
             selector: #selector(NSCache<Key, UIImage>.removeAllObjects),
@@ -85,8 +86,12 @@ private enum BodyPicture {
         if let stored = store.object(forKey: key) { return stored }
         guard let drawing = BodyLibrary.drawing else { return nil }
         let picture = draw(look, from: drawing)
-        store.setObject(picture, forKey: key)
+        store.setObject(picture, forKey: key, cost: byteSize(of: picture))
         return picture
+    }
+
+    private static func byteSize(of picture: UIImage) -> Int {
+        picture.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
     }
 
     private static func draw(_ look: Look, from drawing: BodyDrawing) -> UIImage {

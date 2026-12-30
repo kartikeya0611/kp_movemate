@@ -68,10 +68,8 @@ struct FinishBody: View {
         context.clip(to: Path(CGRect(
             x: fill.bounds.minX, y: fill.bounds.maxY - height, width: fill.bounds.width, height: height)))
         // Pale while it rises, orange once it is full.
-        context.fill(fill.path, with: .color(Self.rising.mix(with: Theme.accent, by: max(0, level * 2 - 1))))
+        context.fill(fill.path, with: .color(Theme.pale.mix(with: Theme.accent, by: max(0, level * 2 - 1))))
     }
-
-    private static let rising = Color(red: 0xFF / 255, green: 0xD6 / 255, blue: 0xC4 / 255)
 
     // MARK: - Layout
 
