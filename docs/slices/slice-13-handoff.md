@@ -3,7 +3,7 @@
 Written 2026-12-30 for the next engineer or Claude session. Slice 9 is part of this slice.
 Design: `docs/superpowers/specs/2026-12-30-slice-13-new-look-design.md` (pictures in `slice-13-mockups/` beside it). Plans: `docs/superpowers/plans/2026-12-30-slice-13a-look-and-plan.md`, `…-13b-screens.md`, `…-13c-muscle-map.md`. Part A's own hand-off, with its memory numbers: `docs/slices/slice-13a-handoff.md`.
 
-**Everything here was checked in simulators, not on the iPhone.** The iPhone check is the user's normal use: README, "Manual test — slice 13".
+**Merged into `main`, pushed to GitHub, and installed on the iPhone on 2026-12-30 (it opens; signing lasts until 2027-01-06). Everything else was checked in simulators, not on the iPhone.** The iPhone check is the user's normal use: README, "Manual test — slice 13".
 
 No stored field, no backup format change, no new dependency, nothing changed in `inbox/` or in the plan and history file formats.
 
@@ -84,7 +84,7 @@ Any of these can be changed. "If wrong" is what a change costs.
 
 **Process**
 - Parts A, B and C were built and merged locally without waiting for approval, and the update goes over the installed app (never delete it). If wrong: a reinstall of the older build.
-- Nothing was pushed to GitHub. If wrong: one command.
+- Nothing was pushed until the user asked for it (2026-12-30).
 - Part B was not reviewed and fully tested on its own; one final pass covers B and C. If wrong: a part B problem is found later.
 - One sentence in `CLAUDE.md` now names `data/exercise-muscles.json`. If wrong: one line.
 - With data made in the same launch, Plan used about 30 MB more than before; with saved data at most 4 MB more, which was accepted (part A hand-off). If wrong: one extra query on Plan.
@@ -120,11 +120,21 @@ Small points noted in review and not fixed when this was written:
 
 ## Tests and measurements
 
-Package, inbox, UI and Watch build: TODO-NUMBERS
+Package: 1,316 tests passed. Inbox: 58 passed. UI: 70 of 70 passed, none skipped. The Watch app builds.
 
-Memory (`footprint`, against the commit before slice 13, with three years of made-up workouts: Plan, a workout, History, muscle map, finish screen): TODO-NUMBERS
+Memory (`footprint`, debug builds, iPhone 17e simulator, three years of made-up workouts already saved, one run each, against the commit before slice 13):
 
-Launch time to the first Plan screen, release build: TODO-NUMBERS
+| Screen | Before | After |
+|---|---|---|
+| Plan | 42 MB | 38 MB |
+| History, after 12 swipes | 56 MB | 55 MB |
+| Day | 63 MB | 63 MB |
+| Workout | 72 MB | 78 MB |
+| Workout, one set ticked | 76 MB | 82 MB |
+| Finish screen (after the workout) | not measured | 85 MB |
+| Muscle map, this week / 4 weeks (opened from Plan) | new | 42 / 43 MB |
+
+Launch until the app responds (`XCTApplicationLaunchMetric`, same data and builds, two runs of six launches each): 2.96 and 2.78 s before, 2.91 and 2.85 s after, so no difference. Only good for comparing: a test tool on a busy Mac adds to it, and the iPhone was not timed. Not a release build, because that one fails (see Open).
 
 ## Adding an exercise
 
