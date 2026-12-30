@@ -29,7 +29,10 @@ struct ExerciseDemoTests {
     }
 
     @Test func guideTipsReplaceFormCues() throws {
-        let demo = ExerciseDemo(exercise: exercise(), library: try library())
+        let subject = exercise()
+        let demo = ExerciseDemo(exercise: subject, library: try library())
+
+        #expect(demo.exerciseID == subject.id)
 
         #expect(demo.name == "Lat Pulldown")
         #expect(demo.id == "Lat Pulldown")

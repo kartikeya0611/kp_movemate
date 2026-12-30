@@ -62,11 +62,10 @@ struct ExerciseDemoSheet: View {
         .onAppear(perform: readStored)
     }
 
-    /// The exercise's target and best. Looked up by name, which is all the demo carries of the exercise.
-    /// When it can't be read the sheet leaves them out.
+    /// The exercise's target and best. When it can't be read the sheet leaves them out.
     private func readStored() {
-        let name = demo.name
-        var descriptor = FetchDescriptor<Exercise>(predicate: #Predicate { $0.name == name })
+        let id = demo.exerciseID
+        var descriptor = FetchDescriptor<Exercise>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1
         do {
             guard let exercise = try modelContext.fetch(descriptor).first else { return }
