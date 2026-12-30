@@ -17,12 +17,12 @@ Product spec: `docs/spec.md` (slice list in §7). Project rules: `CLAUDE.md`.
 | 6 | HealthKit write | **Parked** by the user (2026-12-25, see Standing decisions) | n/a | n/a |
 | 7 | Lock Screen rest timer (Live Activity), then progress screens and body weight | Done, installed on iPhone. **Most iPhone checks still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-25-slice-7a-lock-screen-timer-design.md`, `docs/superpowers/specs/2026-12-26-slice-7b-progress-design.md` | `a2fb213`, `d756125` |
 | 8 | Direct Muse connector (free-tier cloud inbox) | Done, live on Cloudflare, on iPhone, used with real data. **Part of the manual test still open** (see Open follow-ups) | `docs/superpowers/specs/2026-12-26-slice-8-muse-connector-design.md` | `d1caa36` |
-| 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **Built in slice 13, part A** (2026-12-30), simulator only. Its brief, `docs/slices/slice-9-brief.md`, is read together with slice 13's | `docs/superpowers/specs/2026-12-30-slice-13-new-look-design.md` | part A of 13 |
+| 9 | Plan tab: completed days and next workout, calendar, clearer Muse button, no "+" | **Done, as part of slice 13** (2026-12-30). Its brief, `docs/slices/slice-9-brief.md`, was read together with slice 13's | `docs/superpowers/specs/2026-12-30-slice-13-new-look-design.md` | with 13 |
 | 10 | Cloud backup and restore | Done, on iPhone; the first real backup is in iCloud Drive. One check at the next gym workout (see Open follow-ups) | `docs/superpowers/specs/2026-12-28-slice-10-backup-design.md` | `19fa1f1` |
 | 11 | Known issues: go through the backlog's defects and missing tests | **Last**, after 14. Brief not written | n/a | n/a |
 | 12 | Gym fixes: one alert when a rest ends, a countdown for treadmill and other cardio, Watch settings | Done, on iPhone, **not yet used in a gym workout** (see Open follow-ups) | `docs/superpowers/specs/2026-12-29-slice-12-gym-fixes-design.md` | in `f634dbe` |
-| 13 | New look for the whole app, with a muscle map, and the Plan tab (slice 9) | **Part A built** (2026-12-30; hand-off `docs/slices/slice-13a-handoff.md`), not yet on iPhone. **Parts B and C to come.** Brief: `docs/slices/slice-13-brief.md` | `docs/superpowers/specs/2026-12-30-slice-13-new-look-design.md` | n/a |
-| 14 | Many more exercises, and our own animations with the target muscles highlighted (with a skill to make them) | **After slice 13.** Brief not written. Notes below, "Slice 14" | n/a | n/a |
+| 13 | New look for the whole app, with a muscle map, and the Plan tab (slice 9) | **Done** (2026-12-30), checked in simulators, **not yet used in a gym workout** (see Open follow-ups). Hand-off: `docs/slices/slice-13-handoff.md` | `docs/superpowers/specs/2026-12-30-slice-13-new-look-design.md` | parts A, B, C |
+| 14 | Many more exercises, and showing how each is done with the target muscles highlighted | **Next.** Brief not written. Notes: `docs/slices/slice-14-movement-notes.md` and below, "Slice 14" | n/a | n/a |
 
 ## The plan from here (agreed with the user, 2026-12-29)
 
@@ -30,8 +30,8 @@ Slices may run side by side when each has its own folder and simulator (2026-12-
 
 1. **Slice 10, backup.** Done 2026-12-29.
 2. **Slice 12, gym fixes.** Done 2026-12-29. Seeing the time left on the Watch still takes the Digital Crown while Apple's Workout app is in front; no setting was found that changes this.
-3. **Slices 13 and 9, the new look. Next.** Research on the web, a few clearly different directions for the user to choose from (they like Hevy), then mockups. Then the muscle map, and the Plan tab changes in the new style: no "+", a clear Muse button, completed days and next workout, calendar.
-4. **Slice 14, exercises and animations.**
+3. **Slices 13 and 9, the new look.** Done 2026-12-30.
+4. **Slice 14, more exercises and showing the movement. Next.** Read `docs/slices/slice-14-movement-notes.md` first: several ways of showing the movement were tried during slice 13 and turned down, and the parts below are from before that.
    - A: a trial of 3 animations. The user says whether they like the style; if not, the animations stop here and B goes on.
    - B: a much larger exercise list, each with 2 "do" and 2 "avoid" tips and a YouTube video.
    - C: the skill, then animations for all exercises in batches, each checked by a separate Claude reviewer.
@@ -47,6 +47,7 @@ Along the way, for the user: renew the app every week, register the Watch on a b
   - phone → Watch updates, which the simulator couldn't test.
   - Skip on the Lock Screen card may reach the Watch late, so it could buzz for a skipped rest; and whether the card should still show on the Watch next to our own app (slice 7 hand-off);
   - whether the rest buzz arrives while Apple's Workout app is running on the Watch. The user starts it at every session.
+- **After slice 13, in normal use:** the ten things in README, "Manual test — slice 13". Also that the fill on each ticked set is smooth on the iPhone, that Plan opens without a new pause, and the Lock Screen card during a rest. What else is open: `docs/slices/slice-13-handoff.md`.
 - **At the next gym workout (slices 10 and 12), train as usual and notice:**
   - each rest ends with one alert, not two, and it is felt on the Watch;
   - the treadmill countdown runs with the phone locked and says "Walk done" once;
@@ -91,16 +92,11 @@ Along the way, for the user: renew the app every week, register the Watch on a b
 
 ## Backlog (picked up only when the user says so)
 
-**Slice 13: the look (user, 2026-12-29).** "Fine and easy to use", but no wow; it should look like an app people would pay for.
-- **Muscle map:** show which muscles were trained on a day and highlight them on a body, from that day's workouts. Every exercise already has `primaryMuscles` (20 names in the seed plan, without cardio), but no secondary muscles. Muse can add other names, so an unknown one needs a fallback. The body drawing must be our own or freely licensed.
-- **Seen by the coordinator:** the exercise pictures come from two sources with different styles, and some have an unconfirmed licence. One accent colour and similar dark cards everywhere.
-- **The user likes Hevy's interface** and has no other picture of a good look in mind. The slice starts with research on the web: show them a few clearly different directions to choose from, then mockups.
-- Body drawings under the MIT licence exist (for example `react-native-body-highlighter`, `Jsplice/MuscleMap`). Only their shapes would be used, not the packages. Licences checked 2026-12-29: both MIT; `MuscleMap` separates muscles more finely.
-- Still holds: clean screens, nothing that needs explaining, mockups approved first, $0, Apple frameworks, light on memory.
+**Slice 13: the look.** Built 2026-12-30. What was left out on purpose and what is open: `docs/slices/slice-13-handoff.md`.
 
 **Slice 14: exercise animations (user, 2026-12-29).** Short loops that show how an exercise is done and highlight the muscles it targets, like Hevy's. The user wants a project skill that makes new ones faster, and a check of each one against the exercise's name and description.
 - Hevy's animations can't be copied. No free, openly licensed set was found (web search, 2026-12-29): the big free collections hold GIFs that belong to Gym Visual. Bought sets cost money (one seller's gym pack is listed at 249, currency not shown).
-- Proposed: draw them in code, a simple figure moving between positions, in the style and with the body from slice 13. Offline, tiny, no video files, so the "no video files, no GIFs" rule holds. YouTube videos stay for the real form.
+- Proposed then, and turned down during slice 13 (see `docs/slices/slice-14-movement-notes.md`): draw them in code, a simple figure moving between positions, in the style and with the body from slice 13. Offline, tiny, no video files, so the "no video files, no GIFs" rule holds. YouTube videos stay for the real form.
 - Trial first with 3 different ones (for example Lat Pulldown, Dumbbell Incline Bench Press, Machine Hack Squat). If the user doesn't like them, stop.
 - Checking: a separate reviewer compares start, middle and end pictures with the tips, form cues and the chosen YouTube video; and anything that fails is redone. **The user chose the Claude reviewer alone (2026-12-29):** they don't approve each animation, only the style in the trial.
 

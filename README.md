@@ -6,8 +6,8 @@ Spec: `docs/spec.md`.
 ## Setup
 
 1. Install the tools: Xcode 27, then `brew install xcodegen xcbeautify`.
-2. Download the exercise thumbnails (personal use, git-ignored): `scripts/fetch-exercise-images.sh`
-   (the app still builds without them and shows equipment icons instead).
+2. Download the exercise photos (personal use, git-ignored): `scripts/fetch-exercise-images.sh`
+   (the exercise sheet shows one beside the name; without them the app still builds and shows equipment icons there).
    Likewise `data/seed/history.json` (Muse's past sessions, git-ignored) is bundled when it is present on the building Mac
    and loaded once on first launch; the app builds and runs fine without it.
 3. Generate the Xcode project: `xcodegen` (run again after every change to `project.yml`).
@@ -497,26 +497,44 @@ Do these on the iPhone 13 (tick each box). Edit Plan is the pencil button on the
 - **Start** with the day's name (for example "Start Legs") starts the next day at once. The next day is the first one in your plan that you haven't done this week.
 - Tap a card to see that day and what each exercise trains; you can start any day from there.
 - Tap the week's dates for the **calendar**. It is also the calendar button on **History**.
+- Tap the body for the **muscle map**, see below.
 
-### Manual test — slice 13, part A
+## Muscles
 
-No separate session: after the update is on your phone, train as usual and notice these things.
+The app draws what each exercise mainly trains. Helper muscles are never lit, and if the app doesn't know an exercise, nothing is lit for it.
 
-- [ ] Your plan, history and backup are as before, and there is no "Welcome".
+- **During a workout,** an exercise's drawing turns a little more orange with every set you tick.
+- **After you finish,** a screen fills in the muscles you trained and shows your time, your sets and any new records. Tap anywhere to skip to the end. **Done** goes to the Plan tab, **See workout** opens the workout in History. TODO-CHECK
+- **Back on the Plan tab,** the new muscles fill in once, and then the outline draws itself around the next day's muscles. TODO-CHECK
+- **Muscle map** (tap the body on Plan, or **Muscles** on Progress): the sets each muscle got **This week**, or the average a week over **4 weeks**. A stronger orange means more sets. The steps are only there to make it easy to see; they are not training advice.
+- **History:** each workout has a small body with its muscles.
+
+If you turn on **Reduce Motion** in the iPhone's Settings, colours change without moving.
+
+### Manual test — slice 13
+
+No separate session: after the update is on your phone, use the app as usual and notice these things.
+
+- [ ] Your plan, history and backup are as before, there is no "Welcome", and the icon is orange.
 - [ ] Before training, the **Start** button names the day you meant to do, and the ticks are under the days you trained.
-- [ ] After the workout, that day's card has a tick, "Next" has moved on, and the body is orange only where you trained.
-- [ ] On the day's screen, each exercise's picture and words match the muscle you feel. Tell Claude about any that looks wrong.
-- [ ] Starting a workout and logging sets is as quick as before, and the app opens without a new pause.
+- [ ] Each ticked set fills the drawing a little more, and logging is as quick as before.
+- [ ] During a rest, the bar at the bottom and the line on the locked phone fill up, and the buttons are easy to hit.
+- [ ] After **Finish**, the muscles you trained fill in, a tap skips to the end, and **Done** shows the Plan tab. TODO-CHECK
+- [ ] On the Plan tab that day has a tick, "Next" has moved on, and the body is orange only where you trained. TODO-CHECK
+- [ ] The drawing and words of each exercise match the muscle you feel. Tell Claude about any that looks wrong.
+- [ ] The muscle map opens from the body on Plan, and its numbers look like your week.
 - [ ] Tap the week's dates: the calendar shows your past workouts, and one opens when you tap it.
-- [ ] In the gym's light, at your usual text size, the orange and the small words are easy to read.
+- [ ] In the gym's light, at your usual text size, the orange and the small words are easy to read, and nothing stutters.
 
 ## Exercise demos
 
-On a day's screen, tap an exercise's row. Elsewhere, tap its picture (the one with the orange play mark). You see how to do it: 2 "Do this" tips, 2 "Avoid this" tips, a YouTube video and "Find on YouTube".
+On a day's screen, tap an exercise's row. Elsewhere, tap its muscle drawing (most have a small orange play mark). You see how to do it: a YouTube video, the main target, your best, 2 "Do this" tips, 2 "Avoid this" tips and "Find on YouTube".
 The tips are in the app and work offline. The video needs internet, and is streamed: nothing is saved on the phone.
 An exercise with no guide shows Muse's form cues instead, with no video.
 
 ### Adding an exercise's tips and video
+
+The easy way: ask Claude Code to "add an exercise". It follows the project skill `.claude/skills/adding-an-exercise/SKILL.md`, which also covers the drawing and the tests. By hand:
 
 1. Add an entry to `data/exercise-guides.json`:
    - `exercise`: the exercise's name as in the plan (capitals and outer spaces don't matter)
@@ -527,6 +545,7 @@ An exercise with no guide shows Muse's form cues instead, with no video.
 3. Add the video to the table in `DATA_SOURCES.md`.
 4. Add the exercise to `data/exercise-muscles.json`: the parts of the body it mainly trains, the words shown, how sure that is (`studied`, `usual` or `choice`) and the source.
 5. Run `swift test` (see Tests). It checks that every exercise in `data/seed/plan.json` has 2 + 2 tips and a video ID, and is in the muscle list.
+   A new exercise also has to be added to the lists and counts in the tests; the skill says where.
 
 ### Manual test — slice 5
 
@@ -560,7 +579,7 @@ Do these on the iPhone 13.
 
 ## Lock Screen rest timer
 
-During a workout a live card on the Lock Screen shows the rest countdown, the next set and a Skip button. When the rest ends, the card
+During a workout a live card on the Lock Screen shows the rest countdown, the next set and a Skip button, with a thin orange line that fills as the rest passes. When the rest ends, the card
 changes to "Rest over" with the next set, and you hear or feel it once. There is no second notice below it. It also appears in the
 Watch's Smart Stack, without our Watch app. If it doesn't appear, check that Live Activities are on for Workout in the iPhone's Settings.
 iOS lets you swipe it away; the app puts it back the next time you open it. The end of the rest is still announced.
@@ -632,6 +651,7 @@ Nothing to set up. Train as usual with the phone locked, and notice these things
 ## Progress
 
 The Progress tab shows what got better in the last workout and since last month, how often you train, and your best for every exercise.
+Its **Muscles** row opens the muscle map (see "Muscles").
 Tap an exercise to see it over time. A record is a heavier set, or more reps at the same weight; exercises done without weight count total reps in one workout.
 Warm-ups and sets without reps don't count.
 

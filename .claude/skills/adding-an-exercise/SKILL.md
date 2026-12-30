@@ -85,7 +85,7 @@ The picture, then in plain words:
 > How sure: what the studies tested and found, or "this is the usual gym advice, no study settles it".
 > What I left unlit, and why.
 > Tips: 2 do, 2 avoid. Video: title, channel, length, link.
-> No small photo: its sheet and the plan editor show an equipment icon.
+> No small photo: its sheet shows an equipment icon.
 
 They can say no. It reaches the phone only with the next install (`renewing-the-iphone-app`, which needs the change merged to `main`). Commit when they ask.
 
