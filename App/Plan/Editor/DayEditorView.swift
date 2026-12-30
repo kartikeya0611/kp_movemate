@@ -4,10 +4,11 @@ import WorkoutCore
 
 /// Edits one plan day: its name, and its exercises (add, remove, reorder, or tap one to change its targets).
 /// Tapping a row pushes a `PlanExercise`; the navigation stack it sits in decides what that opens.
-/// A row's picture shows how to do the exercise.
+/// A row's picture shows how to do the exercise. With very large text it goes above the words.
 struct DayEditorView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let day: PlanDay
     @State private var addingExercise = false
@@ -56,8 +57,12 @@ struct DayEditorView: View {
     }
 
     private func row(_ item: PlanExercise) -> some View {
-        NavigationLink(value: item) {
-            HStack(spacing: 14) {
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 14))
+        return NavigationLink(value: item) {
+            layout {
                 // Keeps the picture's place; the real one is on top of the link.
                 Color.clear
                     .frame(width: Self.pictureSize, height: Self.pictureSize)
@@ -74,10 +79,10 @@ struct DayEditorView: View {
             }
         }
         // On top of the link, not in its label, so the picture is a button of its own for taps and for VoiceOver.
-        .overlay(alignment: .leading) {
+        .overlay(alignment: isStacked ? .topLeading : .leading) {
             if item.isAlive {
                 if let exercise = item.exercise {
-                    ExerciseTargetButton(exercise: exercise, size: Self.pictureSize) {
+                    ExerciseDemoPicture(exercise: exercise, size: Self.pictureSize) {
                         demo = ExerciseGuides.demo(for: exercise)
                     }
                 } else {

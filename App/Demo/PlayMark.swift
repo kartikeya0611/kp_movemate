@@ -22,7 +22,7 @@ extension View {
 #Preview {
     HStack(spacing: 24) {
         ForEach([28.0, 32, 40, 52], id: \.self) { size in
-            ExerciseImage(exercise: PreviewPlan.day(named: "Pull").sortedExercises.first?.exercise, size: size)
+            ExerciseTargetPicture(exercise: PreviewPlan.day(named: "Pull").sortedExercises.first?.exercise, size: size)
                 .playMark(pictureSize: size)
         }
     }

@@ -17,7 +17,7 @@ struct ExercisePickerSheet: View {
         NavigationStack {
             List(filteredExercises) { exercise in
                 HStack(spacing: 12) {
-                    ExerciseTargetButton(exercise: exercise, size: 40) {
+                    ExerciseDemoPicture(exercise: exercise, size: 40) {
                         demo = ExerciseGuides.demo(for: exercise)
                     }
                     // The list gives this button every tap in the row that isn't on the picture.
