@@ -24,6 +24,8 @@ struct ProgressOverviewView: View {
                     .background(Theme.surface, in: .rect(cornerRadius: 16))
             }
             VStack(spacing: 0) {
+                link("Muscles", to: .muscles)
+                Divider()
                 if overview.lastWorkout != nil, overview.hasExercises {
                     link("All exercises", to: .exercises)
                     Divider()

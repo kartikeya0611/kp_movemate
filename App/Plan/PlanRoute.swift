@@ -4,5 +4,6 @@ import WorkoutCore
 enum PlanRoute: Hashable {
     case day(PlanDay)
     case calendar
+    case muscles
     case workout(Workout)
 }

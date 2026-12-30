@@ -7,6 +7,8 @@ struct BodyView: View {
     let side: BodySide
     var lit: Set<BodyPart> = []
     var outlined: Set<BodyPart> = []
+    /// Further lit parts, each in a colour of its own.
+    var colours: [BodyPart: Color] = [:]
     var palette = BodyPalette.onBackground
 
     var body: some View {
@@ -22,6 +24,13 @@ struct BodyView: View {
                     BodyShape(paths: drawing.paths(of: lit.intersection(muscle.parts), on: side))
                         .fill(Theme.accent)
                 }
+                // As above, a muscle's parts of one colour together.
+                ForEach(muscles(in: Set(colours.keys)), id: \.self) { muscle in
+                    ForEach(colours(of: muscle), id: \.self) { colour in
+                        BodyShape(paths: drawing.paths(of: Set(muscle.parts.filter { colours[$0] == colour }), on: side))
+                            .fill(colour)
+                    }
+                }
                 // Last, so a part that is both shows both.
                 ForEach(muscles(in: outlined), id: \.self) { muscle in
                     if let contour = BodyLibrary.contour(of: outlined.intersection(muscle.parts), on: side) {
@@ -36,6 +45,13 @@ struct BodyView: View {
 
     private func muscles(in parts: Set<BodyPart>) -> [Muscle] {
         Muscle.allCases.filter { !parts.isDisjoint(with: $0.parts) }
+    }
+
+    /// The colours of a muscle's parts, each once.
+    private func colours(of muscle: Muscle) -> [Color] {
+        muscle.parts.reduce(into: []) { found, part in
+            if let colour = colours[part], !found.contains(colour) { found.append(colour) }
+        }
     }
 }
 
