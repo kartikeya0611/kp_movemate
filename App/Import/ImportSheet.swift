@@ -100,6 +100,7 @@ struct ImportSheet: View {
                 Label("Can't import this", systemImage: "exclamationmark.triangle")
             } description: {
                 Text(error.description)
+                    .foregroundStyle(Theme.secondaryText)
             } actions: {
                 Button("Try another", action: model.reset)
                     .buttonStyle(.bordered)

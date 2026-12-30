@@ -12,7 +12,7 @@ struct RestorePage<Words: View, Buttons: View>: View {
                 VStack(spacing: 14) {
                     words
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
                 .padding(.bottom, 12)
                 buttons
             }

@@ -27,12 +27,13 @@ struct RestorePreviewList: View {
                             .tint(Theme.accent)
                     }
                 }
-                .listRowBackground(Theme.surface)
+                .cardRows()
             }
 
             Section {
                 LabeledContent {
                     Text(summary.date)
+                        .foregroundStyle(Theme.secondaryText)
                 } label: {
                     Text(isNewest ? "Newest backup" : "Backup")
                         .bold()
@@ -46,12 +47,13 @@ struct RestorePreviewList: View {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(summary.notes, id: \.self) { note in
                         Text(note)
-                            .foregroundStyle(Color.primary)
+                            .foregroundStyle(Theme.bright)
                     }
                     Text(RestoreText.mayStillArrive)
                 }
+                .foregroundStyle(Theme.secondaryText)
             }
-            .listRowBackground(Theme.surface)
+            .cardRows()
 
             Section {
                 VStack(spacing: 8) {
@@ -76,7 +78,7 @@ struct RestorePreviewList: View {
     }
 
     private func row(_ name: LocalizedStringKey, _ value: String) -> some View {
-        LabeledContent(name, value: value)
+        ValueRow(name, value: value)
             .accessibilityElement(children: .combine)
     }
 }

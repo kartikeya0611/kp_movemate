@@ -14,6 +14,7 @@ struct PlanUpdateSections: View {
             } header: {
                 Text(MuseText.received(update.receivedAt, now: .now))
                     .textCase(nil)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
         days(update.addedDays, note: "New day")
@@ -25,7 +26,7 @@ struct PlanUpdateSections: View {
             Section {
                 Text(unchanged)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
             .listRowBackground(Color.clear)
         }
@@ -45,7 +46,7 @@ struct PlanUpdateSections: View {
                 if let note {
                     Text(note)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -57,6 +58,6 @@ struct PlanUpdateSections: View {
                     .foregroundStyle(line.hasPrefix("+ ") ? Theme.accent : .primary)
             }
         }
-        .listRowBackground(Theme.surface)
+        .cardRows()
     }
 }

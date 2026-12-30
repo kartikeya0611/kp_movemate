@@ -19,10 +19,12 @@ struct PlanPreviewList: View {
             days("Changed days", preview.changedDays)
 
             if let order = preview.dayOrder {
-                Section("New day order") {
+                Section {
                     Text(order.joined(separator: ", "))
+                } header: {
+                    SectionTitle("New day order")
                 }
-                .listRowBackground(Theme.surface)
+                .cardRows()
             }
 
             if !preview.unchangedDays.isEmpty {
@@ -33,7 +35,7 @@ struct PlanPreviewList: View {
                         }
                     }
                 }
-                .listRowBackground(Theme.surface)
+                .cardRows()
             }
 
             if !preview.missingDays.isEmpty {
@@ -50,7 +52,7 @@ struct PlanPreviewList: View {
 
     @ViewBuilder private func days(_ title: LocalizedStringKey, _ days: [PlanImportPreview.Day]) -> some View {
         if !days.isEmpty {
-            Section(title) {
+            Section {
                 ForEach(days.enumerated(), id: \.offset) { _, day in
                     DisclosureGroup(day.name) {
                         ForEach(day.lines.enumerated(), id: \.offset) { _, line in
@@ -59,15 +61,17 @@ struct PlanPreviewList: View {
                         }
                     }
                 }
+            } header: {
+                SectionTitle(title)
             }
-            .listRowBackground(Theme.surface)
+            .cardRows()
         }
     }
 
     private var missingSection: some View {
-        Section("Not in this file") {
+        Section {
             ForEach(preview.missingDays.enumerated(), id: \.offset) { _, day in
-                LabeledContent(day.name, value: pastWorkouts(day.linkedWorkouts))
+                ValueRow(verbatim: day.name, value: pastWorkouts(day.linkedWorkouts))
             }
             if let hint = preview.renameHint {
                 Label(hint, systemImage: "lightbulb")
@@ -84,18 +88,22 @@ struct PlanPreviewList: View {
                         .foregroundStyle(.red)
                 }
             }
+        } header: {
+            SectionTitle("Not in this file")
         }
-        .listRowBackground(Theme.surface)
+        .cardRows()
     }
 
     @ViewBuilder private func lines(_ title: LocalizedStringKey, _ lines: [String]) -> some View {
         if !lines.isEmpty {
-            Section(title) {
+            Section {
                 ForEach(lines.enumerated(), id: \.offset) { _, line in
                     Text(line)
                 }
+            } header: {
+                SectionTitle(title)
             }
-            .listRowBackground(Theme.surface)
+            .cardRows()
         }
     }
 

@@ -7,7 +7,7 @@ struct RestorePageTitle: View {
     var body: some View {
         Text(title)
             .font(.title2.bold())
-            .foregroundStyle(.primary)
+            .foregroundStyle(Theme.bright)
             .accessibilityAddTraits(.isHeader)
     }
 }

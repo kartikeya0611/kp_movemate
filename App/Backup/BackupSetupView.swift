@@ -13,7 +13,7 @@ struct BackupSetupView: View {
             VStack(spacing: 14) {
                 Text("Keep your workouts safe")
                     .font(.title2.bold())
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.bright)
                     .accessibilityAddTraits(.isHeader)
                 Text("The app saves a copy of your workouts, notes, plan and body measurements to a folder in iCloud Drive.")
                 Text("Anyone who can open your iCloud Drive can read it.")
@@ -30,7 +30,7 @@ struct BackupSetupView: View {
                 }
                 .padding(.top, 6)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.secondaryText)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 24)
             .padding(.vertical, 60)

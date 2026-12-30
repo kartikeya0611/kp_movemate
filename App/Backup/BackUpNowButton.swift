@@ -13,7 +13,7 @@ struct BackUpNowButton: View {
         Button(action: start) {
             Text(title)
                 .font(.headline)
-                .foregroundStyle(isRunning ? Color.secondary : Theme.accent)
+                .foregroundStyle(isRunning ? Theme.secondaryText : Theme.accent)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .contentShape(.rect)

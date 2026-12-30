@@ -48,7 +48,7 @@ struct PlanDaysEditorView: View {
                     addingDay = true
                 }
             }
-            .listRowBackground(Theme.surface)
+            .cardRows()
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
@@ -77,7 +77,7 @@ struct PlanDaysEditorView: View {
                         .font(.headline)
                     Text("^[\(day.livingExercises.count) exercise](inflect: true)")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
         }

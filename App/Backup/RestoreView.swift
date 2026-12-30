@@ -66,7 +66,7 @@ struct RestoreView: View {
         case .offline:
             RestorePage {
                 Text("No internet. The backup has to be downloaded first.")
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.bright)
             } buttons: {
                 AccentButton(title: "Try again", action: model.tryAgain)
                 if hasOlder { AccentTextButton(title: "Older backups", action: showOlder) }
@@ -74,7 +74,7 @@ struct RestoreView: View {
         case .folderFailed(let reason):
             RestorePage {
                 Text(reason)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.bright)
             } buttons: {
                 AccentButton(title: "Choose folder", action: pickFolder)
             }
@@ -95,7 +95,7 @@ struct RestoreView: View {
         case .dataIsNew:
             RestorePage {
                 Text("The app has new data now, so nothing was restored.")
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.bright)
             } buttons: {
                 AccentButton(title: "Done", action: model.cancel)
             }

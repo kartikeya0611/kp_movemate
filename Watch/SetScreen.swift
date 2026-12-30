@@ -110,9 +110,9 @@ struct SetScreen: View {
         } label: {
             Image(systemName: "checkmark")
                 .font(.title3.bold())
-                .foregroundStyle(store.canTick ? .black : .gray)
+                .foregroundStyle(store.canTick ? WatchTheme.onAccent : .gray)
                 .frame(maxWidth: hasWideTick ? .infinity : 50, minHeight: hasWideTick ? 40 : 50)
-                .background(store.canTick ? WatchTheme.lime : WatchTheme.card, in: .capsule)
+                .background(store.canTick ? WatchTheme.accent : WatchTheme.card, in: .capsule)
         }
         .buttonStyle(.plain)
         .clipShape(.capsule) // the shape Double Tap highlights

@@ -11,7 +11,7 @@ struct RestoreFailedView: View {
     var body: some View {
         RestorePage {
             Text("Restoring didn't work. Nothing has changed.")
-                .foregroundStyle(.primary)
+                .foregroundStyle(Theme.bright)
         } buttons: {
             AccentButton(title: "Try again", action: tryAgain)
             if let showOlder {

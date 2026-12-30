@@ -13,14 +13,14 @@ struct ImportActionBar: View {
                 if !canImport {
                     Text("Nothing to change")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 Button(action: importFile) {
                     Text("Import")
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(canImport ? Theme.accent : Theme.surface, in: .rect(cornerRadius: 16))
-                        .foregroundStyle(canImport ? Theme.onAccent : Color.secondary)
+                        .foregroundStyle(canImport ? Theme.onAccent : Theme.secondaryText)
                 }
                 .buttonStyle(.plain)
                 .disabled(!canImport)

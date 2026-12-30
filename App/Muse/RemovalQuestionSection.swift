@@ -15,7 +15,7 @@ struct RemovalQuestionSection: View {
                 Text(MuseNotice.removal(days: question.days).text)
                 Text("Your logged workouts keep their sets either way.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
             .accessibilityElement(children: .combine)
             if canAnswer {
@@ -30,7 +30,8 @@ struct RemovalQuestionSection: View {
         } header: {
             Text(MuseText.received(question.receivedAt, now: .now))
                 .textCase(nil)
+                .foregroundStyle(Theme.secondaryText)
         }
-        .listRowBackground(Theme.surface)
+        .cardRows()
     }
 }
