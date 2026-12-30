@@ -1,6 +1,7 @@
 # Agent skills
 
 `renewing-the-iphone-app` was written for this project (26 Dec 2026): it renews the 7-day signing and reinstalls the app.
+`adding-an-exercise` was written for this project (30 Dec 2026): the muscle an exercise lights, its tips and its video.
 The rest are vendored.
 
 ## Vendored skills
