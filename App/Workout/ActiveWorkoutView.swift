@@ -9,7 +9,7 @@ struct ActiveWorkoutView: View {
     enum Mode {
         /// The workout in progress.
         case live
-        /// Editing a finished workout from History (every exercise open, no rest timer, no unticking).
+        /// Editing a finished workout from the Plan or History tab (every exercise open, no rest timer, no unticking).
         case edit
     }
 

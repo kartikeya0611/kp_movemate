@@ -45,6 +45,14 @@ final class PlanWeekUITests: XCTestCase {
         let app = launchApp()
         tap(app.buttons["Day 3 · Legs"], "Plan has a Legs card", timeout: 10)
         tap(app.buttons["Start Legs"], "any day can be started from its screen")
+
+        let kilograms = app.textFields["Kilograms, set 1"].firstMatch
+        tap(kilograms, "the first row has a kg box")
+        kilograms.typeText("70")
+        app.buttons["Next"].tap()
+        app.typeText("10")
+        app.buttons["Done"].firstMatch.tap()
+        tap(app.buttons["tick-0"], "the first row has a tick")
         tap(app.navigationBars["Legs"].buttons["Close"], "the workout can be closed")
         XCTAssertTrue(app.buttons["Resume"].waitForExistence(timeout: 5), "the day's own button resumes it")
         tap(app.navigationBars["Legs"].buttons.firstMatch, "the day has a Back button")
@@ -52,6 +60,12 @@ final class PlanWeekUITests: XCTestCase {
         XCTAssertTrue(app.buttons["resume-bar"].waitForExistence(timeout: 5), "Plan shows the Resume bar")
         tap(app.buttons["Start Pull"], "and still offers the next day")
         XCTAssertTrue(app.staticTexts["Legs is still in progress"].waitForExistence(timeout: 5), "but asks first")
+
+        // Legs is then done and Pull is still next, so the button that asked goes away as Pull opens.
+        tap(app.buttons["Finish Legs and start Pull"], "the question offers to finish Legs")
+        XCTAssertTrue(app.navigationBars["Pull"].waitForExistence(timeout: 5), "the new workout opens")
+        tap(app.navigationBars["Pull"].buttons["Close"], "the new workout can be closed")
+        XCTAssertTrue(app.buttons["Day 3 · Legs, done this week"].waitForExistence(timeout: 5), "Legs was finished")
     }
 
     func testWeekRowOpensTheCalendar() {

@@ -36,10 +36,10 @@ public struct MuscleTargets: Sendable {
         return MuscleTarget(parts: Set(entry.parts), words: entry.words)
     }
 
-    /// Nil lights nothing and says nothing.
+    /// No exercise, or a cardio one, lights nothing and says nothing.
     @MainActor
     public func target(for exercise: Exercise?) -> MuscleTarget {
-        guard let exercise else { return MuscleTarget(parts: [], words: nil) }
+        guard let exercise, exercise.kind != .cardio else { return MuscleTarget(parts: [], words: nil) }
         return target(exercise: exercise.name, muscles: exercise.primaryMuscles)
     }
 

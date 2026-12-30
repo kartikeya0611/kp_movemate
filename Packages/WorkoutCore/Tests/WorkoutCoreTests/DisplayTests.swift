@@ -27,6 +27,18 @@ struct DisplayTests {
         #expect(PlanSummary.setCount(for: pull) == 20)
     }
 
+    @Test func estimatedMinutesLeavesOutDeletedRows() throws {
+        let ctx = try makeContext()
+        let pull = try day("Pull", in: ctx)
+        try ctx.save()
+        // 3 sets with 2:30 rest, about 10 of the 65 minutes.
+        ctx.delete(pull.sortedExercises[0])
+
+        #expect(PlanSummary.estimatedMinutes(for: pull) == 55)
+        try ctx.save()
+        #expect(PlanSummary.estimatedMinutes(for: pull) == 55)
+    }
+
     @Test func setsLines() throws {
         let ctx = try makeContext()
         let pull = try day("Pull", in: ctx)

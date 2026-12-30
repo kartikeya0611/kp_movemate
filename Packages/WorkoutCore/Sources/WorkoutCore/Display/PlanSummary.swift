@@ -7,7 +7,7 @@ public enum PlanSummary {
     /// Rounded to the nearest 5 minutes.
     public static func estimatedMinutes(for day: PlanDay) -> Int {
         var seconds = 0
-        for item in day.exercises {
+        for item in day.exercises where item.isAlive {
             if item.exercise?.kind == .cardio {
                 seconds += 15 * 60
             } else {

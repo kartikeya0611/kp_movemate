@@ -128,6 +128,14 @@ struct MuscleTargetsTests {
     }
 
     @MainActor
+    @Test func cardioExerciseLightsNothingAndSaysNothing() throws {
+        let context = try makeContext()
+        let exercise = makeExercise("Made-up Climb", muscles: ["Cardio", "Quads"], in: context)
+
+        #expect(try library().target(for: exercise) == MuscleTarget(parts: [], words: nil))
+    }
+
+    @MainActor
     @Test func noExerciseLightsNothing() throws {
         #expect(try library().target(for: nil) == MuscleTarget(parts: [], words: nil))
     }

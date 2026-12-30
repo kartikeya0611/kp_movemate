@@ -455,7 +455,7 @@ Do these on the iPhone 13 (tick each box):
 - [ ] Kill the app mid-workout, reopen it: the Resume bar appears and your ticks are still there.
 - [ ] Swap an exercise and remove another during a workout: the plan day itself is unchanged afterwards.
 - [ ] In History, edit a finished workout (weight, date) and delete one.
-- [ ] The week strip on the Plan screen shows a tick for the day you trained.
+- [ ] The week row on the Plan screen shows a tick for the day you trained.
 - [ ] Muse's history shows in History and prefills the PREVIOUS column and the starting weights.
 - [ ] Set the text size to large (Settings → Accessibility → Display & Text Size → Larger Text): plan cards still read well.
 - [ ] Installing over the existing slice 1 install keeps your plan (it upgrades without losing it).
