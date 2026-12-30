@@ -55,17 +55,8 @@ private struct WeekBody: View {
     var body: some View {
         let nextParts = next.map { TrainedParts.parts(of: $0, targets: BodyLibrary.targets) } ?? []
         NavigationLink(value: PlanRoute.muscles) {
-            // The drawings have empty margins. They overlap here and reach past the page, so that the figures get
-            // the room.
-            HStack(spacing: -56) {
-                BodyView(side: .front, lit: trained, outlined: nextParts)
-                BodyView(side: .back, lit: trained, outlined: nextParts)
-            }
-            .frame(height: 330)
-            .padding(.horizontal, -40)
-            .padding(.top, -16)
-            .padding(.bottom, -23)
-            .contentShape(.rect)
+            BodyPair(lit: trained, outlined: nextParts)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spokenLabel(nextParts: nextParts))
