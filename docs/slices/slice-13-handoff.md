@@ -41,9 +41,9 @@ No stored field, no backup format change, no new dependency, nothing changed in 
 | Workout screen | `App/Workout/` (`SetProgressPicture.swift`, `CountdownFill.swift`) |
 | Exercise sheet, History, Progress | `App/Demo/` (`TargetCard.swift`), `App/History/` (`TrainedPartsCache.swift`), `App/Progress/` |
 | Lock Screen card, Watch, icons | `Widgets/WorkoutCardView.swift`, `Watch/WatchTheme.swift`, `scripts/make-app-icon.swift` |
-| Finish screen and Plan animation | the files named in the part C plan, Tasks 3 and 4 |
+| Finish screen and Plan animation | `App/Finish/`; the other files named in the part C plan, Tasks 3 and 4 |
 
-UI tests for the new screens are in `UITests/` (`PlanWeekUITests`, `PlanScreensUITests`, `CalendarUITests`, `MuscleMapUITests`). The button "Empty Workout" still exists for UI tests only, behind a launch argument.
+UI tests for the new screens are in `UITests/` (`PlanWeekUITests`, `PlanScreensUITests`, `CalendarUITests`, `MuscleMapUITests`, `FinishUITests`, `FinishRecordsUITests`). The button "Empty Workout" still exists for UI tests only, behind a launch argument.
 
 ## Choices made for the user
 
@@ -109,14 +109,11 @@ Not seen or tried:
 - Muscle map: the path where reading fails has no test.
 
 Small points noted in review and not fixed when this was written:
-- `ActiveWorkoutView`'s body reads the timers for the 52 point keyboard space; it could move into a small modifier with a named constant.
-- The workout screen's "next row" repeats `SetQueue`'s rule, and marks that row by colour alone (no VoiceOver hint).
-- Replacing a partly ticked exercise may cross-fade the old drawing.
-- `CalendarWorkoutRow` works muscles out in its body, and History's card repeats its icon rule.
-- The last-workout card with a long exercise name at xxLarge and xxxLarge text; the weekly chart's grey is not in `Theme`; the Lock Screen line shows the system's faint track and is clipped at the corners.
-- `ProgressReader.exercises(of:)` has no `isAlive` guard and runs twice for the last workout; no `FillSchedule` test for six muscles.
+- `ProgressReader.exercises(of:)` runs twice for the last workout; no `FillSchedule` test for six muscles.
+- The Lock Screen line shows the system's faint track and is clipped at the corners.
 - "Invalid frame dimension" is logged while typing in a set field; `main` logged it before this slice.
 - Deleting an exercise that sets still point to, without having read them, can crash SwiftData. The app's own delete paths only delete unused exercises.
+- Older than this slice: if saving throws in `WorkoutSession.finish`, nothing is rolled back, so the workout looks finished in memory while the alert says it failed.
 
 ## Tests and measurements
 

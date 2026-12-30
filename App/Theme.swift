@@ -7,6 +7,8 @@ enum Theme {
     static let onAccent = Color(red: 0x1A / 255, green: 0x07 / 255, blue: 0x00 / 255)
     /// Warm text, a paler accent.
     static let warm = Color(red: 0xFF / 255, green: 0xB0 / 255, blue: 0x8F / 255)
+    /// A muscle while it fills or flashes, paler than `warm`.
+    static let pale = Color(red: 0xFF / 255, green: 0xD6 / 255, blue: 0xC4 / 255)
     static let secondaryText = Color(red: 0x9A / 255, green: 0xA7 / 255, blue: 0xB5 / 255)
     static let bright = Color(red: 0xE6 / 255, green: 0xED / 255, blue: 0xF5 / 255)
     static let background = Color(red: 0x0D / 255, green: 0x10 / 255, blue: 0x14 / 255)

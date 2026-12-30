@@ -3,18 +3,10 @@ import UIKit
 import WorkoutCore
 
 /// The exercise's bundled thumbnail, or an equipment icon when the picture isn't in the app.
-/// With no exercise (a row whose exercise was deleted) it shows a question-mark tile of the same size.
 struct ExerciseImage: View {
-    /// Nil when there is no exercise.
-    private let name: String?
+    private let name: String
     private let equipment: String
     private let size: CGFloat
-
-    init(exercise: Exercise?, size: CGFloat = 52) {
-        name = exercise?.name
-        equipment = exercise?.equipment ?? ""
-        self.size = size
-    }
 
     init(name: String, equipment: String, size: CGFloat) {
         self.name = name
@@ -25,16 +17,12 @@ struct ExerciseImage: View {
     var body: some View {
         ZStack {
             Color.white
-            if let name {
-                if let image = Self.thumbnail(slug: ExerciseSlug.slug(name)) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    symbol(EquipmentSymbol.name(for: equipment))
-                }
+            if let image = Self.thumbnail(slug: ExerciseSlug.slug(name)) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
             } else {
-                symbol("questionmark")
+                symbol(EquipmentSymbol.name(for: equipment))
             }
         }
         .frame(width: size, height: size)
@@ -77,12 +65,10 @@ struct ExerciseImage: View {
     }
 }
 
-#Preview("Picture, equipment icon, unknown") {
+#Preview("Picture, equipment icon") {
     HStack(spacing: 12) {
-        ExerciseImage(exercise: PreviewPlan.day(named: "Pull").sortedExercises.first?.exercise)
-        ExerciseImage(exercise: nil)
-        ExerciseImage(exercise: nil, size: 28)
+        ExerciseImage(name: "Lat Pulldown", equipment: "cable", size: 64)
+        ExerciseImage(name: "Made-up Exercise", equipment: "cable", size: 64)
     }
     .padding()
-    .modelContainer(PreviewPlan.container)
 }

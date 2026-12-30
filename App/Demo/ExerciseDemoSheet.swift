@@ -90,7 +90,7 @@ struct ExerciseDemoSheet: View {
                 if target?.words == nil, !demo.muscles.isEmpty {
                     Text(demo.muscles.map(\.capitalized).joined(separator: ", "))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 if demo.isPerSide {
                     PerSideTag()

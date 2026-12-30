@@ -1,15 +1,15 @@
 import SwiftUI
 import WorkoutCore
 
-/// "2 new bests": each exercise that got better in the workout, its result and by how much.
+/// "2 new records": each exercise that got better in the workout, its result and by how much.
 struct NewBestsCard: View {
     let records: [ProgressOverview.NewRecord]
-    /// From 0, the bests before, to 1, the new ones. Nil shows the new ones without counting.
+    /// From 0, the records before, to 1, the new ones. Nil shows the new ones without counting.
     let progress: Double?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(records.count == 1 ? "1 new best" : "\(records.count) new bests")
+            Text(records.count == 1 ? "1 new record" : "\(records.count) new records")
                 .font(.title3.bold())
                 .accessibilityAddTraits(.isHeader)
             ForEach(records) { record in

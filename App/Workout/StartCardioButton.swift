@@ -21,7 +21,7 @@ struct StartCardioButton: View {
         return Button(action: start) {
             Label(title(for: minutes), systemImage: "play.fill")
                 .font(.headline.monospacedDigit())
-                .foregroundStyle(minutes == nil ? Color.secondary : Theme.accent)
+                .foregroundStyle(minutes == nil ? Theme.secondaryText : Theme.accent)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(Theme.control, in: .rect(cornerRadius: 10))
         }

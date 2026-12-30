@@ -82,7 +82,7 @@ struct DemoVideoView: View {
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             Text("Needs internet")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
         }
         .padding()
     }
@@ -114,7 +114,7 @@ struct DemoVideoView: View {
                 .font(.headline)
             Text("The tips below still work.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             if problem.canRetry {
                 Button("Try again", systemImage: "arrow.clockwise", action: play)
                     .buttonStyle(.bordered)
