@@ -41,7 +41,7 @@ No stored field, no backup format change, no new dependency, nothing changed in 
 | Workout screen | `App/Workout/` (`SetProgressPicture.swift`, `CountdownFill.swift`) |
 | Exercise sheet, History, Progress | `App/Demo/` (`TargetCard.swift`), `App/History/` (`TrainedPartsCache.swift`), `App/Progress/` |
 | Lock Screen card, Watch, icons | `Widgets/WorkoutCardView.swift`, `Watch/WatchTheme.swift`, `scripts/make-app-icon.swift` |
-| Finish screen and Plan animation | `App/Finish/`; the other files named in the part C plan, Tasks 3 and 4 |
+| Finish screen and Plan animation | `App/Finish/`, `App/Body/RisingMuscle.swift`, `App/Body/BodyMotion.swift`, `App/Plan/PlanWeekView.swift`, `App/Workout/AppState.swift` |
 
 UI tests for the new screens are in `UITests/` (`PlanWeekUITests`, `PlanScreensUITests`, `CalendarUITests`, `MuscleMapUITests`, `FinishUITests`, `FinishRecordsUITests`). The button "Empty Workout" still exists for UI tests only, behind a launch argument.
 
@@ -106,14 +106,17 @@ To check on the iPhone:
 
 Not seen or tried:
 - VoiceOver was not listened to. The Dynamic Island, the Watch's Smart Stack and Always-On were not seen.
-- Muscle map: the path where reading fails has no test.
+- No test: the muscle map or the finish screen's records when reading fails, a start that is blocked right after "Finish … and start …", and the alert when saving a finish fails.
 
 Small points noted in review and not fixed when this was written:
-- `ProgressReader.exercises(of:)` runs twice for the last workout; no `FillSchedule` test for six muscles.
 - The Lock Screen line shows the system's faint track and is clipped at the corners.
 - "Invalid frame dimension" is logged while typing in a set field; `main` logged it before this slice.
 - Deleting an exercise that sets still point to, without having read them, can crash SwiftData. The app's own delete paths only delete unused exercises.
 - Older than this slice: if saving throws in `WorkoutSession.finish`, nothing is rolled back, so the workout looks finished in memory while the alert says it failed.
+- If the workout screen's `onDismiss` never came (never seen), the finish screen would stay empty until the app is left and opened again; `RootView` then completes the finish. After a Discard the same fault would leave a stale `pendingEnd`, as before this slice.
+- Tapping "Next" evaluates the workout screen once per tap, as before this slice, because the focus state lives there.
+- Plan's animation: if muscles are taken away while it moves, its timing shifts. It ends right.
+- A Release build fails, before and after this slice, because `#Preview` code uses the debug-only `PreviewPlan`. The iPhone gets a debug build.
 
 ## Tests and measurements
 
