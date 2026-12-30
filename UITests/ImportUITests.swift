@@ -13,6 +13,62 @@ final class ImportUITests: XCTestCase {
     ]}
     """
 
+    /// Imports made-up past workouts, looks at their cards in History, then takes the import back.
+    @MainActor
+    func testUndoAHistoryImportWithItsCardsLoaded() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestInMemory", "-uiTestManyWorkouts"]
+        app.launch()
+
+        // Today's date, so that they are at the top of History.
+        let date = DateFormatter()
+        date.locale = Locale(identifier: "en_US_POSIX")
+        date.dateFormat = "yyyy-MM-dd"
+        let workouts = ["Made-up One", "Made-up Two"].map { title in
+            """
+            {"date": "\(date.string(from: .now))", "title": "\(title)", "source": "movemate", "sets": [
+              {"exercise": "Lat Pulldown", "setIndex": 0, "weightKg": 40, "reps": 10}
+            ]}
+            """
+        }
+
+        let muse = app.buttons["Muse"]
+        XCTAssertTrue(muse.waitForExistence(timeout: 30))
+        UIPasteboard.general.string = "{\"version\": 1, \"workouts\": [\(workouts.joined(separator: ","))]}"
+        muse.tap()
+        let paste = app.buttons["Paste"]
+        XCTAssertTrue(paste.waitForExistence(timeout: 5))
+        paste.tap()
+        let confirm = app.buttons["Import"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        let ok = app.alerts["Import finished"].buttons["OK"]
+        XCTAssertTrue(ok.waitForExistence(timeout: 5))
+        ok.tap()
+
+        app.tabBars.buttons["History"].tap()
+        let imported = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Made-up'"))
+        XCTAssertTrue(imported.firstMatch.waitForExistence(timeout: 10), "History shows the imported cards")
+
+        app.tabBars.buttons["Plan"].tap()
+        XCTAssertTrue(muse.waitForExistence(timeout: 5))
+        muse.tap()
+        let undo = app.buttons["Undo"].firstMatch
+        for _ in 0..<3 where !(undo.exists && undo.isHittable) { app.swipeUp() }
+        XCTAssertTrue(undo.waitForExistence(timeout: 5), "the import can be undone")
+        undo.tap()
+        let really = app.buttons["Undo Import"]
+        XCTAssertTrue(really.waitForExistence(timeout: 5))
+        really.tap()
+        app.buttons["Done"].firstMatch.tap()
+
+        app.tabBars.buttons["History"].tap()
+        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
+        XCTAssertTrue(imported.firstMatch.waitForNonExistence(timeout: 5), "the imported cards are gone")
+        let walk = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Treadmill Walk'")).firstMatch
+        XCTAssertTrue(walk.waitForExistence(timeout: 5), "the other cards are still there")
+    }
+
     @MainActor
     func testPasteOneDayPlan() throws {
         let app = XCUIApplication()

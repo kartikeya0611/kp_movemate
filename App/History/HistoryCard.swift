@@ -9,15 +9,12 @@ struct HistoryCard: View {
 
     let workout: Workout
     let now: Date
-
-    /// Nil until the card has appeared.
-    @State private var parts: Set<BodyPart>?
+    let trained: TrainedPartsCache
 
     var body: some View {
         // Undoing an import deletes workouts while the History tab still holds their cards; read nothing from a deleted one.
         if workout.isAlive {
             content
-                .readingTrainedParts(of: workout, into: $parts)
         }
     }
 
@@ -64,22 +61,21 @@ struct HistoryCard: View {
     @ViewBuilder
     private var picture: some View {
         let size = CGSize(width: 64, height: 108)
-        if let parts, !parts.isEmpty, BodyLibrary.drawing != nil {
+        let parts = trained.parts(of: workout)
+        if !parts.isEmpty, BodyLibrary.drawing != nil {
             BodyThumbnail(parts: parts, side: BodyCrop.side(for: parts), crop: .whole, size: size)
-        } else if parts != nil {
+        } else {
             Image(systemName: symbol)
-                .font(.title2)
+                // A fixed size, as the room is: larger text must not push the icon to the card's edge.
+                .font(.system(size: 28))
                 .foregroundStyle(Theme.secondaryText)
                 .frame(width: size.width, height: size.height)
                 .accessibilityHidden(true)
-        } else {
-            Color.clear
-                .frame(width: size.width, height: size.height)
         }
     }
 
     private var symbol: String {
-        let exercises = workout.sortedExercises.compactMap { $0.isAlive ? $0.exercise : nil }
+        let exercises = workout.sortedExercises.compactMap { $0.isAlive ? $0.exercise : nil }.filter(\.isAlive)
         // A walk before the weights doesn't make it a walk.
         let exercise = exercises.first { $0.kind != .cardio } ?? exercises.first
         return EquipmentSymbol.name(for: exercise?.equipment ?? "")
@@ -88,18 +84,26 @@ struct HistoryCard: View {
     @ViewBuilder
     private var heading: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 4) {
-                title
-                moveMateTag
-                date
-            }
+            stackedHeading
         } else {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                title
-                moveMateTag
-                Spacer(minLength: 0)
-                date
+            // A long title, or large text, leaves no room for all three on one line.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    title.lineLimit(1)
+                    moveMateTag
+                    Spacer(minLength: 0)
+                    date
+                }
+                stackedHeading
             }
+        }
+    }
+
+    private var stackedHeading: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            title
+            moveMateTag
+            date
         }
     }
 

@@ -9,9 +9,6 @@ struct WorkoutDetailHeader: View {
     let workout: Workout
     let now: Date
 
-    /// Nil until the header has appeared.
-    @State private var parts: Set<BodyPart>?
-
     var body: some View {
         // Deleted by an import's Undo a moment ago: SwiftUI may render this once more; read nothing from it.
         if workout.isAlive {
@@ -20,12 +17,12 @@ struct WorkoutDetailHeader: View {
                 numbers
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .readingTrainedParts(of: workout, into: $parts)
         }
     }
 
     private var bodies: some View {
-        let parts = parts ?? []
+        // Read here, so that an edit redraws it. This page has one workout and is not drawn again while scrolling.
+        let parts = TrainedParts.parts(in: [workout], targets: BodyLibrary.targets)
         // As in `DayDetailHeader`: the drawings have empty margins, which overlap and reach past their room.
         return HStack(spacing: -44) {
             BodyView(side: .front, lit: parts)

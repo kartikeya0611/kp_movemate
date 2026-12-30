@@ -9,6 +9,7 @@ struct HistoryList: View {
     private let limit: Int
     private let now: Date
     private let loadMore: () -> Void
+    @State private var trained = TrainedPartsCache()
 
     init(limit: Int, now: Date, loadMore: @escaping () -> Void) {
         var descriptor = FetchDescriptor<Workout>(
@@ -49,6 +50,10 @@ struct HistoryList: View {
                 }
                 .padding()
             }
+            // The rule of the Progress screens: after a save, once it has returned, and when the list is shown again
+            // (an edit, an import and its Undo happen elsewhere). A running workout covers the list, so its sets
+            // cost nothing here.
+            .refreshingProgress { trained = TrainedPartsCache() }
         }
     }
 
@@ -76,7 +81,7 @@ struct HistoryList: View {
 
     private func card(_ workout: Workout) -> some View {
         NavigationLink(value: HistoryRoute.workout(workout)) {
-            HistoryCard(workout: workout, now: now)
+            HistoryCard(workout: workout, now: now, trained: trained)
         }
         .buttonStyle(.plain)
         .onAppear {
