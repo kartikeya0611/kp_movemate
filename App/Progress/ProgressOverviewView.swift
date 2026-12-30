@@ -7,7 +7,7 @@ struct ProgressOverviewView: View {
     let now: Date
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 12) {
             if let workout = overview.lastWorkout {
                 LastWorkoutCard(workout: workout, now: now)
                     // Another workout starts with 3 rows again.
@@ -18,21 +18,15 @@ struct ProgressOverviewView: View {
                 WeeksChart(weeks: overview.weeks, now: now)
             } else {
                 Text("Finish a workout and your progress shows up here.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.surface, in: .rect(cornerRadius: 16))
             }
-            VStack(spacing: 0) {
-                if overview.lastWorkout != nil, overview.hasExercises {
-                    link("All exercises", to: .exercises)
-                    Divider()
-                }
-                link("Body weight", value: bodyWeight, to: .bodyWeight)
+            if overview.lastWorkout != nil, overview.hasExercises {
+                link("All exercises", to: .exercises)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 4)
-            .background(Theme.surface, in: .rect(cornerRadius: 16))
+            link("Body weight", value: bodyWeight, to: .bodyWeight)
         }
         .padding()
     }
@@ -52,8 +46,12 @@ struct ProgressOverviewView: View {
                     Image(systemName: "chevron.right")
                         .accessibilityHidden(true)
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(Theme.surface, in: .rect(cornerRadius: 16))
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
     }

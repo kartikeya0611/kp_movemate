@@ -13,18 +13,18 @@ struct ExerciseProgressDetails: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(progress.sessions.count == 1 ? "First time" : "Your best")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                         Text(progress.resultText(best))
                             .font(.title.bold())
                         Text(dateText(best, measure: progress.measure))
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     }
                     .accessibilityElement(children: .combine)
                 } else {
                     // Its only workout was deleted while this screen was open.
                     Text("Not done yet")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 if progress.chartSessions.count > 1 {
                     ExerciseProgressChart(progress: progress, now: now)

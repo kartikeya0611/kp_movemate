@@ -35,7 +35,7 @@ struct ExerciseProgressChart: View {
             )
             Text(selected.map { result(of: $0, line) } ?? line.caption)
                 .font(.footnote)
-                .foregroundStyle(selected == nil ? .secondary : .primary)
+                .foregroundStyle(selected == nil ? Theme.secondaryText : .primary)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) { buttons(choices, selected: line) }
                 VStack(alignment: .leading, spacing: 0) { buttons(choices, selected: line) }

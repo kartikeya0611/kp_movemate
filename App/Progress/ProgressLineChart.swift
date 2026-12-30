@@ -34,7 +34,7 @@ struct ProgressLineChart: View {
         Chart {
             if ticks.isEmpty {
                 RuleMark(y: .value("Baseline", bottom))
-                    .foregroundStyle(.white.opacity(0.16))
+                    .foregroundStyle(Theme.raised)
                     .lineStyle(StrokeStyle(lineWidth: 1))
             }
             ForEach(points) { point in
@@ -56,14 +56,17 @@ struct ProgressLineChart: View {
                 ) {
                     Text(value.index == 0 ? startText : endText)
                         .font(.caption)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
         }
         .chartYAxis {
             AxisMarks(position: .leading, values: ticks) { _ in
                 AxisGridLine()
+                    .foregroundStyle(Theme.raised)
                 AxisValueLabel()
                     .font(.caption)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
         // Not `chartXSelection`, which lets go of the point when the finger lifts.

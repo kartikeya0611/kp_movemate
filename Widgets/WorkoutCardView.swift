@@ -22,24 +22,64 @@ struct WorkoutCardView: View {
     }
 }
 
+/// The time at the left, what comes next beside it, Skip at the right, and along the bottom edge a thin line that
+/// fills while a countdown runs.
 private struct LockScreenCard: View {
     let card: WorkoutCard
     let isStale: Bool
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                if let rest = card.rest {
-                    RestCountdown(rest: rest)
-                        .font(.largeTitle.bold().monospacedDigit())
-                }
-                CardMessage(card: card)
+        HStack(spacing: 14) {
+            if let rest = card.rest {
+                time(rest)
             }
+            CardMessage(card: card, labelLines: 2)
             if card.canSkip, !isStale {
                 SkipRestButton()
             }
         }
         .padding()
+        .overlay(alignment: .bottom) {
+            // Once the card is stale the countdown is over.
+            if let rest = card.rest, !isStale {
+                CountdownLine(rest: rest)
+            }
+        }
+        .fontWidth(.condensed)
+        // The system gives the card 160 points at most: larger text would be cut off.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    /// A countdown takes all the width it gets. Hidden digits as long as its longest reading give it just that,
+    /// and the message gets the rest.
+    private func time(_ rest: WorkoutCard.Rest) -> some View {
+        let seconds = rest.interval.upperBound.timeIntervalSince(rest.interval.lowerBound)
+        let longest = seconds >= 3600 ? "0:00:00" : seconds >= 600 ? "00:00" : "0:00"
+        return Text(longest)
+            .lineLimit(1)
+            .hidden()
+            .overlay { RestCountdown(rest: rest) }
+            .font(.largeTitle.bold().monospacedDigit())
+            .fixedSize()
+            .layoutPriority(1)
+    }
+}
+
+/// Fills by itself from the start of the countdown to its end: the card gets no update for it.
+private struct CountdownLine: View {
+    let rest: WorkoutCard.Rest
+
+    var body: some View {
+        // A date-based progress view takes no custom style, and has labels of its own unless they are empty.
+        ProgressView(timerInterval: rest.interval, countsDown: false) {
+            EmptyView()
+        } currentValueLabel: {
+            EmptyView()
+        }
+        .progressViewStyle(.linear)
+        .tint(Theme.accent)
+        // The time above says the same.
+        .accessibilityHidden(true)
     }
 }
 
@@ -80,7 +120,6 @@ struct RestCountdown: View {
             .multilineTextAlignment(.leading)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .foregroundStyle(Theme.accent)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -94,6 +133,8 @@ struct CardMessage: View {
     var nextFont = Font.caption
     var valuesFont = Font.headline
     var labelFont = Font.subheadline
+    /// Beside the Lock Screen's countdown a long exercise name needs a second line.
+    var labelLines = 1
 
     @ScaledMetric(relativeTo: .title2) private var headingSize = 23.0
 
@@ -109,13 +150,15 @@ struct CardMessage: View {
                 if card.rest == nil, card.heading == nil {
                     Text("Next")
                         .font(nextFont)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 Text(values)
                     .font(valuesFont)
                 Text(label)
                     .font(labelFont)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
+                    .lineLimit(labelLines)
+                    .fixedSize(horizontal: false, vertical: labelLines > 1)
             case .allDone:
                 Text("All sets done")
                     .font(valuesFont)
@@ -143,9 +186,10 @@ struct SkipRestButton: View {
                 .font(fontSize.map { .system(size: $0, weight: .semibold) } ?? .headline)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .foregroundStyle(Theme.onAccent)
                 .padding(.horizontal, sidePadding)
                 .frame(minHeight: height)
-                .background(.white.opacity(0.12), in: .capsule)
+                .background(Theme.accent, in: .rect(cornerRadius: height / 3.5))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Skip rest")

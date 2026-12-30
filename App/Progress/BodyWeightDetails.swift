@@ -18,12 +18,12 @@ struct BodyWeightDetails: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Latest")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                         Text(Self.weightText(latest))
                             .font(.title.bold())
                         Text(ProgressFormat.day(latest.date, now: now))
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     }
                     .accessibilityElement(children: .combine)
                     if entries.count > 1 {
@@ -59,7 +59,7 @@ struct BodyWeightDetails: View {
                         if let waist = entry.waistCm {
                             Text("Waist \(WorkoutSummary.formatWeight(waist)) cm")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.secondaryText)
                         }
                     }
                 }

@@ -14,11 +14,11 @@ struct ProgressLine<Name: View, Detail: View>: View {
             : AnyLayout(HStackLayout(spacing: 10))
         layout {
             name
-                .font(.subheadline.weight(.semibold))
+                .font(.body.weight(.semibold))
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             detail
-                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .font(.body.monospacedDigit())
                 .multilineTextAlignment(isStacked ? .leading : .trailing)
         }
         .padding(.vertical, 7)
