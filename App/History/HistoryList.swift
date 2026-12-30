@@ -2,8 +2,8 @@ import SwiftData
 import SwiftUI
 import WorkoutCore
 
-/// The cards of the History tab. Fetches at most `limit` finished workouts; when the last one
-/// appears and the page was full, `loadMore` asks the parent for a bigger limit.
+/// The cards of the History tab, each month under its name. Fetches at most `limit` finished workouts; when the last
+/// one appears and the page was full, `loadMore` asks the parent for a bigger limit.
 struct HistoryList: View {
     @Query private var workouts: [Workout]
     private let limit: Int
@@ -31,21 +31,57 @@ struct HistoryList: View {
             )
         } else {
             ScrollView {
-                LazyVStack(spacing: 12) {
-                    // A workout deleted a moment ago can still be in the query's results for one update.
-                    ForEach(workouts.filter(\.isAlive)) { workout in
-                        NavigationLink(value: HistoryRoute.workout(workout)) {
-                            HistoryCard(workout: workout, now: now)
-                        }
-                        .buttonStyle(.plain)
-                        .onAppear {
-                            if workout == workouts.last, workouts.count == limit {
-                                loadMore()
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    let months = months
+                    ForEach(months) { month in
+                        Section {
+                            ForEach(month.workouts) { workout in
+                                card(workout)
                             }
+                        } header: {
+                            Text(HistoryFormat.month(month.id, now: now))
+                                .font(.title3.bold())
+                                .foregroundStyle(Theme.bright)
+                                .padding(.top, month.id == months.first?.id ? 0 : 8)
+                                .accessibilityAddTraits(.isHeader)
                         }
                     }
                 }
                 .padding()
+            }
+        }
+    }
+
+    /// The workouts of one month.
+    private struct Month: Identifiable {
+        /// The month's first moment.
+        let id: Date
+        var workouts: [Workout]
+    }
+
+    /// Newest first, as the query gives them.
+    private var months: [Month] {
+        var months: [Month] = []
+        // A workout deleted a moment ago can still be in the query's results for one update.
+        for workout in workouts where workout.isAlive {
+            let start = Calendar.current.dateInterval(of: .month, for: workout.startedAt)?.start ?? workout.startedAt
+            if months.last?.id == start {
+                months[months.count - 1].workouts.append(workout)
+            } else {
+                months.append(Month(id: start, workouts: [workout]))
+            }
+        }
+        return months
+    }
+
+    private func card(_ workout: Workout) -> some View {
+        NavigationLink(value: HistoryRoute.workout(workout)) {
+            HistoryCard(workout: workout, now: now)
+        }
+        .buttonStyle(.plain)
+        .onAppear {
+            if workout == workouts.last, workouts.count == limit {
+                loadMore()
             }
         }
     }

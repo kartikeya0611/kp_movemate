@@ -2,12 +2,13 @@ import SwiftData
 import SwiftUI
 import WorkoutCore
 
-/// A finished workout, read-only: date, start time, duration and volume, then every exercise and its rows.
+/// A finished workout, read-only: what it trained, date, start time, duration and volume, then every exercise and its rows.
 /// ⋯ → Edit opens the workout screen in edit mode (changes save straight away); Delete asks first.
 struct WorkoutDetailView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let workout: Workout
     let now: Date
@@ -29,7 +30,7 @@ struct WorkoutDetailView: View {
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                header
+                WorkoutDetailHeader(workout: workout, now: now)
                 ForEach(workout.sortedExercises) { item in
                     // SwiftUI can re-run a row on its own, without `body`'s check, after Undo has deleted it.
                     if item.isAlive {
@@ -71,86 +72,69 @@ struct WorkoutDetailView: View {
 
     // MARK: - Pieces
 
-    private var header: some View {
-        HStack(alignment: .top) {
-            stat("Date", HistoryFormat.date(workout.startedAt, now: now))
-            stat("Start", workout.startedAt.formatted(date: .omitted, time: .shortened))
-            stat("Duration", HistoryFormat.duration(workout))
-            stat("Volume", HistoryFormat.volume(workout))
-        }
-        .padding(12)
-        .background(Theme.surface, in: .rect(cornerRadius: 16))
-    }
-
-    private func stat(_ title: LocalizedStringKey, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .font(.subheadline.weight(.semibold).monospacedDigit())
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
+    /// The exercise, then its rows with a thin line between them, on a card.
     private func exerciseSection(_ item: WorkoutExercise) -> some View {
         let kind = item.exercise?.kind ?? .strength
-        return VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 0) {
             exerciseHeader(item.exercise)
                 .font(.headline)
-                .padding(.bottom, 4)
+                .foregroundStyle(Theme.bright)
+                .padding(.bottom, 8)
             ForEach(item.sortedSets) { set in
                 if set.isAlive {
+                    Hairline()
                     setRow(set, kind: kind)
                 }
             }
         }
-        .padding(12)
-        .background(Theme.surface.opacity(0.45), in: .rect(cornerRadius: 16))
+        .padding(.horizontal, 12)
+        .padding(.top, 12)
+        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surface, in: .rect(cornerRadius: 16))
     }
 
     /// Tapping the picture or the name shows how to do the exercise. One deleted from the library isn't tappable.
     @ViewBuilder
     private func exerciseHeader(_ exercise: Exercise?) -> some View {
+        // With very large text the picture goes above the name, which then has the whole width.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
         if let exercise {
             Button {
                 appState.demo = ExerciseGuides.demo(for: exercise)
             } label: {
-                HStack(spacing: 12) {
-                    ExerciseImage(exercise: exercise, size: 32)
-                        .playMark(pictureSize: 32)
+                layout {
+                    ExerciseTargetPicture(exercise: exercise, size: 44)
+                        .playMark(pictureSize: 44)
                     Text(exercise.name)
                         .multilineTextAlignment(.leading)
                 }
-                // Makes the touch area at least 44 points high without moving anything.
-                .padding(.vertical, 6)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .padding(.vertical, -6)
             .accessibilityHint("Shows how to do it")
         } else {
-            HStack(spacing: 12) {
-                ExerciseImage(exercise: nil, size: 32)
+            layout {
+                ExerciseTargetPicture(exercise: nil, size: 44)
                 Text("Exercise")
             }
         }
     }
 
     private func setRow(_ set: WorkoutSet, kind: ExerciseKind) -> some View {
-        HStack {
+        HStack(alignment: .firstTextBaseline) {
             Text(WorkoutSession.setLabel(set))
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
                 .frame(minWidth: 44, alignment: .leading)
             Text(HistoryFormat.values(of: set, kind: kind))
                 .font(.subheadline.monospacedDigit())
+                .foregroundStyle(Theme.bright)
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 6)
-        .padding(.horizontal, 10)
-        .background(Theme.surface, in: .rect(cornerRadius: 8))
+        .padding(.vertical, 9)
         .accessibilityElement(children: .combine)
     }
 

@@ -9,6 +9,28 @@ enum HistoryFormat {
         ProgressFormat.weekday(date, now: now)
     }
 
+    /// "Wed 14", for a card under its month.
+    static func weekdayAndDay(_ date: Date) -> String {
+        "\(date.formatted(.dateTime.weekday(.abbreviated))) \(date.formatted(.dateTime.day()))"
+    }
+
+    /// "October", or "October 2025" when that isn't this year.
+    static func month(_ date: Date, now: Date) -> String {
+        if Calendar.current.isDate(date, equalTo: now, toGranularity: .year) {
+            date.formatted(.dateTime.month(.wide))
+        } else {
+            date.formatted(.dateTime.month(.wide).year())
+        }
+    }
+
+    /// A card's best set: "72.5 kg × 8", "BW × 12", or cardio "15 min · 5.5 km/h". Nil when no working set counts.
+    static func bestSet(_ item: WorkoutExercise) -> String? {
+        guard let best = WorkoutSummary.bestSetText(item) else { return nil }
+        // The set itself is chosen by `WorkoutSummary`; only the unit is added to a weight.
+        if item.exercise?.kind == .cardio || best.hasPrefix("BW") { return best }
+        return best.replacing(" × ", with: " kg × ")
+    }
+
     /// Whole minutes from start to finish (0 for an unfinished workout).
     static func minutes(_ workout: Workout) -> Int {
         guard let finishedAt = workout.finishedAt else { return 0 }
