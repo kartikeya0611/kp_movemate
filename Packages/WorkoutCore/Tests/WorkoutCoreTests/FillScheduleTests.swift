@@ -55,4 +55,12 @@ struct FillScheduleTests {
         #expect(abs(schedule.end - (0.7 + FillSchedule.fill)) < 0.000_1)
         #expect(FillSchedule(count: 18, gap: 0.35).end <= FillSchedule.longest)
     }
+
+    /// The first number of muscles that don't fit at the usual gap.
+    @Test func sixMusclesStartALittleCloserTogether() {
+        let schedule = FillSchedule(count: 6)
+        #expect(abs(schedule.start(1) - 0.63) < 0.000_1)
+        #expect(FillSchedule(count: 5).start(1) == FillSchedule.gap)
+        #expect(abs(schedule.end - FillSchedule.longest) < 0.000_1)
+    }
 }

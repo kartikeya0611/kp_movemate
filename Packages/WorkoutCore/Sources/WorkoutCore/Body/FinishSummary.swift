@@ -43,7 +43,7 @@ public struct FinishSummary: Identifiable, Hashable, Sendable {
         title = workout.title
         minutes = workout.durationMinutes ?? 0
         setCount = WorkoutSummary.setCounts(workout).done
-        isCardioOnly = workout.exercises.allSatisfy { $0.isAlive && $0.exercise?.kind == .cardio }
+        isCardioOnly = WorkoutSummary.isCardioOnly(workout)
         self.muscles = muscles
         self.parts = parts
         self.records = records

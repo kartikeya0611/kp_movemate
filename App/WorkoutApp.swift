@@ -100,6 +100,10 @@ struct WorkoutApp: App {
             if process.arguments.contains("-uiTestMusePlan") {
                 return MuseConnector(container: container, appState: appState, fakeInbox: FakeInbox(plan: FakeInbox.change))
             }
+            if process.arguments.contains("-uiTestMusePlanAfterWorkout") {
+                let inbox = FakeInbox(plan: FakeInbox.afterWorkout, waitsForWorkout: true)
+                return MuseConnector(container: container, appState: appState, fakeInbox: inbox)
+            }
             if process.arguments.contains("-uiTestMuseRemoval") {
                 return MuseConnector(container: container, appState: appState, fakeInbox: FakeInbox(plan: FakeInbox.removal))
             }

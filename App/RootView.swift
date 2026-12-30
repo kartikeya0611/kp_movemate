@@ -95,6 +95,9 @@ struct RootView: View {
                 backupController?.appLeft()
             }
         }
+        .task(id: scenePhase == .active) {
+            if scenePhase == .active { await finishIfTheCoverWentUnnoticed() }
+        }
         // For a plan that came while a screen was open or a workout was unfinished.
         .onChange(of: mayApplyMusePlan) { _, mayApply in
             if mayApply { museConnector?.applyIfPossible() }
@@ -131,6 +134,26 @@ struct RootView: View {
         museConnector?.workoutEndingIsOver()
         backupController?.workoutEndingIsOver()
         appState.openPendingImportIfAny()
+    }
+
+    /// For a cover that closed without calling `workoutClosed`, should that ever happen while the app is left: the finish
+    /// screen would then stay empty. Never while the workout screen is there, and never twice, as `completePendingEnd`
+    /// clears what it carries out.
+    private func finishIfTheCoverWentUnnoticed() async {
+        guard appState.pendingEnd != nil else { return }
+        // Longer than it takes to slide away.
+        guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+        guard appState.pendingEnd != nil, appState.presentedWorkout == nil, !Self.isAnythingPresented else { return }
+        Logger.workout.error("The workout screen closed unnoticed")
+        workoutClosed()
+    }
+
+    /// Asked of UIKit, which keeps a cover here until it has slid away completely.
+    private static var isAnythingPresented: Bool {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .contains { $0.rootViewController?.presentedViewController != nil }
     }
 
     private func openFile(at url: URL) {

@@ -148,19 +148,18 @@ final class AppState {
         return finished != nil
     }
 
-    /// The workout is saved by now, so a failure here is only logged. Plan then shows it as done.
+    /// The workout is saved by now. If its new bests can't be read, that is only logged and the screen leaves them out.
     private func showFinished(_ workout: Workout, in context: ModelContext) {
         planWillShow(workout)
+        var records: [ProgressOverview.NewRecord] = []
         do {
-            finished = FinishSummary(
-                workout: workout, records: try ProgressReader.records(of: workout, in: context),
-                targets: BodyLibrary.targets)
+            records = try ProgressReader.records(of: workout, in: context)
         } catch {
             let error = error as NSError
             let code = "\(error.domain) \(error.code)"
-            Logger.workout.error("Summing up the workout failed: \(code, privacy: .public)")
-            openPlan()
+            Logger.workout.error("Reading the new bests failed: \(code, privacy: .public)")
         }
+        finished = FinishSummary(workout: workout, records: records, targets: BodyLibrary.targets)
     }
 
     /// Plan plays its animation for this finished workout the next time it is seen.
