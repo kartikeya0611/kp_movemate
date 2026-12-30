@@ -81,6 +81,40 @@ public enum ProgressReader {
         }
     }
 
+    /// The exercises whose best got better in `workout`, in workout order, judged by the workouts up to it.
+    public static func records(
+        of workout: Workout, in context: ModelContext
+    ) throws -> [ProgressOverview.NewRecord] {
+        var records: [ProgressOverview.NewRecord] = []
+        for exercise in exercises(of: workout) where exercise.kind != .cardio {
+            let progress = try progress(of: exercise, in: context)
+            guard let index = progress.sessions.firstIndex(where: { $0.id == workout.id }),
+                  progress.sessions[index].isRecord,
+                  let before = progress.best(of: progress.sessions[..<index])
+            else { continue }
+            let session = progress.sessions[index]
+            records.append(ProgressOverview.NewRecord(
+                id: exercise.id,
+                name: exercise.name,
+                result: progress.resultText(session),
+                gain: progress.gain(from: before, to: session)
+            ))
+        }
+        return records
+    }
+
+    /// The exercises with a ticked row that isn't a warm-up, each once, in workout order.
+    private static func exercises(of workout: Workout) -> [Exercise] {
+        let done = workout.sets
+            .filter { $0.isCompleted && $0.setType != .warmup }
+            .sorted {
+                ($0.workoutExercise?.sortOrder ?? .max, $0.rowOrder)
+                    < ($1.workoutExercise?.sortOrder ?? .max, $1.rowOrder)
+            }
+        var seen: Set<UUID> = []
+        return done.compactMap(\.exercise).filter { seen.insert($0.id).inserted }
+    }
+
     // MARK: - The counting rule
 
     /// A row of a strength exercise as it counts: ticked, in a finished workout, not a warm-up, with reps.
@@ -130,32 +164,9 @@ public enum ProgressReader {
         descriptor.fetchLimit = 1
         guard let workout = try context.fetch(descriptor).first else { return nil }
 
-        let done = workout.sets
-            .filter { $0.isCompleted && $0.setType != .warmup }
-            .sorted {
-                ($0.workoutExercise?.sortOrder ?? .max, $0.rowOrder)
-                    < ($1.workoutExercise?.sortOrder ?? .max, $1.rowOrder)
-            }
-        var seen: Set<UUID> = []
-        let exercises = done.compactMap(\.exercise).filter { seen.insert($0.id).inserted }
-
-        var records: [ProgressOverview.NewRecord] = []
-        for exercise in exercises where exercise.kind != .cardio {
-            let progress = try progress(of: exercise, in: context)
-            guard let index = progress.sessions.firstIndex(where: { $0.id == workout.id }),
-                  progress.sessions[index].isRecord,
-                  let before = progress.best(of: progress.sessions[..<index])
-            else { continue }
-            let session = progress.sessions[index]
-            records.append(ProgressOverview.NewRecord(
-                id: exercise.id,
-                name: exercise.name,
-                result: progress.resultText(session),
-                gain: progress.gain(from: before, to: session)
-            ))
-        }
         return ProgressOverview.LastWorkout(
-            title: workout.title, date: workout.startedAt, exerciseCount: exercises.count, records: records
+            title: workout.title, date: workout.startedAt, exerciseCount: exercises(of: workout).count,
+            records: try records(of: workout, in: context)
         )
     }
 

@@ -72,6 +72,26 @@ public enum BodyPart: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    /// What tells it from the muscle's other parts, for after the muscle's name: "upper", "long head".
+    /// A muscle with one part gives its own name.
+    public var shortName: String {
+        switch self {
+        case .upperChest, .upperAbs, .upperGlutes, .upperCalf: "upper"
+        case .lowerChest, .lowerAbs, .lowerCalf: "lower"
+        case .bicepsLong, .tricepsLong: "long head"
+        case .bicepsShort: "short head"
+        case .tricepsRest: "the rest"
+        case .outerQuad: "outer"
+        case .innerQuad: "inner"
+        case .middleQuad: "middle"
+        case .mainGlutes: "main"
+        case .sideGlutes: "side"
+        case .frontShoulder, .sideShoulder, .rearShoulder, .upperForearm, .lats, .upperBack, .upperTraps,
+             .lowerBack, .sideAbs, .hamstrings, .innerThighs:
+            muscle.name.lowercased()
+        }
+    }
+
     /// The side a small drawing shows it on.
     public var mainSide: BodySide {
         switch self {

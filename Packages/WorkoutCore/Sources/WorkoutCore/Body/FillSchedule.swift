@@ -1,0 +1,27 @@
+/// When each muscle starts to fill on the finish screen, in seconds from the start.
+public struct FillSchedule: Hashable, Sendable {
+    /// How long one muscle takes.
+    public static let fill = 0.85
+    /// From one start to the next, when there is time.
+    public static let gap = 0.65
+    /// The last muscle is full by then.
+    public static let longest = 4.0
+
+    private let count: Int
+    private let step: Double
+
+    public init(count: Int) {
+        self.count = count
+        step = count > 1 ? min(Self.gap, (Self.longest - Self.fill) / Double(count - 1)) : 0
+    }
+
+    public func start(_ index: Int) -> Double {
+        Double(index) * step
+    }
+
+    /// When the last muscle is full; 0 without muscles.
+    public var end: Double {
+        // Adding up can come out a hair over the limit.
+        count > 0 ? min(start(count - 1) + Self.fill, Self.longest) : 0
+    }
+}
