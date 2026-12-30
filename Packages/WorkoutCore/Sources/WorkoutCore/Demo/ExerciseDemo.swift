@@ -2,6 +2,8 @@ import Foundation
 
 /// What an exercise's demo sheet shows. A copy of plain values, so it stays usable if the exercise is deleted.
 public struct ExerciseDemo: Identifiable, Equatable, Sendable {
+    /// The exercise's own ID, to look up what is stored about it.
+    public let exerciseID: UUID
     public let name: String
     public let equipment: String
     public let muscles: [String]
@@ -17,6 +19,7 @@ public struct ExerciseDemo: Identifiable, Equatable, Sendable {
     @MainActor
     public init(exercise: Exercise, library: ExerciseGuideLibrary) {
         let guide = library.guide(for: exercise.name)
+        exerciseID = exercise.id
         name = exercise.name
         equipment = exercise.equipment
         muscles = exercise.primaryMuscles

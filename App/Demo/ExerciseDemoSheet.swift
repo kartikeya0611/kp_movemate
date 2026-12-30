@@ -1,11 +1,19 @@
+import OSLog
+import SwiftData
 import SwiftUI
 import WorkoutCore
 
-/// How to do one exercise: what to do, what to avoid, and a video on request. The tips never need internet.
+/// How to do one exercise: a video on request, what it trains and your best in it, what to do and what to avoid.
+/// Only the video needs internet.
 struct ExerciseDemoSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.modelContext) private var modelContext
+
+    /// Read once, when the sheet opens.
+    @State private var target: MuscleTarget?
+    @State private var best: String?
 
     let demo: ExerciseDemo
 
@@ -18,17 +26,18 @@ struct ExerciseDemoSheet: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         header
-                        if !demo.doTips.isEmpty {
-                            TipsBox(title: "Do this", tips: demo.doTips, systemImage: "checkmark", color: Theme.accent)
-                        }
-                        if !demo.avoidTips.isEmpty {
-                            TipsBox(title: "Avoid this", tips: demo.avoidTips, systemImage: "xmark", color: Theme.softRed)
-                        }
                         if let videoID = demo.videoID {
                             // YouTube only allows a video to start while it can be seen. No animation, so it is
                             // in view before the player can start.
                             DemoVideoView(videoID: videoID) { proxy.scrollTo(Self.videoAreaID) }
                                 .id(Self.videoAreaID)
+                        }
+                        TargetCard(target: target, best: best)
+                        if !demo.doTips.isEmpty {
+                            TipsBox(title: "Do this", tips: demo.doTips, systemImage: "checkmark", color: Theme.accent)
+                        }
+                        if !demo.avoidTips.isEmpty {
+                            TipsBox(title: "Avoid this", tips: demo.avoidTips, systemImage: "minus", color: Theme.secondaryText)
                         }
                         findButton
                     }
@@ -50,6 +59,21 @@ struct ExerciseDemoSheet: View {
         .presentationDragIndicator(.visible)
         // The screens below can't show an alert over a sheet, so the sheet shows its own.
         .workoutErrorAlert()
+        .onAppear(perform: readStored)
+    }
+
+    /// The exercise's target and best. When it can't be read the sheet leaves them out.
+    private func readStored() {
+        let id = demo.exerciseID
+        var descriptor = FetchDescriptor<Exercise>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        do {
+            guard let exercise = try modelContext.fetch(descriptor).first else { return }
+            target = BodyLibrary.targets.target(for: exercise)
+            best = try ProgressReader.bestText(exerciseID: exercise.id, in: modelContext)
+        } catch {
+            Logger.workout.error("Reading the demo's exercise failed: \(String(describing: error), privacy: .public)")
+        }
     }
 
     private var header: some View {
@@ -62,7 +86,8 @@ struct ExerciseDemoSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(demo.name)
                     .font(.title2.bold())
-                if !demo.muscles.isEmpty {
+                // The card below names the target; without words for it, the names stored with the exercise stay.
+                if target?.words == nil, !demo.muscles.isEmpty {
                     Text(demo.muscles.map(\.capitalized).joined(separator: ", "))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -101,6 +126,8 @@ extension View {
 #Preview("With a guide") {
     ExerciseDemoSheet(demo: ExerciseGuides.demo(for: PreviewPlan.day(named: "Pull").sortedExercises[1].exercise!))
         .environment(AppState())
+        .modelContainer(PreviewPlan.container)
+        .fontWidth(.condensed)
 }
 
 #Preview("Without a guide") {
@@ -109,10 +136,14 @@ extension View {
         library: .empty
     ))
     .environment(AppState())
+    .modelContainer(PreviewPlan.container)
+    .fontWidth(.condensed)
 }
 
 #Preview("Largest text") {
     ExerciseDemoSheet(demo: ExerciseGuides.demo(for: PreviewPlan.day(named: "Pull").sortedExercises[1].exercise!))
         .dynamicTypeSize(.accessibility5)
         .environment(AppState())
+        .modelContainer(PreviewPlan.container)
+        .fontWidth(.condensed)
 }
