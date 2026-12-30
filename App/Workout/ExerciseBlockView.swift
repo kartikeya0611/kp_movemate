@@ -2,10 +2,15 @@ import SwiftData
 import SwiftUI
 import WorkoutCore
 
-/// One exercise of the active workout: thumbnail, name, ⋯ menu, the set table and "+ Add Set".
+/// One exercise of the active workout: the drawing that fills with every set, name, target, ⋯ menu, the set table and
+/// "+ Add Set". With very large text the name goes below the drawing.
 struct ExerciseBlockView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private static let pictureSize: CGFloat = 88
+    private static let menuSize: CGFloat = 44
 
     let item: WorkoutExercise
     let mode: ActiveWorkoutView.Mode
@@ -17,7 +22,7 @@ struct ExerciseBlockView: View {
     /// Shows how to do the exercise.
     let showDemo: (Exercise) -> Void
 
-    /// Last time's completed sets of this exercise, loaded once per exercise for the PREVIOUS column.
+    /// Last time's completed sets of this exercise, loaded once per exercise for the Previous column.
     @State private var previous: [WorkoutSet] = []
     @State private var confirmingRemove = false
     @State private var confirmingReplace = false
@@ -34,32 +39,50 @@ struct ExerciseBlockView: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        // Rows deleted a moment ago (swipe-delete takes the L/R partner too) are skipped.
+        let rows = item.sortedSets.filter(\.isAlive)
+        let nextRowID = nextRowID(in: rows)
+        return VStack(alignment: .leading, spacing: 0) {
             header
-            columnHeader
-            // Rows deleted a moment ago (swipe-delete takes the L/R partner too) are skipped.
-            ForEach(item.sortedSets.filter(\.isAlive)) { set in
+            notes
+                .padding(.top, 10)
+            // With very large text each row names its boxes itself.
+            if dynamicTypeSize.isAccessibilitySize {
+                Spacer().frame(height: 12)
+            } else {
+                columnHeader
+                    .padding(.top, 14)
+                    .padding(.bottom, 6)
+            }
+            ForEach(rows) { set in
+                Hairline()
                 SetRowView(
                     set: set,
                     kind: kind,
                     previousText: previousText(for: set),
                     mode: mode,
                     isFirstRow: set.id == firstSetID,
+                    isNext: set.id == nextRowID,
                     focus: focus
                 )
                 if set.id == startRowID {
                     StartCardioButton(set: set, focus: focus)
+                        .padding(.bottom, 8)
                 }
             }
-            Button("Add Set", systemImage: "plus", action: addSet)
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 36)
-                .background(Theme.surface, in: .rect(cornerRadius: 8))
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+            Hairline()
+            Button(action: addSet) {
+                Label("Add Set", systemImage: "plus")
+                    .font(.headline)
+                    .foregroundStyle(Theme.secondaryText)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
         }
-        .padding(12)
-        .background(Theme.surface.opacity(0.45), in: .rect(cornerRadius: 16))
+        .padding([.top, .horizontal], 14)
+        .padding(.bottom, 4)
+        .background(Theme.surface, in: .rect(cornerRadius: 16))
         .task(id: item.exercise?.persistentModelID) { loadPrevious() }
         .confirmationDialog(
             "Remove \(item.exercise?.name ?? "this exercise") from today's workout?",
@@ -100,59 +123,101 @@ struct ExerciseBlockView: View {
         return row.id
     }
 
+    /// Tapping the drawing, the name or the play icon shows how to do the exercise. One deleted from the library
+    /// isn't tappable. The menu lies on top, so it isn't inside the button.
     private var header: some View {
-        HStack(spacing: 10) {
-            picture
-            VStack(alignment: .leading, spacing: 1) {
-                name
-                    .font(.headline)
-                // The plan's own note often says this already ("Per side; rest after both sides").
-                if isPerSide && !(noteText?.localizedCaseInsensitiveContains("per side") ?? false) {
+        Group {
+            if let exercise {
+                Button {
+                    showDemo(exercise)
+                } label: {
+                    headerContent
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(exercise.name)
+                .accessibilityValue([targetWords, setsLine].compactMap(\.self).joined(separator: ", "))
+                .accessibilityHint("Shows how to do it")
+            } else {
+                headerContent
+                    .accessibilityElement(children: .combine)
+            }
+        }
+        .overlay(alignment: .topTrailing) { menu }
+    }
+
+    @ViewBuilder private var headerContent: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 0) {
+                    picture
+                    Spacer(minLength: 0)
+                    playIcon
+                }
+                headerTexts
+            }
+        } else {
+            HStack(alignment: .top, spacing: 12) {
+                picture
+                headerTexts
+                playIcon
+            }
+        }
+    }
+
+    private var picture: some View {
+        SetProgressPicture(
+            exercise: exercise, share: WorkoutSummary.tickedShare(item), size: Self.pictureSize)
+    }
+
+    private var headerTexts: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(exercise?.name ?? String(localized: "Exercise"))
+                .font(.title2.bold())
+                .foregroundStyle(Theme.bright)
+            if let targetWords {
+                Text(targetWords)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.warm)
+            }
+            if let setsLine {
+                Text(setsLine)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, minHeight: Self.pictureSize, alignment: .leading)
+    }
+
+    /// Below the menu, and always as wide as it, so no text runs under the menu.
+    private var playIcon: some View {
+        Image(systemName: "play")
+            .font(.headline)
+            .foregroundStyle(Theme.bright)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .opacity(exercise == nil ? 0 : 1)
+            .frame(width: Self.menuSize, height: Self.menuSize)
+            .padding(.top, Self.menuSize)
+            .accessibilityHidden(true)
+    }
+
+    /// The note, and how to do and rest an exercise that is done one side at a time.
+    @ViewBuilder private var notes: some View {
+        // The plan's own note often says this already ("Per side; rest after both sides").
+        let saysPerSide = isPerSide && !(noteText?.localizedCaseInsensitiveContains("per side") ?? false)
+        if saysPerSide || noteText != nil {
+            VStack(alignment: .leading, spacing: 2) {
+                if saysPerSide {
                     Text("per side · rest after both")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
                 if let noteText {
                     Text(noteText)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: 0)
-            menu
-        }
-    }
-
-    /// Tapping the picture or the name shows how to do the exercise. One deleted from the library isn't tappable.
-    @ViewBuilder
-    private var picture: some View {
-        if let exercise = item.exercise {
-            ExerciseDemoPicture(exercise: exercise, size: 32) { showDemo(exercise) }
-                // VoiceOver needs only the name's button.
-                .accessibilityHidden(true)
-        } else {
-            ExerciseImage(exercise: nil, size: 32)
-        }
-    }
-
-    @ViewBuilder
-    private var name: some View {
-        if let exercise = item.exercise {
-            Button {
-                showDemo(exercise)
-            } label: {
-                Text(exercise.name)
-                    .multilineTextAlignment(.leading)
-                    // Makes the touch area at least 44 points high without moving anything.
-                    .padding(.vertical, 12)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .padding(.vertical, -12)
-            .accessibilityHint("Shows how to do it")
-        } else {
-            Text("Exercise")
+            .font(.footnote)
+            .foregroundStyle(Theme.secondaryText)
         }
     }
 
@@ -179,7 +244,10 @@ struct ExerciseBlockView: View {
         } label: {
             Image(systemName: "ellipsis")
                 .font(.headline)
-                .frame(width: 44, height: 36)
+                .foregroundStyle(Theme.secondaryText)
+                // Has to stay inside its own frame.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .frame(width: Self.menuSize, height: Self.menuSize)
                 .contentShape(.rect)
         }
         .accessibilityLabel("Options for \(item.exercise?.name ?? "exercise")")
@@ -187,28 +255,35 @@ struct ExerciseBlockView: View {
 
     private var columnHeader: some View {
         HStack(spacing: SetColumns.spacing) {
-            Text("Set").frame(width: SetColumns.set)
-            Text("Previous").frame(maxWidth: .infinity)
+            Text("Set").frame(width: SetColumns.set, alignment: .leading)
+            Text("Previous").frame(maxWidth: .infinity, alignment: .leading)
             ForEach(SetField.fields(for: kind), id: \.self) { field in
-                Text(Self.columnTitle(field)).frame(width: SetColumns.width(of: field))
+                Text(field.title).frame(width: SetColumns.width(of: field))
             }
-            Image(systemName: "checkmark").frame(width: SetColumns.tick)
+            Color.clear.frame(width: SetColumns.tick, height: 1)
         }
-        .font(.caption2.weight(.semibold))
-        .textCase(.uppercase)
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 4)
+        .font(.footnote)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .foregroundStyle(Theme.secondaryText)
         .accessibilityHidden(true)
     }
 
-    private static func columnTitle(_ field: SetField) -> LocalizedStringKey {
-        switch field {
-        case .weight: "kg"
-        case .reps: "Reps"
-        case .minutes: "Min"
-        case .speed: "km/h"
-        case .incline: "Incl %"
-        }
+    /// Nil when it was deleted from the library.
+    private var exercise: Exercise? {
+        item.exercise.flatMap { $0.isAlive ? $0 : nil }
+    }
+
+    private var targetWords: String? { BodyLibrary.targetWords(for: exercise) }
+
+    private var setsLine: String? { PlanSummary.setsLine(for: item) }
+
+    /// The row to do next: the first unticked one after the last ticked one, or else the first unticked one, as in
+    /// `SetQueue`. Only its look depends on it.
+    private func nextRowID(in rows: [WorkoutSet]) -> UUID? {
+        guard mode == .live else { return nil }
+        let afterLastTick = rows.lastIndex(where: \.isCompleted).map { $0 + 1 } ?? 0
+        return (rows[afterLastTick...].first { !$0.isCompleted } ?? rows.first { !$0.isCompleted })?.id
     }
 
     /// Unilateral strength exercises log a left and a right row per set.

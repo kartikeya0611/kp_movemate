@@ -6,12 +6,14 @@ import WorkoutCore
 /// Hidden from VoiceOver, because what it shows is written beside it.
 struct BodyThumbnail: View {
     enum Tint: Hashable {
-        case accent, white
+        /// `glow` is the accent for the moment in which a finished exercise flashes.
+        case accent, white, glow
 
         var color: Color {
             switch self {
             case .accent: Theme.accent
             case .white: Theme.bright
+            case .glow: Color(red: 0xFF / 255, green: 0xD6 / 255, blue: 0xC4 / 255)
             }
         }
     }

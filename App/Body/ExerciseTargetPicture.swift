@@ -9,32 +9,13 @@ struct ExerciseTargetPicture: View {
     var size: CGFloat = 52
 
     var body: some View {
-        ZStack {
-            Theme.control
-            if let exercise, exercise.isAlive {
-                let parts = BodyLibrary.targets.target(for: exercise).parts
-                if parts.isEmpty || BodyLibrary.drawing == nil {
-                    symbol(EquipmentSymbol.name(for: exercise.equipment))
-                } else {
-                    BodyThumbnail(
-                        parts: parts,
-                        side: BodyCrop.side(for: parts),
-                        crop: .best(for: parts),
-                        size: CGSize(width: size, height: size)
-                    )
-                }
-            } else {
-                symbol("questionmark")
-            }
+        ExerciseTile(exercise: exercise, size: size) { parts in
+            BodyThumbnail(
+                parts: parts,
+                side: BodyCrop.side(for: parts),
+                crop: .best(for: parts),
+                size: CGSize(width: size, height: size)
+            )
         }
-        .frame(width: size, height: size)
-        .clipShape(.rect(cornerRadius: size * 12 / 52))
-        .accessibilityHidden(true)
-    }
-
-    private func symbol(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.system(size: size * 0.4))
-            .foregroundStyle(Theme.secondaryText)
     }
 }

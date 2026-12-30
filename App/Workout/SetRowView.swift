@@ -12,6 +12,7 @@ import WorkoutCore
 struct SetRowView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let set: WorkoutSet
     let kind: ExerciseKind
@@ -19,6 +20,8 @@ struct SetRowView: View {
     let mode: ActiveWorkoutView.Mode
     /// The first row of the first exercise carries the `tick-0` identifier for UI tests.
     let isFirstRow: Bool
+    /// The row to do next stands out a little.
+    let isNext: Bool
     let focus: FocusState<SetFieldFocus?>.Binding
 
     @State private var texts: [SetField: String]
@@ -29,6 +32,7 @@ struct SetRowView: View {
         previousText: String,
         mode: ActiveWorkoutView.Mode,
         isFirstRow: Bool,
+        isNext: Bool,
         focus: FocusState<SetFieldFocus?>.Binding
     ) {
         self.set = set
@@ -36,6 +40,7 @@ struct SetRowView: View {
         self.previousText = previousText
         self.mode = mode
         self.isFirstRow = isFirstRow
+        self.isNext = isNext
         self.focus = focus
         _texts = State(initialValue: set.isAlive ? Self.texts(for: set, kind: kind) : [:])
     }
@@ -50,24 +55,24 @@ struct SetRowView: View {
 
     private var row: some View {
         let label = WorkoutSession.setLabel(set)
-        return HStack(spacing: SetColumns.spacing) {
-            typeMenu(label: label)
-            Text(previousText)
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel("Previous \(previousText)")
-            ForEach(SetField.fields(for: kind), id: \.self) { field in
-                numberBox(field, setLabel: label)
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                stackedRow(label: label)
+            } else {
+                HStack(spacing: SetColumns.spacing) {
+                    typeMenu(label: label)
+                    previous
+                    ForEach(SetField.fields(for: kind), id: \.self) { field in
+                        numberBox(field, setLabel: label)
+                            .frame(width: SetColumns.width(of: field), height: 40)
+                            .background(boxColor(field), in: .rect(cornerRadius: 9))
+                    }
+                    tickButton(label: label)
+                }
             }
-            tickButton(label: label)
         }
-        .padding(.vertical, 3)
-        .padding(.horizontal, 4)
-        .background(set.isCompleted ? Theme.accent.opacity(0.14) : Color.clear, in: .rect(cornerRadius: 8))
-        .background(Theme.surface, in: .rect(cornerRadius: 8))
+        // The swipe works in the gaps too.
+        .contentShape(.rect)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button("Delete", systemImage: "trash", role: .destructive, action: deleteSet)
         }
@@ -84,6 +89,45 @@ struct SetRowView: View {
 
     // MARK: - Pieces
 
+    /// For very large text: the boxes go below, each under its own heading.
+    private func stackedRow(label: String) -> some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                typeMenu(label: label)
+                previous
+                tickButton(label: label)
+            }
+            HStack(spacing: 8) {
+                ForEach(SetField.fields(for: kind), id: \.self) { field in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(field.title)
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondaryText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .accessibilityHidden(true)
+                        numberBox(field, setLabel: label)
+                            .padding(.vertical, 6)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(boxColor(field), in: .rect(cornerRadius: 9))
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 8)
+    }
+
+    private var previous: some View {
+        Text(previousText)
+            // Cardio has three boxes, which leave less room.
+            .font((kind == .cardio ? Font.caption : .subheadline).monospacedDigit())
+            .foregroundStyle(Theme.secondaryText)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel("Previous \(previousText)")
+    }
+
     private func typeMenu(label: String) -> some View {
         Menu {
             typeButton("Normal", type: .normal)
@@ -91,11 +135,14 @@ struct SetRowView: View {
             typeButton("Drop set", type: .drop)
         } label: {
             Text(label)
-                .font(.subheadline.weight(.bold).monospacedDigit())
+                .font(.headline.monospacedDigit())
                 .foregroundStyle(labelColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(width: SetColumns.set, height: 32)
+                .frame(
+                    minWidth: SetColumns.set, maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : SetColumns.set,
+                    minHeight: SetColumns.rowHeight, alignment: .leading
+                )
                 .contentShape(.rect)
         }
         .accessibilityLabel("Set \(label)")
@@ -115,22 +162,30 @@ struct SetRowView: View {
     }
 
     private func numberBox(_ field: SetField, setLabel: String) -> some View {
-        // The countdown runs on these minutes.
-        let isLocked = field == .minutes && isCounting
+        let isLocked = isLocked(field)
         return TextField(text: textBinding(field), prompt: Text("–")) {
             Text(Self.name(of: field))
         }
         .keyboardType(field == .reps ? .numberPad : .decimalPad)
         .multilineTextAlignment(.center)
-        .font(.body.weight(.semibold).monospacedDigit())
-        .foregroundStyle(set.isCompleted ? Color.primary : Color.secondary)
+        .font(.title3.bold().monospacedDigit())
+        .minimumScaleFactor(0.5)
+        .foregroundStyle(Theme.bright)
         .focused(focus, equals: SetFieldFocus(setID: set.id, field: field))
         .disabled(isLocked)
         .onSubmit(commitEdits)
-        .frame(width: SetColumns.width(of: field), height: 32)
-        .background(set.isCompleted || isLocked ? Color.clear : Theme.background.opacity(0.6), in: .rect(cornerRadius: 7))
         .accessibilityLabel("\(Self.name(of: field)), set \(setLabel)")
         .accessibilityHint(isLocked ? "Locked while the countdown runs" : "")
+    }
+
+    /// The countdown runs on these minutes.
+    private func isLocked(_ field: SetField) -> Bool {
+        field == .minutes && isCounting
+    }
+
+    /// A box still to fill in stands out from the card; a done or locked one doesn't.
+    private func boxColor(_ field: SetField) -> Color {
+        set.isCompleted || isLocked(field) ? .clear : Theme.raised
     }
 
     private func textBinding(_ field: SetField) -> Binding<String> {
@@ -151,11 +206,18 @@ struct SetRowView: View {
         let canToggle = set.isCompleted || WorkoutSession.canTick(set)
         return Button(action: toggleTick) {
             Image(systemName: "checkmark")
-                .font(.subheadline.weight(.heavy))
-                .foregroundStyle(set.isCompleted ? Theme.onAccent : Color.secondary)
-                .frame(width: 30, height: 30)
-                .background(set.isCompleted ? Theme.accent : Theme.background.opacity(0.6), in: .rect(cornerRadius: 8))
-                .frame(width: SetColumns.tick, height: 40)
+                .font(.system(size: 15, weight: .heavy))
+                .foregroundStyle(set.isCompleted ? Theme.onAccent : ringColor)
+                .frame(width: 34, height: 34)
+                .background {
+                    if set.isCompleted {
+                        Circle().fill(Theme.accent)
+                    } else {
+                        Circle().strokeBorder(ringColor, lineWidth: 1.5)
+                    }
+                }
+                // The touch area is the row's whole height.
+                .frame(width: SetColumns.tick, height: SetColumns.rowHeight, alignment: .trailing)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -170,10 +232,14 @@ struct SetRowView: View {
 
     private var labelColor: Color {
         switch set.setType {
-        case .warmup: .orange
+        case .warmup: Theme.warm
         case .drop: .purple
-        case .normal: .primary
+        case .normal: set.isCompleted || isNext ? Theme.accent : Theme.secondaryText
         }
+    }
+
+    private var ringColor: Color {
+        isNext ? Theme.bright : Theme.secondaryText.opacity(0.6)
     }
 
     // MARK: - Actions

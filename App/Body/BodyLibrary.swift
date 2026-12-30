@@ -11,6 +11,14 @@ enum BodyLibrary {
     /// Nil if the file is missing or broken: no body is drawn then.
     static let drawing: BodyDrawing? = read("body-drawing", as: BodyDrawing.init(data:))
 
+    /// What the exercise trains, in words. Nil when no muscle is known to be its target, so none is named by guess.
+    @MainActor
+    static func targetWords(for exercise: Exercise?) -> String? {
+        guard let exercise, exercise.isAlive else { return nil }
+        let target = targets.target(for: exercise)
+        return target.parts.isEmpty ? nil : target.words
+    }
+
     /// Lines already worked out. Few: one for each muscle a plan day trains.
     @MainActor private static var contours: [ContourKey: CGPath] = [:]
 

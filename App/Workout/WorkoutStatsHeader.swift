@@ -26,16 +26,20 @@ struct WorkoutStatsHeader: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+        // It stays on screen while the list scrolls, so it may take only so much of it. The numbers shrink to fit.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private func stat(_ title: LocalizedStringKey, @ViewBuilder value: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondaryText)
             value()
-                .font(.headline.monospacedDigit())
+                .font(.title3.bold().monospacedDigit())
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }

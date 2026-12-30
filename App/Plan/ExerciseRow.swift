@@ -65,7 +65,7 @@ struct ExerciseRow: View {
                     perSideTag
                 }
             }
-            if let words = targetWords {
+            if let words = BodyLibrary.targetWords(for: item.exercise) {
                 Text(words)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.warm)
@@ -92,13 +92,6 @@ struct ExerciseRow: View {
         if item.exercise?.isUnilateral == true {
             PerSideTag()
         }
-    }
-
-    /// Nil when no muscle is known to be its target, so the row never names one by guess.
-    private var targetWords: String? {
-        guard let exercise = item.exercise, exercise.isAlive else { return nil }
-        let target = BodyLibrary.targets.target(for: exercise)
-        return target.parts.isEmpty ? nil : target.words
     }
 
     /// Only when a tap opens something: an exercise deleted from the library has no demo.

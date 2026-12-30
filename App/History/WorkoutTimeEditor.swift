@@ -9,6 +9,8 @@ struct WorkoutTimeEditor: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var modelContext
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let workout: Workout
     @State private var startedAt: Date
     @State private var minutes: Int
@@ -21,13 +23,24 @@ struct WorkoutTimeEditor: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            DatePicker("Started", selection: $startedAt, in: ...Date.now)
+            if dynamicTypeSize.isAccessibilitySize {
+                // Beside the date there is no room for its name.
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Started")
+                        .accessibilityHidden(true)
+                    startPicker
+                        .labelsHidden()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                startPicker
+            }
             Stepper(value: $minutes, in: 0...1440, step: 5) {
                 LabeledContent("Duration", value: HistoryFormat.duration(minutes: minutes))
             }
         }
         .padding(12)
-        .background(Theme.surface.opacity(0.45), in: .rect(cornerRadius: 16))
+        .background(Theme.surface, in: .rect(cornerRadius: 16))
         .onChange(of: startedAt) { _, newStart in
             do {
                 try WorkoutSession.setStart(workout, to: newStart, in: modelContext)
@@ -42,5 +55,9 @@ struct WorkoutTimeEditor: View {
                 appState.report(error, while: "save the workout's duration")
             }
         }
+    }
+
+    private var startPicker: some View {
+        DatePicker("Started", selection: $startedAt, in: ...Date.now)
     }
 }

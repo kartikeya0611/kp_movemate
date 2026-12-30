@@ -50,6 +50,22 @@ struct DisplayTests {
         #expect(PlanSummary.setsLine(for: fixed) == "2 sets × 12 · rest 1:00")
     }
 
+    @Test func setsLinesOfAWorkout() throws {
+        let ctx = try makeContext()
+        let pull = try day("Pull", in: ctx)
+        let items = try WorkoutSession.start(day: pull, at: .now, in: ctx).sortedExercises
+        #expect(PlanSummary.setsLine(for: items[0]) == "3 sets × 8–12 · rest 2:30")
+        #expect(PlanSummary.setsLine(for: try #require(items.last)) == nil, "cardio has no sets, and its note is shown")
+
+        // Added during the workout: no target reps.
+        items[0].repRangeLow = nil
+        items[0].repRangeHigh = nil
+        #expect(PlanSummary.setsLine(for: items[0]) == "3 sets · rest 2:30")
+        // Imported history knows no target at all.
+        items[0].targetSets = 0
+        #expect(PlanSummary.setsLine(for: items[0]) == nil)
+    }
+
     @Test func formatRest() {
         #expect(PlanSummary.formatRest(seconds: 90) == "1:30")
         #expect(PlanSummary.formatRest(seconds: 0) == "0:00")

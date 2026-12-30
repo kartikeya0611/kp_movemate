@@ -30,6 +30,7 @@ struct ActiveWorkoutView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let workout: Workout
     let mode: Mode
@@ -43,6 +44,8 @@ struct ActiveWorkoutView: View {
     @State private var showingNothingLogged = false
     /// Set by Finish while a walk isn't logged.
     @State private var walkQuestion: CardioQuestion?
+    /// The exercises whose drawings are bright for a moment, because a tick has just finished them.
+    @State private var flashing: Set<UUID> = []
     @FocusState private var focus: SetFieldFocus?
 
     init(workout: Workout, mode: Mode) {
@@ -73,7 +76,7 @@ struct ActiveWorkoutView: View {
                 .contentMargins(.horizontal, 16, for: .scrollContent)
                 .swipeActionsContainer()
                 .scrollDismissesKeyboard(.interactively)
-                .onChange(of: progress) { old, new in
+                .onChange(of: SetProgress(workout)) { old, new in
                     progressChanged(old: old, new: new)
                 }
                 .onAppear {
@@ -86,6 +89,15 @@ struct ActiveWorkoutView: View {
                 }
             }
             .background(Theme.background)
+            // Room for the floating "Next" and "Done". The first time the keyboard opens, the system leaves none, and
+            // they would cover the row being typed in. A rest or walk bar makes that room by itself.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if focus != nil, !showsBar {
+                    Color.clear
+                        .frame(height: 52)
+                        .allowsHitTesting(false)
+                }
+            }
             .safeAreaInset(edge: .bottom) {
                 if mode == .live {
                     VStack(spacing: 0) {
@@ -146,7 +158,8 @@ struct ActiveWorkoutView: View {
         if isOpen(item) {
             block(item)
         } else {
-            ClosedExerciseRow(item: item, open: { open(item) }, showDemo: showDemo)
+            ClosedExerciseRow(
+                item: item, flashes: flashing.contains(item.id), open: { open(item) }, showDemo: showDemo)
         }
     }
 
@@ -162,14 +175,17 @@ struct ActiveWorkoutView: View {
     }
 
     private var addExerciseButton: some View {
-        Button("Add Exercise", systemImage: "plus") {
+        Button {
             pickerTarget = .add
+        } label: {
+            Label("Add Exercise", systemImage: "plus")
+                .font(.headline)
+                .foregroundStyle(Theme.bright)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(Theme.surface, in: .rect(cornerRadius: 16))
+                .contentShape(.rect)
         }
-        .font(.headline)
-        .frame(maxWidth: .infinity, minHeight: 48)
-        .background(Theme.surface, in: .rect(cornerRadius: 14))
         .buttonStyle(.plain)
-        .foregroundStyle(Theme.accent)
         .padding(.top, 4)
     }
 
@@ -182,13 +198,13 @@ struct ActiveWorkoutView: View {
         ToolbarItem(placement: .confirmationAction) {
             switch mode {
             case .live:
-                // The colour is on the text: a toolbar ignores one set on the button, and draws white on the accent.
+                // The colour is on the text: a toolbar ignores one set on the button.
                 Button(action: askToFinish) {
                     Text("Finish")
-                        .foregroundStyle(Theme.onAccent)
+                        .foregroundStyle(Theme.background)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Theme.accent)
+                .tint(Theme.bright)
             case .edit:
                 Button("Done", action: close)
                     .tint(Theme.bright)
@@ -226,17 +242,6 @@ struct ActiveWorkoutView: View {
         return items.filter(WorkoutSummary.isComplete) + items.filter { !WorkoutSummary.isComplete($0) }
     }
 
-    /// What decides which exercise is open: the exercises there are, and which of them are finished.
-    private struct Progress: Equatable {
-        var all: Set<UUID>
-        var completed: Set<UUID>
-    }
-
-    private var progress: Progress {
-        let items = workout.exercises.filter(\.isAlive)
-        return Progress(all: Set(items.map(\.id)), completed: Set(items.filter(WorkoutSummary.isComplete).map(\.id)))
-    }
-
     /// The open exercise and where it is in the list. It can move while open: finished exercises go to the top.
     private struct OpenPlace: Equatable {
         var id: UUID
@@ -246,6 +251,11 @@ struct ActiveWorkoutView: View {
     private var openPlace: OpenPlace? {
         guard let openID, let index = orderedExercises.firstIndex(where: { $0.id == openID }) else { return nil }
         return OpenPlace(id: openID, index: index)
+    }
+
+    /// Whether a countdown's bar is at the bottom.
+    private var showsBar: Bool {
+        mode == .live && (appState.rest.timer != nil || appState.cardio.countdown != nil)
     }
 
     private var firstSetID: UUID? {
@@ -284,10 +294,29 @@ struct ActiveWorkoutView: View {
     }
 
     /// Opens the next exercise when the open one is finished (here or on the Watch) or removed.
-    private func progressChanged(old: Progress, new: Progress) {
+    private func progressChanged(old: SetProgress, new: SetProgress) {
         guard mode == .live else { return }
+        flashFinished(since: old, now: new)
+        // A set ticked in the middle of an exercise doesn't change which one is open.
+        guard old.all != new.all || old.completed != new.completed else { return }
         let justCompleted = new.completed.subtracting(old.completed)
         withAnimation { openID = OpenExercise.afterChange(open: openID, justCompleted: justCompleted, in: workout) }
+    }
+
+    /// Brightens the drawing of an exercise that a tick has finished, once its card has closed. By then it may have
+    /// been unticked or removed, or the app may have been away, so what was found is checked again.
+    private func flashFinished(since old: SetProgress, now new: SetProgress) {
+        let finished = new.finishedByTick(since: old, at: .now, reduceMotion: reduceMotion)
+        guard !finished.isEmpty else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(0.5))
+            let stillFinished = SetProgress(workout)
+                .finishedByTick(since: old, at: .now, reduceMotion: reduceMotion)
+                .intersection(finished)
+            flashing.formUnion(stillFinished)
+            try? await Task.sleep(for: .seconds(0.12))
+            flashing.subtract(stillFinished)
+        }
     }
 
     /// "Next" on the keyboard: kg → reps → the next row's kg, through the open exercises; past the last box it

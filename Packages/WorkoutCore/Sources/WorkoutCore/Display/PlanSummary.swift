@@ -31,8 +31,21 @@ public enum PlanSummary {
         if item.exercise?.kind == .cardio {
             return displayNotes(item.notes) ?? "Cardio"
         }
-        let sets = item.targetSets == 1 ? "1 set" : "\(item.targetSets) sets"
-        let reps: String? = switch (item.repRangeLow, item.repRangeHigh) {
+        return setsLine(
+            sets: item.targetSets, low: item.repRangeLow, high: item.repRangeHigh, restSeconds: item.restSeconds)
+    }
+
+    /// The same for an exercise in a workout. Nil for cardio, whose note is shown anyway, and when it has no target
+    /// (imported history).
+    public static func setsLine(for item: WorkoutExercise) -> String? {
+        guard item.isAlive, item.targetSets > 0, item.exercise?.kind != .cardio else { return nil }
+        return setsLine(
+            sets: item.targetSets, low: item.repRangeLow, high: item.repRangeHigh, restSeconds: item.restSeconds)
+    }
+
+    private static func setsLine(sets count: Int, low: Int?, high: Int?, restSeconds: Int) -> String {
+        let sets = count == 1 ? "1 set" : "\(count) sets"
+        let reps: String? = switch (low, high) {
         case let (low?, high?) where low == high: "\(low)"
         case let (low?, high?): "\(low)–\(high)"
         case let (low?, nil): "\(low)"
@@ -40,7 +53,7 @@ public enum PlanSummary {
         case (nil, nil): nil
         }
         let work = reps.map { "\(sets) × \($0)" } ?? sets
-        return "\(work) · rest \(formatRest(seconds: item.restSeconds))"
+        return "\(work) · rest \(formatRest(seconds: restSeconds))"
     }
 
     /// Seconds as "m:ss".
