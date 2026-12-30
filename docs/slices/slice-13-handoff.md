@@ -97,6 +97,10 @@ Any of these can be changed. "If wrong" is what a change costs.
 - A "2 of 5 days" line on the Progress row for muscles, and the walk's grey body in the calendar picture.
 - Muscle colour limits (1–4, 5–7, 8 or more) are for looks, not training advice.
 
+## Changed after the slice
+
+- 2026-12-30, asked for by the user: Plan's body uses the muscle map's three steps by sets, in warmer oranges (`App/Body/SetShade.swift`) that the map uses too. After a workout, Plan fills every part whose step went up, not only newly trained ones (`PlanWeek.added`). Day cards, History and the finish screen keep one orange.
+
 ## Open
 
 To check on the iPhone:

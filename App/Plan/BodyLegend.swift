@@ -18,9 +18,16 @@ struct BodyLegend: View {
     }
 
     @ViewBuilder private var entries: some View {
-        entry("Trained") {
-            RoundedRectangle(cornerRadius: markSize / 4)
-                .fill(Theme.accent)
+        HStack(spacing: 8) {
+            HStack(spacing: markSize / 4) {
+                ForEach(SetShade.all, id: \.self) { shade in
+                    RoundedRectangle(cornerRadius: markSize / 4)
+                        .fill(shade)
+                        .frame(width: markSize, height: markSize)
+                }
+            }
+            .accessibilityHidden(true)
+            Text("Fewer to more sets")
         }
         if let next {
             entry("Next: \(next)") {

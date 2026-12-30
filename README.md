@@ -493,7 +493,7 @@ Do these on the iPhone 13 (tick each box). Edit Plan is the pencil button on the
 
 **This week** shows Monday to Sunday with a tick under each day you trained, your body from the front and back, and one card per plan day.
 
-- **Orange** on the body is what you trained this week. A **white outline** is what the next day trains.
+- **Orange** on the body is what you trained this week, and a brighter orange means more sets: 1–4, 5–7, 8 or more. A **white outline** is what the next day trains.
 - **Start** with the day's name (for example "Start Legs") starts the next day at once. The next day is the first one in your plan that you haven't done this week.
 - Tap a card to see that day and what each exercise trains; you can start any day from there.
 - Tap the week's dates for the **calendar**. It is also the calendar button on **History**.
@@ -505,8 +505,8 @@ The app draws what each exercise mainly trains. Helper muscles are never lit, an
 
 - **During a workout,** an exercise's drawing turns a little more orange with every set you tick.
 - **After you finish,** a screen fills in the muscles you trained and shows your time, your sets and any new records. Tap anywhere to skip to the end. **Done** goes to the Plan tab, **See workout** opens the workout in History.
-- **Back on the Plan tab,** the new muscles fill in once, and then the outline draws itself around the next day's muscles.
-- **Muscle map** (tap the body on Plan, or **Muscles** on Progress): the sets each muscle got **This week**, or the average a week over **4 weeks**. A stronger orange means more sets. The steps are only there to make it easy to see; they are not training advice.
+- **Back on the Plan tab,** the muscles that got a brighter orange fill in once, and then the outline draws itself around the next day's muscles.
+- **Muscle map** (tap the body on Plan, or **Muscles** on Progress): the sets each muscle got **This week**, or the average a week over **4 weeks**. A brighter orange means more sets, as on Plan. The steps are only there to make it easy to see; they are not training advice.
 - **History:** each workout has a small body with its muscles.
 
 If you turn on **Reduce Motion** in the iPhone's Settings, colours change without moving.

@@ -1,18 +1,22 @@
 import SwiftUI
 import WorkoutCore
 
-/// One muscle's trained parts on one side of the body, which fill with orange from bottom to top.
+/// Trained parts of one muscle on one side of the body, which fill with their colour from bottom to top.
 struct RisingMuscle {
     /// Its place in the order of filling.
     let index: Int
+    private let colour: Color
     private let path: Path
     private let bounds: CGRect
 
     /// Nil when none of `parts` is drawn on `side`.
-    init?(index: Int, parts: Set<BodyPart>, on side: BodySide, of drawing: BodyDrawing) {
+    init?(
+        index: Int, parts: Set<BodyPart>, colour: Color = Theme.accent, on side: BodySide, of drawing: BodyDrawing
+    ) {
         let path = Path(joining: drawing.paths(of: parts, on: side))
         guard !path.isEmpty else { return nil }
         self.index = index
+        self.colour = colour
         self.path = path
         bounds = path.boundingRect
     }
@@ -21,14 +25,14 @@ struct RisingMuscle {
     func draw(level: Double, in context: GraphicsContext) {
         guard level > 0 else { return }
         guard level < 1 else {
-            context.fill(path, with: .color(Theme.accent))
+            context.fill(path, with: .color(colour))
             return
         }
         var context = context
         let height = bounds.height * level
         context.clip(to: Path(CGRect(x: bounds.minX, y: bounds.maxY - height, width: bounds.width, height: height)))
-        // Pale while it rises, orange once it is full.
-        context.fill(path, with: .color(Theme.pale.mix(with: Theme.accent, by: max(0, level * 2 - 1))))
+        // Pale while it rises, its own colour once it is full.
+        context.fill(path, with: .color(Theme.pale.mix(with: colour, by: max(0, level * 2 - 1))))
     }
 }
 

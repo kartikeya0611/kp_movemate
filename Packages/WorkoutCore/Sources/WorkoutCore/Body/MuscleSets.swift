@@ -51,24 +51,12 @@ public struct MuscleSets {
         range: Range, workouts: [Workout], days: [PlanDay], now: Date, targets: MuscleTargets,
         calendar: Calendar = .current
     ) {
-        var partCounts: [BodyPart: Int] = [:]
-        var muscleCounts: [Muscle: Int] = [:]
         let interval = Self.interval(range, now: now, calendar: calendar)
         let inRange = workouts.filter {
             // Not `interval.contains`: that would take the next Monday at 0:00 too.
             $0.isAlive && $0.isFinished && $0.startedAt >= interval.start && $0.startedAt < interval.end
         }
-        for workout in inRange {
-            for set in CountedSet.all(in: workout) {
-                let parts = set.parts(targets: targets)
-                for part in parts {
-                    partCounts[part, default: 0] += 1
-                }
-                for muscle in Set(parts.map(\.muscle)) {
-                    muscleCounts[muscle, default: 0] += 1
-                }
-            }
-        }
+        let (partCounts, muscleCounts) = Self.counts(in: inRange, targets: targets)
 
         let weeks = Double(range.weeks)
         perPart = partCounts.mapValues { Double($0) / weeks }
@@ -84,6 +72,26 @@ public struct MuscleSets {
 
         let planned = Set(days.flatMap { TrainedParts.parts(of: $0, targets: targets) }.map(\.muscle))
         notTrained = Muscle.allCases.filter { planned.contains($0) && muscleCounts[$0] == nil }
+    }
+
+    /// The sets of every part and muscle that got any, in living workouts.
+    static func counts(
+        in workouts: [Workout], targets: MuscleTargets
+    ) -> (parts: [BodyPart: Int], muscles: [Muscle: Int]) {
+        var partCounts: [BodyPart: Int] = [:]
+        var muscleCounts: [Muscle: Int] = [:]
+        for workout in workouts {
+            for set in CountedSet.all(in: workout) {
+                let parts = set.parts(targets: targets)
+                for part in parts {
+                    partCounts[part, default: 0] += 1
+                }
+                for muscle in Set(parts.map(\.muscle)) {
+                    muscleCounts[muscle, default: 0] += 1
+                }
+            }
+        }
+        return (partCounts, muscleCounts)
     }
 
     /// How strongly a number of sets is coloured: 0 for none, then 1 (1 to 4), 2 (5 to 7) and 3 (8 or more).

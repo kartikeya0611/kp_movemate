@@ -64,7 +64,7 @@ From top to bottom: title "This week" with the pencil and a **Muse** word button
 
 - **Greeting, "Workouts" heading and "+" go.** Without "+", every new workout starts from a plan day. Old and imported workouts without a day still open and count everywhere.
 - **Week row:** an orange tick under each date with a finished workout, today marked. Tapping it opens the calendar.
-- **Body:** orange for muscles trained this week (Monday to Sunday), a white outline for the next day's muscles. A muscle that is both is orange with the outline. Tapping it opens the muscle map.
+- **Body:** orange for muscles trained this week (Monday to Sunday), in the muscle map's three steps by number of sets [user, after the slice], a white outline for the next day's muscles. A muscle that is both is orange with the outline. Tapping it opens the muscle map.
 - **Day cards:** small body with the day's muscles (orange when done, otherwise white), name, and a tick (done this week), "Next", or nothing. Tapping one opens that day, where it can be started. Up to five share the width; more, or large text, scroll sideways.
 - **Start button:** starts the next day at once, with its estimated minutes. If a workout of that same day is unfinished, the button says "Resume" and opens it, as on the Day screen today. If another one is unfinished, the existing question appears.
 
@@ -92,7 +92,7 @@ The calendar and the muscle map are pages inside the tab they were opened from. 
 ## Muscle map
 
 - Front and back, with **This week** and **4 weeks**. Four weeks shows the average per week over this week and the three before.
-- Three steps of orange: `#7A3D28` for 1–4 sets a week, `#BC5532` for 5–7, `#FF6A3D` for 8 or more. **These limits are for looks, not training advice [call].**
+- Three steps of orange, the same as on Plan: `#A34A2C` for 1–4 sets a week, `#D25A33` for 5–7, `#FF7E4F` for 8 or more (warmer than first built, the user's choice of 2026-12-30). **These limits are for looks, not training advice [call].**
 - Below: each muscle with its number of sets, most first, then "Not trained yet this week" or "Not trained in 4 weeks". Only muscles that the current plan trains can be listed there.
 - **What counts:** ticked sets in finished workouts, without warm-ups. Left and right of the same set count as one. A set counts once for every muscle its exercise targets. Cardio counts for none.
 - **Each part is coloured by its own sets; the list gives the whole muscle.** With 4 standing and 4 seated calf raise sets, both calf parts are dim and the list says "Calves 8", with "Upper 4, lower 4" below it. The list has no colour squares, unlike the picture, so the two can't disagree.

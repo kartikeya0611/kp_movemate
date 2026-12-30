@@ -1,16 +1,16 @@
 import SwiftUI
 import WorkoutCore
 
-/// The Plan animation after a workout: what it added to the week fills, then a white line draws itself around what the
-/// next day trains.
+/// The Plan animation after a workout: what its sets made stronger fills with its new colour, then a white
+/// line draws itself around what the next day trains.
 struct BodyMotion: Equatable {
-    let filling: Set<BodyPart>
+    let filling: [BodyPart: PlanWeek.Rise]
     let outlined: Set<BodyPart>
     let start: Date
 
     /// Both figures keep the same times, whichever of the muscles they show.
     var muscles: [Muscle] {
-        Muscle.allCases.filter { !filling.isDisjoint(with: $0.parts) }
+        Muscle.allCases.filter { $0.parts.contains { filling[$0] != nil } }
     }
 
     var schedule: FillSchedule { FillSchedule(count: muscles.count, gap: 0.35) }
@@ -64,8 +64,14 @@ struct BodyMotionView: View {
 
     private func makeShapes() {
         guard let drawing = BodyLibrary.drawing else { return }
-        muscles = motion.muscles.enumerated().compactMap { index, muscle in
-            RisingMuscle(index: index, parts: motion.filling.intersection(muscle.parts), on: side, of: drawing)
+        // A muscle's parts can end in different colours; they rise at the same time.
+        muscles = motion.muscles.enumerated().flatMap { index, muscle in
+            Dictionary(grouping: muscle.parts.filter { motion.filling[$0] != nil }) { motion.filling[$0]?.to ?? 0 }
+                .compactMap { step, parts in
+                    SetShade.colour(step: step).flatMap {
+                        RisingMuscle(index: index, parts: Set(parts), colour: $0, on: side, of: drawing)
+                    }
+                }
         }
         // Each closed line by itself, so left and right are drawn at the same time.
         lines = Muscle.allCases

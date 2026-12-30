@@ -249,6 +249,12 @@ struct PlanWeekTests {
     }
 
     private func added(_ new: [Workout], to old: [Workout] = [], now: Date? = nil) -> Set<BodyPart>? {
+        rises(new, to: old, now: now).map { Set($0.keys) }
+    }
+
+    private func rises(
+        _ new: [Workout], to old: [Workout] = [], now: Date? = nil
+    ) -> [BodyPart: PlanWeek.Rise]? {
         PlanWeek.added(by: Set(new.map(\.id)), in: old + new, now: now ?? friday, targets: .empty, calendar: calendar)
     }
 
@@ -265,6 +271,29 @@ struct PlanWeekTests {
         let old = workout(training: ["lats"], at: tuesday)
         #expect(added([workout(training: ["lats"], at: friday)], to: [old]) == [])
         #expect(added([workout(nil, at: friday)], to: [old]) == [])
+    }
+
+    @Test func moreSetsInAWeekAreAStrongerStep() {
+        let first = workout(training: Array(repeating: "lats", count: 4) + ["calves"], at: tuesday)
+        let second = workout(training: ["lats"], at: friday)
+        let third = workout(training: Array(repeating: "lats", count: 3), at: friday)
+
+        #expect(week([first]).steps == [.lats: 1, .upperCalf: 1, .lowerCalf: 1])
+        #expect(week([first, second]).steps[.lats] == 2)
+        #expect(week([first, second, third]).steps[.lats] == 3)
+    }
+
+    /// Already trained parts are there only when their colour changes, with the one they had.
+    @Test func aWorkoutTakesTrainedPartsToAHigherStep() {
+        let old = workout(training: Array(repeating: "lats", count: 4), at: tuesday)
+        let one = workout(training: ["lats", "calves"], at: friday)
+        #expect(rises([one], to: [old]) == [
+            .lats: .init(from: 1, to: 2), .upperCalf: .init(from: 0, to: 1), .lowerCalf: .init(from: 0, to: 1),
+        ])
+
+        let many = workout(training: Array(repeating: "lats", count: 8), at: friday)
+        #expect(rises([many]) == [.lats: .init(from: 0, to: 3)])
+        #expect(rises([one], to: [many]) == [.upperCalf: .init(from: 0, to: 1), .lowerCalf: .init(from: 0, to: 1)])
     }
 
     @Test func twoWorkoutsAddWhatEitherTrained() {

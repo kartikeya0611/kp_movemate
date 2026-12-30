@@ -5,13 +5,27 @@ import SwiftData
 /// Nothing is stored, so changing, reordering or removing days changes the answer by itself.
 @MainActor
 public struct PlanWeek {
+    /// A part whose step of `MuscleSets.step` went up.
+    public struct Rise: Hashable, Sendable {
+        /// 0 if it wasn't trained before.
+        public let from: Int
+        public let to: Int
+
+        public init(from: Int, to: Int) {
+            self.from = from
+            self.to = to
+        }
+    }
+
     /// The plan days with a finished workout this week.
     public let done: Set<PersistentIdentifier>
     /// The first day in plan order that isn't done; nil when all are done or there are no days.
     public let next: PlanDay?
     /// False without days.
     public let isAllDone: Bool
-    public let trained: Set<BodyPart>
+    /// How strongly each trained part is coloured, by its sets this week: `MuscleSets.step`, never 0.
+    public let steps: [BodyPart: Int]
+    public var trained: Set<BodyPart> { Set(steps.keys) }
     /// The days (at start of day) with a finished workout, ones without a plan day included.
     public let workoutDates: Set<Date>
 
@@ -30,21 +44,27 @@ public struct PlanWeek {
         self.done = done
         self.next = next
         isAllDone = next == nil && !living.isEmpty
-        trained = TrainedParts.parts(in: thisWeek, targets: targets)
+        steps = Self.steps(in: thisWeek, targets: targets)
         workoutDates = WeekProgress.daysWithWorkouts(thisWeek, weekContaining: now, calendar: calendar)
     }
 
-    /// The parts that only the workouts `ids` trained in the week of `now`: empty when others trained them all, nil when
-    /// none of the workouts is in that week (any more). Always asked of the workouts as they are now, so one that was
-    /// changed or deleted since adds only what is left of it.
+    /// The parts that the workouts `ids` took to a higher step in the week of `now`: empty when their sets change no
+    /// colour, nil when none of the workouts is in that week (any more). Always asked of the workouts as they
+    /// are now, so one that was changed or deleted since adds only what is left of it.
     public static func added(
         by ids: Set<UUID>, in workouts: [Workout], now: Date, targets: MuscleTargets, calendar: Calendar = .current
-    ) -> Set<BodyPart>? {
+    ) -> [BodyPart: Rise]? {
         let thisWeek = WeekProgress.finished(workouts, inWeekOf: now, calendar: calendar)
         let new = thisWeek.filter { ids.contains($0.id) }
         guard !new.isEmpty else { return nil }
-        let others = thisWeek.filter { !ids.contains($0.id) }
-        return TrainedParts.parts(in: new, targets: targets)
-            .subtracting(TrainedParts.parts(in: others, targets: targets))
+        let before = steps(in: thisWeek.filter { !ids.contains($0.id) }, targets: targets)
+        return steps(in: thisWeek, targets: targets).reduce(into: [:]) { rises, entry in
+            let from = before[entry.key] ?? 0
+            if entry.value > from { rises[entry.key] = Rise(from: from, to: entry.value) }
+        }
+    }
+
+    private static func steps(in workouts: [Workout], targets: MuscleTargets) -> [BodyPart: Int] {
+        MuscleSets.counts(in: workouts, targets: targets).parts.mapValues { MuscleSets.step(Double($0)) }
     }
 }

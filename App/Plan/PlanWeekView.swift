@@ -5,8 +5,8 @@ import WorkoutCore
 /// This week on the Plan tab: the days with a workout, the body with what is trained and what is next, a card for each
 /// plan day, and the button that starts the next one. `notices` come first and scroll with the rest.
 ///
-/// The first time it is seen after a workout, the muscles that workout added to the week fill, then the white line draws
-/// itself around the next day's, then that day's card gets its line. Leaving the screen ends this at once.
+/// The first time it is seen after a workout, the muscles that got a stronger colour by it fill, then the white line
+/// draws itself around the next day's, then that day's card gets its line. Leaving the screen ends this at once.
 struct PlanWeekView<Notices: View>: View {
     @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -39,14 +39,14 @@ struct PlanWeekView<Notices: View>: View {
         let week = PlanWeek(days: days, workouts: workouts, now: now, targets: BodyLibrary.targets)
         let nextParts = week.next.map { TrainedParts.parts(of: $0, targets: BodyLibrary.targets) } ?? []
         let coming = coming
-        let shown = shownMotion(trained: week.trained, nextParts: nextParts)
+        let shown = shownMotion(steps: week.steps, nextParts: nextParts)
         let isWaiting = coming != nil || shown != nil
         ScrollView {
             VStack(spacing: 12) {
                 notices
                 WeekRow(now: now, workoutDates: week.workoutDates)
                 WeekBody(
-                    trained: week.trained, next: week.next, nextParts: nextParts, coming: coming, motion: shown)
+                    steps: week.steps, next: week.next, nextParts: nextParts, coming: coming, motion: shown)
                     // The still body takes over from the moving one, which looks the same: only the card fades.
                     .animation(nil, value: isWaiting)
                 BodyLegend(next: week.next?.name)
@@ -75,7 +75,7 @@ struct PlanWeekView<Notices: View>: View {
         let isStill: Bool
         /// So that it also starts for a workout finished while Plan is seen, and starts anew if what will fill changes
         /// before it does.
-        let new: Set<BodyPart>?
+        let new: [BodyPart: PlanWeek.Rise]?
     }
 
     /// Whether to show the end without moving.
@@ -83,20 +83,24 @@ struct PlanWeekView<Notices: View>: View {
 
     /// What will fill once the screen is seen, empty if only the line will be drawn. Nil when nothing will play: no workout
     /// was finished since, or it is not in this week.
-    private var coming: Set<BodyPart>? {
+    private var coming: [BodyPart: PlanWeek.Rise]? {
         guard !isStill, !appState.finishedSincePlan.isEmpty else { return nil }
         return PlanWeek.added(
             by: appState.finishedSincePlan, in: workouts, now: now, targets: BodyLibrary.targets)
     }
 
-    /// `motion` with what is true now: a part that isn't trained any more must not light up.
-    private func shownMotion(trained: Set<BodyPart>, nextParts: Set<BodyPart>) -> BodyMotion? {
+    /// `motion` with what is true now: a part ends in the colour it has now, and one that lost its sets must not
+    /// light up.
+    private func shownMotion(steps: [BodyPart: Int], nextParts: Set<BodyPart>) -> BodyMotion? {
         guard let motion, !isStill else { return nil }
-        return BodyMotion(
-            filling: motion.filling.intersection(trained), outlined: nextParts, start: motion.start)
+        let filling = motion.filling.reduce(into: [BodyPart: PlanWeek.Rise]()) { rises, entry in
+            guard let step = steps[entry.key], step > entry.value.from else { return }
+            rises[entry.key] = PlanWeek.Rise(from: entry.value.from, to: step)
+        }
+        return BodyMotion(filling: filling, outlined: nextParts, start: motion.start)
     }
 
-    private func play(_ coming: Set<BodyPart>?, nextParts: Set<BodyPart>) async {
+    private func play(_ coming: [BodyPart: PlanWeek.Rise]?, nextParts: Set<BodyPart>) async {
         guard appState.planIsInView, scenePhase != .background else { return }
         guard let coming, !(coming.isEmpty && nextParts.isEmpty) else {
             appState.planShowsFinished()
@@ -118,23 +122,23 @@ struct PlanWeekView<Notices: View>: View {
     }
 }
 
-/// The body from both sides: orange where it was trained this week, a white line around what the next day trains.
+/// The body from both sides: a stronger orange where it got more sets this week, a white line around what the
+/// next day trains.
 /// All of it is one button that opens the muscle map.
 private struct WeekBody: View {
-    let trained: Set<BodyPart>
+    /// `PlanWeek.steps`.
+    let steps: [BodyPart: Int]
     /// Nil when every day is done.
     let next: PlanDay?
     let nextParts: Set<BodyPart>
-    /// Parts of `trained` that are about to fill; not nil means that nothing is outlined yet.
-    let coming: Set<BodyPart>?
+    /// Parts about to fill; not nil means that nothing is outlined yet.
+    let coming: [BodyPart: PlanWeek.Rise]?
     let motion: BodyMotion?
 
     var body: some View {
         let isStill = coming == nil && motion == nil
         NavigationLink(value: PlanRoute.muscles) {
-            BodyPair(
-                lit: trained.subtracting(coming ?? []).subtracting(motion?.filling ?? []),
-                outlined: isStill ? nextParts : [], motion: motion)
+            BodyPair(outlined: isStill ? nextParts : [], colours: colours, motion: motion)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -142,9 +146,17 @@ private struct WeekBody: View {
         .accessibilityHint("Opens the muscle map")
     }
 
+    /// What fills, or is about to, has the colour from before the workout.
+    private var colours: [BodyPart: Color] {
+        let rising = motion?.filling ?? coming ?? [:]
+        return Dictionary(uniqueKeysWithValues: steps.compactMap { part, step in
+            SetShade.colour(step: rising[part]?.from ?? step).map { (part, $0) }
+        })
+    }
+
     /// "Trained this week: chest, side shoulder. Next: quads, glutes".
     private var spokenLabel: String {
-        let done = trained.isEmpty ? String(localized: "nothing yet") : Muscle.words(for: trained)
+        let done = steps.isEmpty ? String(localized: "nothing yet") : Muscle.words(for: Set(steps.keys))
         let sentence = String(localized: "Trained this week: \(done)")
         if next == nil { return String(localized: "\(sentence). Week done") }
         guard !nextParts.isEmpty else { return sentence }

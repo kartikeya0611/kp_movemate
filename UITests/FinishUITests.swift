@@ -72,8 +72,9 @@ final class FinishUITests: XCTestCase {
         while !title.exists, .now < end { sawSkip = sawSkip || app.buttons["Skip"].exists }
         XCTAssertTrue(title.exists)
         XCTAssertFalse(sawSkip, "nothing fills")
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' set'")).firstMatch.exists,
-                       "a walk says no sets")
+        // Plan is under this screen and can be found too: its key to the colours doesn't count.
+        let sets = NSPredicate(format: "label CONTAINS ' set' AND label != 'Fewer to more sets'")
+        XCTAssertFalse(app.staticTexts.matching(sets).firstMatch.exists, "a walk says no sets")
         tap(app.buttons["Done"], "the screen has a Done button")
         XCTAssertTrue(app.navigationBars["This week"].waitForExistence(timeout: 5))
     }

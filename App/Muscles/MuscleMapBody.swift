@@ -9,20 +9,10 @@ struct MuscleMapBody: View {
     let spoken: String
     let showsLegend: Bool
 
-    /// 1 to 4 sets, 5 to 7, and 8 or more: `MuscleSets.step` 1, 2 and 3.
-    private static let stepColours = [
-        Color(red: 0x7A / 255, green: 0x3D / 255, blue: 0x28 / 255),
-        Color(red: 0xBC / 255, green: 0x55 / 255, blue: 0x32 / 255),
-        Theme.accent,
-    ]
-
     @ScaledMetric(relativeTo: .subheadline) private var markSize = 12
 
     var body: some View {
-        let colours = perPart.compactMapValues { sets in
-            let step = MuscleSets.step(sets)
-            return step > 0 ? Self.stepColours[step - 1] : nil
-        }
+        let colours = perPart.compactMapValues { SetShade.colour(step: MuscleSets.step($0)) }
         VStack(spacing: 8) {
             BodyPair(colours: colours)
                 .accessibilityElement(children: .ignore)
@@ -41,9 +31,9 @@ struct MuscleMapBody: View {
     }
 
     @ViewBuilder private var legend: some View {
-        entry("1–4 sets", Self.stepColours[0])
-        entry("5–7", Self.stepColours[1])
-        entry("8 or more", Self.stepColours[2])
+        entry("1–4 sets", SetShade.all[0])
+        entry("5–7", SetShade.all[1])
+        entry("8 or more", SetShade.all[2])
     }
 
     private func entry(_ text: LocalizedStringKey, _ colour: Color) -> some View {
