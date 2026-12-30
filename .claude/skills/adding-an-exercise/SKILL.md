@@ -21,13 +21,13 @@ Don't edit `data/seed/`, the plan or history formats, or the app's code. The inb
 ### 1. Find the main target
 
 Search PubMed (muscle activity, and above all studies that measured muscle growth) and open what you cite.
-`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=WORDS`, then `efetch.fcgi?db=pubmed&rettype=abstract&retmode=text&id=N,N`.
+`curl -s "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=split+squat"` (`+` for spaces, address in quotes), then the same with `efetch.fcgi?db=pubmed&rettype=abstract&retmode=text&id=N,N`.
 
 Note for each source what it tested: this exercise or a relative, activity or growth, summary or full text.
 
 ### 2. Choose the parts
 
-The parts are the ones `render-target.swift` accepts (step 5).
+The valid parts are listed in `Packages/WorkoutCore/Sources/WorkoutCore/Body/BodyPart.swift`.
 **Start from the closest row already in the list** (a split squat from `Leg Press`) and differ only for a reason you can name.
 
 - Light the muscle or muscles the exercise is mainly for. A second one only if it is loaded as a main target too (leg press: quads and glutes), not because it helps.
@@ -37,7 +37,7 @@ The parts are the ones `render-target.swift` accepts (step 5).
 - **Cardio:** `[]`, words `Cardio`, basis `choice`. The test `onlyTheWalkLightsNothing` then needs its name too.
 - No part fits (neck, hip flexors): stop and ask. Don't light the nearest one.
 
-`basis`: `studied` only if sources you opened support **these parts** (a close relative of the exercise counts, as in the list); it goes in `source` as `PubMed 12345678`, `PMC123` or a link. Otherwise `usual`, with `source` `""` (a test enforces both).
+`basis`: `studied` only if sources you opened support **these parts** (a close relative counts, as in the list: the same movement and the same target; in doubt, `usual`); it goes in `source` as `PubMed 12345678`, `PMC123` or a link. Otherwise `usual`, with `source` `""` (a test enforces both).
 `words`: the parts in plain words, written like the rows already there.
 
 **Studies often don't settle it:** none on this exercise, only a relative, or they disagree. Say so to the user in plain words.
@@ -62,14 +62,15 @@ If YouTube is blocked or nothing passes, leave `youtubeVideoID` out and say so. 
 
 - `data/exercise-muscles.json`: `{"exercise", "parts", "words", "basis", "source"}`, one line.
 - `data/exercise-guides.json`: `{"exercise", "youtubeVideoID", "do": [2], "avoid": [2]}`. Tips researched, a few words each, about form you can see.
-- In `Packages/WorkoutCore/Tests/WorkoutCoreTests/`: add the same name and parts to `approvedRows` in `MuscleTargetsTests.swift`. Raise the number of listed exercises by one everywhere it is pinned, `BodyCropTests.swift` too (`grep -rnw 37 .`, or whatever the count is now), and in the test name `all37ExercisesArePinned`.
-- `DATA_SOURCES.md`: a row in the video table, and the counts in the sentence above it.
+- In `Packages/WorkoutCore/Tests/WorkoutCoreTests/`: add the same name and parts to `approvedRows` in `MuscleTargetsTests.swift`, and raise the count of listed exercises (now 37) by one in its two places: `listed.count` and `approvedRows.count` there (and in the name `all37ExercisesArePinned`), and `list.exercises.count` in `BodyCropTests.swift`. Change no other number.
+  Changing an existing row instead: update its `approvedRows` entry and leave the counts alone.
+- `DATA_SOURCES.md`: a row in the video table, marked "(not in the seed plan)" like Incline Press Machine's, and the counts in the sentence above it. No video: no row, and those counts stay.
 
 ### 5. Draw it, look, test
 
 ```bash
 swift .claude/skills/adding-an-exercise/scripts/render-target.swift "outerQuad,mainGlutes" SCRATCH_FOLDER/target.png
-cd Packages/WorkoutCore && swift build --build-tests && (swift test --skip-build --skip MuseExportTests & swift test --skip-build --filter MuseExportTests & wait)
+(cd Packages/WorkoutCore && swift build --build-tests && (swift test --skip-build --skip MuseExportTests & swift test --skip-build --filter MuseExportTests & wait))
 ```
 
 Open the picture and check the orange is where you mean. The tests take a few minutes (10-minute timeout); read **both** results.
@@ -84,6 +85,7 @@ The picture, then in plain words:
 > How sure: what the studies tested and found, or "this is the usual gym advice, no study settles it".
 > What I left unlit, and why.
 > Tips: 2 do, 2 avoid. Video: title, channel, length, link.
+> No small photo: its sheet and the plan editor show an equipment icon.
 
 They can say no. It reaches the phone only with the next install (`renewing-the-iphone-app`, which needs the change merged to `main`). Commit when they ask.
 
