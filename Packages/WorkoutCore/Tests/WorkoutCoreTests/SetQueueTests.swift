@@ -67,6 +67,18 @@ struct SetQueueTests {
         #expect(SetQueue.current(in: [exercise])?.row.id == exercise.rows[1].id)
     }
 
+    @Test(arguments: [
+        ([], nil),
+        ([false, false, false], 0),
+        ([true, false, false], 1),
+        ([false, true, false], 2),
+        ([true, false, true], 1),
+        ([true, true, true], nil),
+    ] as [([Bool], Int?)])
+    func nextRowOfAnyRows(ticked: [Bool], next: Int?) {
+        #expect(SetQueue.nextRow(in: ticked, isTicked: \.self) == next)
+    }
+
     @Test func leftThenRight() {
         var pair = pairSlot()
         pair.rows[0].completedAt = t0

@@ -65,20 +65,13 @@ struct HistoryCard: View {
         if !parts.isEmpty, BodyLibrary.drawing != nil {
             BodyThumbnail(parts: parts, side: BodyCrop.side(for: parts), crop: .whole, size: size)
         } else {
-            Image(systemName: symbol)
+            Image(systemName: EquipmentSymbol.name(for: workout))
                 // A fixed size, as the room is: larger text must not push the icon to the card's edge.
                 .font(.system(size: 28))
                 .foregroundStyle(Theme.secondaryText)
                 .frame(width: size.width, height: size.height)
                 .accessibilityHidden(true)
         }
-    }
-
-    private var symbol: String {
-        let exercises = workout.sortedExercises.compactMap { $0.isAlive ? $0.exercise : nil }.filter(\.isAlive)
-        // A walk before the weights doesn't make it a walk.
-        let exercise = exercises.first { $0.kind != .cardio } ?? exercises.first
-        return EquipmentSymbol.name(for: exercise?.equipment ?? "")
     }
 
     @ViewBuilder

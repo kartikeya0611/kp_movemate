@@ -27,6 +27,7 @@ struct SetProgressPicture: View {
             }
             // Another exercise in its place starts anew: its muscles must not light up with the old one's share.
             .id(parts)
+            .transition(.identity)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.65), value: share)
             .animation(reduceMotion ? nil : .easeOut(duration: flashes ? 0.12 : 0.23), value: flashes)
         }

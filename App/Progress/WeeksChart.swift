@@ -4,8 +4,6 @@ import WorkoutCore
 
 /// "Workouts per week": a bar for each of the last 8 weeks, this week orange and the others grey.
 struct WeeksChart: View {
-    private static let earlierBar = Color(red: 0x43 / 255, green: 0x4E / 255, blue: 0x5B / 255)
-
     /// Oldest first; the last is this week.
     let weeks: [ProgressOverview.Week]
     let now: Date
@@ -33,7 +31,7 @@ struct WeeksChart: View {
                         y: .value("Workouts", week.workoutCount),
                         width: .fixed(32)
                     )
-                    .foregroundStyle(index == last ? Theme.accent : Self.earlierBar)
+                    .foregroundStyle(index == last ? Theme.accent : Theme.earlierBar)
                     .clipShape(.rect(cornerRadius: 7))
                     .annotation(position: .top, spacing: 3) {
                         Text(week.workoutCount, format: .number)

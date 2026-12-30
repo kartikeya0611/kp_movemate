@@ -60,6 +60,7 @@ struct WorkoutSummaryTests {
         let item = workout.exercises[0]
         item.sortedSets[4].completedAt = nil
         #expect(WorkoutSummary.bestSetText(item) == "72.5 × 8")
+        #expect(WorkoutSummary.bestSet(item)?.text == "72.5 kg × 8")
 
         item.sets.forEach { $0.completedAt = nil }
         #expect(WorkoutSummary.bestSetText(item) == nil)
@@ -98,6 +99,16 @@ struct WorkoutSummaryTests {
     @Test func bestSetZeroKilogramsReadsBodyweight() throws {
         let workout = logWorkout(ctx, exercise: lat, startedAt: t0, sets: [(0, nil, .normal, 0, 12)])
         #expect(WorkoutSummary.bestSetText(workout.exercises[0]) == "BW × 12")
+    }
+
+    /// The icon of a workout without a known muscle: the weights', even after a walk.
+    @Test func symbolSkipsAWalkBeforeTheWeights() throws {
+        let workout = logWorkout(ctx, exercise: walk, startedAt: t0, sets: [(0, nil, .normal, nil, nil)])
+        #expect(EquipmentSymbol.name(for: workout) == EquipmentSymbol.name(for: walk.equipment))
+
+        try WorkoutSession.addExercise(lat, to: workout, completedAt: t0, in: ctx)
+        #expect(EquipmentSymbol.name(for: workout) == EquipmentSymbol.name(for: lat.equipment))
+        #expect(EquipmentSymbol.name(for: lat.equipment) != EquipmentSymbol.name(for: walk.equipment))
     }
 
     @Test func nextUpLabelSkipsTicked() throws {

@@ -40,17 +40,26 @@ public enum WorkoutSummary {
     /// Rows without reps don't count. Bodyweight sets read "BW × 12". Cardio reads "15 min · 5.5 km/h".
     /// Nil when no working set counts.
     public static func bestSetText(_ item: WorkoutExercise) -> String? {
-        let done = item.sortedSets.filter { $0.isCompleted && $0.setType != .warmup }
         if item.exercise?.kind == .cardio {
-            guard let set = done.max(by: { ($0.durationMinutes ?? 0) < ($1.durationMinutes ?? 0) }) else { return nil }
+            guard let set = tickedWorkingSets(item).max(by: { ($0.durationMinutes ?? 0) < ($1.durationMinutes ?? 0) }) else { return nil }
             var parts: [String] = []
             if let minutes = set.durationMinutes { parts.append("\(formatWeight(minutes)) min") }
             if let speed = set.speedKmh { parts.append("\(formatWeight(speed)) km/h") }
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
         }
-        let counted = done.compactMap { BestSet(weightKg: $0.weightKg, reps: $0.reps) }
-        guard let best = counted.max(by: { $1.isBetter(than: $0) }) else { return nil }
+        guard let best = bestSet(item) else { return nil }
         return "\(weightLabel(best.weightKg)) × \(best.reps)"
+    }
+
+    /// The best ticked working set of a strength exercise, as `BestSet` compares them. Nil when none has reps.
+    public static func bestSet(_ item: WorkoutExercise) -> BestSet? {
+        tickedWorkingSets(item)
+            .compactMap { BestSet(weightKg: $0.weightKg, reps: $0.reps) }
+            .max { $1.isBetter(than: $0) }
+    }
+
+    private static func tickedWorkingSets(_ item: WorkoutExercise) -> [WorkoutSet] {
+        item.sortedSets.filter { $0.isCompleted && $0.setType != .warmup }
     }
 
     /// The set to do now, by the same rule the Watch uses (`SetQueue`): "Set 3 · Lat Pulldown",

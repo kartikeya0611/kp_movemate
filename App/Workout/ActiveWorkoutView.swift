@@ -89,14 +89,8 @@ struct ActiveWorkoutView: View {
                 }
             }
             .background(Theme.background)
-            // Room for the floating "Next" and "Done". The first time the keyboard opens, the system leaves none, and
-            // they would cover the row being typed in. A rest or walk bar makes that room by itself.
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if focus != nil, !showsBar {
-                    Color.clear
-                        .frame(height: 52)
-                        .allowsHitTesting(false)
-                }
+                KeyboardButtonsRoom(mode: mode, focus: $focus)
             }
             .safeAreaInset(edge: .bottom) {
                 if mode == .live {
@@ -251,11 +245,6 @@ struct ActiveWorkoutView: View {
     private var openPlace: OpenPlace? {
         guard let openID, let index = orderedExercises.firstIndex(where: { $0.id == openID }) else { return nil }
         return OpenPlace(id: openID, index: index)
-    }
-
-    /// Whether a countdown's bar is at the bottom.
-    private var showsBar: Bool {
-        mode == .live && (appState.rest.timer != nil || appState.cardio.countdown != nil)
     }
 
     private var firstSetID: UUID? {

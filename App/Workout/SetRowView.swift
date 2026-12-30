@@ -226,8 +226,15 @@ struct SetRowView: View {
         .opacity(canToggle ? 1 : 0.35)
         .accessibilityLabel("Tick set \(label)")
         .accessibilityValue(set.isCompleted ? "Done" : "Not done")
-        .accessibilityHint(canToggle ? "" : (kind == .cardio ? "Enter minutes first" : "Enter reps first"))
+        .accessibilityHint(tickHint(canToggle: canToggle))
         .accessibilityIdentifier(isFirstRow ? "tick-0" : "")
+    }
+
+    /// What VoiceOver adds: that this is the set to do next, which only colour shows, and what is missing for a tick.
+    private func tickHint(canToggle: Bool) -> String {
+        let next = isNext ? "Next set" : nil
+        let missing = canToggle ? nil : (kind == .cardio ? "Enter minutes first" : "Enter reps first")
+        return [next, missing].compactMap(\.self).joined(separator: ". ")
     }
 
     private var labelColor: Color {

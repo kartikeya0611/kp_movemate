@@ -96,7 +96,7 @@ private struct WatchCard: View {
                     RestCountdown(rest: rest)
                         .font(.system(size: 23, weight: .bold).monospacedDigit())
                     if card.canSkip, !isStale {
-                        SkipRestButton(fontSize: 13, height: 28, sidePadding: 11)
+                        SkipRestButton(fontSize: 13, height: 28, sidePadding: 11, shape: AnyShape(.capsule))
                     }
                 }
             }
@@ -179,6 +179,7 @@ struct SkipRestButton: View {
     var fontSize: CGFloat?
     var height: CGFloat = 44
     var sidePadding: CGFloat = 18
+    var shape = AnyShape(.rect(cornerRadius: 44 / 3.5))
 
     var body: some View {
         Button(intent: SkipRestIntent()) {
@@ -189,7 +190,7 @@ struct SkipRestButton: View {
                 .foregroundStyle(Theme.onAccent)
                 .padding(.horizontal, sidePadding)
                 .frame(minHeight: height)
-                .background(Theme.accent, in: .rect(cornerRadius: height / 3.5))
+                .background(Theme.accent, in: shape)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Skip rest")

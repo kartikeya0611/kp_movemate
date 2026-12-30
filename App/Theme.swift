@@ -17,6 +17,8 @@ enum Theme {
     static let raised = Color(red: 0x2A / 255, green: 0x32 / 255, blue: 0x3D / 255)
     /// The part of a rest or walk bar already passed, on `control`. White and secondary text stay readable on it.
     static let countdownFill = Color(red: 0x5A / 255, green: 0x2C / 255, blue: 0x1E / 255)
+    /// A chart's bars for the weeks before this one.
+    static let earlierBar = Color(red: 0x43 / 255, green: 0x4E / 255, blue: 0x5B / 255)
     /// For things to avoid.
     static let softRed = Color(red: 0xFF / 255, green: 0x8A / 255, blue: 0x7A / 255)
 }

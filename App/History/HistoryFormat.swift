@@ -26,9 +26,8 @@ enum HistoryFormat {
     /// A card's best set: "72.5 kg × 8", "BW × 12", or cardio "15 min · 5.5 km/h". Nil when no working set counts.
     static func bestSet(_ item: WorkoutExercise) -> String? {
         if item.exercise?.kind == .cardio { return WorkoutSummary.bestSetText(item) }
-        // The rows `WorkoutSummary.bestSetText` counts, compared by the same `BestSet`, which writes the unit.
-        let done = item.sortedSets.filter { $0.isCompleted && $0.setType != .warmup }
-        return done.compactMap { BestSet(weightKg: $0.weightKg, reps: $0.reps) }.max { $1.isBetter(than: $0) }?.text
+        // `BestSet` writes the unit.
+        return WorkoutSummary.bestSet(item)?.text
     }
 
     /// Whole minutes from start to finish (0 for an unfinished workout).
