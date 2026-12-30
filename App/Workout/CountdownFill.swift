@@ -7,6 +7,9 @@ import SwiftUI
 struct CountdownFill: View {
     /// From 0, nothing filled, to 1.
     let share: Double
+    /// Whether it slides between ticks or steps with them. A walk steps: over many minutes a tick moves it too
+    /// little to see, and sliding would redraw the screen the whole time.
+    let glides: Bool
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -15,15 +18,12 @@ struct CountdownFill: View {
     /// instead of sliding there.
     @State private var followsTicks = true
 
-    /// The filled part, a dark orange that white and secondary text stay readable on.
-    private static let filled = Color(red: 0x5A / 255, green: 0x2C / 255, blue: 0x1E / 255)
-
     var body: some View {
         Theme.control
             .overlay {
-                Self.filled
+                Theme.countdownFill
                     .scaleEffect(x: share, y: 1, anchor: .leading)
-                    .animation(followsTicks && !reduceMotion ? .linear(duration: 0.5) : nil, value: share)
+                    .animation(glides && followsTicks && !reduceMotion ? .linear(duration: 0.5) : nil, value: share)
             }
             .onChange(of: share) {
                 followsTicks = scenePhase == .active
@@ -41,6 +41,8 @@ struct CountdownBar<Reading: View, Buttons: View>: View {
     let isFinished: Bool
     /// When this countdown started: a new one fills from nothing.
     let startedAt: Date
+    /// See `CountdownFill`.
+    let glides: Bool
     @ViewBuilder let reading: Reading
     @ViewBuilder let buttons: Buttons
 
@@ -64,7 +66,7 @@ struct CountdownBar<Reading: View, Buttons: View>: View {
         .foregroundStyle(isFinished ? Theme.onAccent : .white)
         .background {
             ZStack {
-                CountdownFill(share: share)
+                CountdownFill(share: share, glides: glides)
                     .id(startedAt)
                     .transition(.identity)
                 Theme.accent
@@ -138,7 +140,7 @@ struct CountdownWordsStyle: ViewModifier {
 #Preview {
     VStack {
         ForEach([0, 0.5, 0.95], id: \.self) { share in
-            CountdownBar(share: share, isFinished: false, startedAt: .now) {
+            CountdownBar(share: share, isFinished: false, startedAt: .now, glides: true) {
                 Text("1:24").modifier(CountdownTimeStyle())
                 Text("Rest, then Set 3 · Lat Pulldown").modifier(CountdownWordsStyle(isFinished: false))
             } buttons: {

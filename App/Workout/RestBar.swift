@@ -34,7 +34,9 @@ struct RestBar: View {
         let time = Self.clock(remaining)
         // Larger for every other tick, so once a second, on the tick that already runs.
         let pulses = !reduceMotion && !finished && remaining <= 5 && Int(remaining * 2) % 2 == 1
-        return CountdownBar(share: timer.fractionDone(at: date), isFinished: finished, startedAt: timer.startedAt) {
+        return CountdownBar(
+            share: timer.fractionDone(at: date), isFinished: finished, startedAt: timer.startedAt, glides: true
+        ) {
             Text(time)
                 .modifier(CountdownTimeStyle())
                 .animation(.easeInOut(duration: 0.5)) {

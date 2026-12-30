@@ -34,7 +34,7 @@ struct CardioBar: View {
         let finished = countdown.isFinished(at: date)
         let remaining = countdown.remaining(at: date)
         return CountdownBar(
-            share: countdown.fractionDone(at: date), isFinished: finished, startedAt: countdown.startedAt
+            share: countdown.fractionDone(at: date), isFinished: finished, startedAt: countdown.startedAt, glides: false
         ) {
             Text(finished ? countdown.doneTitle : Self.clock(remaining))
                 .modifier(CountdownTimeStyle())
