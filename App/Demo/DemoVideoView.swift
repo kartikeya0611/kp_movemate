@@ -33,7 +33,7 @@ struct DemoVideoView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(Theme.surface, in: .rect(cornerRadius: 12))
+        .background(Theme.control, in: .rect(cornerRadius: 14))
         // Stops when the player is ready or has failed, and when the view goes away.
         .task(id: phase == .loading ? attempt : nil) {
             guard phase == .loading else { return }
@@ -67,11 +67,19 @@ struct DemoVideoView: View {
 
     private var idle: some View {
         VStack(spacing: 8) {
-            Button("Play video", systemImage: "play.fill", action: play)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .tint(Theme.accent)
-                .foregroundStyle(Theme.onAccent)
+            // A round button with only the triangle; its name is still "Play video".
+            Button(action: play) {
+                Label("Play video", systemImage: "play.fill")
+                    .labelStyle(.iconOnly)
+                    .font(.title)
+                    .foregroundStyle(Theme.onAccent)
+                    .frame(width: 64, height: 64)
+                    .background(Theme.accent, in: .circle)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            // The circle is a fixed size, so the triangle stops growing where it would fill it.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             Text("Needs internet")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -104,7 +112,7 @@ struct DemoVideoView: View {
         VStack(spacing: 8) {
             Text(problem.message)
                 .font(.headline)
-            Text("The tips above still work.")
+            Text("The tips below still work.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             if problem.canRetry {
