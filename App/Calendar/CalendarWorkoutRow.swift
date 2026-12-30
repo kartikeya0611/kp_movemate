@@ -70,8 +70,7 @@ struct CalendarWorkoutRow: View {
             workout.startedAt.formatted(date: .omitted, time: .shortened),
             HistoryFormat.duration(workout),
         ]
-        let isCardioOnly = workout.exercises.allSatisfy { $0.isAlive && $0.exercise?.kind == .cardio }
-        if !isCardioOnly {
+        if !WorkoutSummary.isCardioOnly(workout) {
             let sets = WorkoutSummary.setCounts(workout).done
             details.append(sets == 1 ? "1 set" : "\(sets) sets")
         }

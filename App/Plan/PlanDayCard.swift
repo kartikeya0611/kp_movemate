@@ -11,6 +11,8 @@ struct PlanDayCard: View {
 
     let day: PlanDay
     let status: Status
+    /// Whether the "Next" card has its white line.
+    var isOutlined = true
 
     var body: some View {
         // Removed by a plan import a moment ago: SwiftUI may render this card once more; read nothing from it.
@@ -51,6 +53,7 @@ struct PlanDayCard: View {
             if status == .next {
                 RoundedRectangle(cornerRadius: 14)
                     .strokeBorder(Theme.bright, lineWidth: 2)
+                    .opacity(isOutlined ? 1 : 0)
             }
         }
         .contentShape(.rect(cornerRadius: 14))

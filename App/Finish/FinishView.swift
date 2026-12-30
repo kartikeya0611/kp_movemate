@@ -1,7 +1,7 @@
 import SwiftUI
 import WorkoutCore
 
-/// Shown over the tabs after Finish: the trained muscles fill up, then the workout in short and its new bests.
+/// Shown over the tabs after Finish: the trained muscles fill up, then the workout in short and its new records.
 /// The workout is saved by the time there is a `summary`; until then only the background shows.
 ///
 /// A tap anywhere shows the end. It shows at once with Reduce Motion or VoiceOver, and after the app was left.
@@ -23,7 +23,7 @@ struct FinishView: View {
     @State private var stage = Stage.waiting
     /// The muscle whose turn it is.
     @State private var named: Muscle?
-    /// How far the new bests have counted, from 0 to 1.
+    /// How far the new records have counted, from 0 to 1.
     @State private var counted = 0.0
     /// By a tap, or by leaving the app.
     @State private var isSkipped = false

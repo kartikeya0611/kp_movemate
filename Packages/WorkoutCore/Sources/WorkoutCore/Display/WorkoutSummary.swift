@@ -23,8 +23,14 @@ public enum WorkoutSummary {
     }
 
     private static func setCounts(_ sets: [WorkoutSet]) -> (done: Int, total: Int) {
-        let rows = sets.filter { $0.side != .left }
+        // Finishing a workout deletes its unticked rows, which can still be listed a moment later.
+        let rows = sets.filter { $0.isAlive && $0.side != .left }
         return (rows.filter(\.isCompleted).count, rows.count)
+    }
+
+    /// Whether the workout is a walk and nothing else. It then says no number of sets.
+    public static func isCardioOnly(_ workout: Workout) -> Bool {
+        workout.exercises.filter(\.isAlive).allSatisfy { $0.exercise?.kind == .cardio }
     }
 
     /// Ticked rows out of all rows of one exercise, 0...1, for the drawing that fills as sets are done.

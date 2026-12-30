@@ -17,6 +17,18 @@ actor FakeInbox: InboxTransport {
         {"version": 1, "exercises": [], "planDays": [], "removeDays": ["Push"]}
         """
 
+    /// `-uiTestMusePlanAfterWorkout`: Push is only Lat Pulldown.
+    static let afterWorkout = """
+        {"version": 1, "exercises": [], "planDays": [{"name": "Push", "sortOrder": 2, "exercises": [
+          {"exercise": "Lat Pulldown", "targetSets": 4, "repRangeLow": 8, "repRangeHigh": 12, "restSeconds": 150}
+        ]}]}
+        """
+
+    private struct Sync: Decodable {
+        struct Workout: Decodable {}
+        let workouts: [Workout]
+    }
+
     private struct Answer: Encodable {
         struct Plan: Encodable {
             let receipt = "ui-test-plan"
@@ -31,16 +43,20 @@ actor FakeInbox: InboxTransport {
 
     private let plan: String
     private var planIsWaiting = true
+    /// Whether the plan comes only once the phone has a finished workout.
+    private let waitsForWorkout: Bool
 
-    init(plan: String) {
+    init(plan: String, waitsForWorkout: Bool = false) {
         self.plan = plan
+        self.waitsForWorkout = waitsForWorkout
     }
 
     func post(_ path: String, body: Data) async throws(InboxError) -> Data {
         switch path {
         case "/app/sync":
             do {
-                return try JSONEncoder().encode(Answer(plans: planIsWaiting ? [.init(json: plan)] : []))
+                let comes = try !waitsForWorkout || !JSONDecoder().decode(Sync.self, from: body).workouts.isEmpty
+                return try JSONEncoder().encode(Answer(plans: planIsWaiting && comes ? [.init(json: plan)] : []))
             } catch {
                 throw .unavailable
             }

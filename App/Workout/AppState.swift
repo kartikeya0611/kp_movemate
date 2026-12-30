@@ -54,6 +54,8 @@ final class AppState {
     /// The workout just finished, while the finish screen shows it; nil when that is closed. Plain values, made once
     /// the workout is saved.
     private(set) var finished: FinishSummary?
+    /// The workouts finished since Plan was last seen: it shows what they added. In memory only.
+    private(set) var finishedSincePlan: Set<UUID> = []
 
     init() {
         cardio = Self.makeCardioController(rest: rest)
@@ -99,6 +101,7 @@ final class AppState {
     func closeEverything() {
         pendingEnd = nil
         finished = nil
+        finishedSincePlan = []
         presentedWorkout = nil
         editingWorkout = nil
         historyFocus = nil
@@ -145,18 +148,29 @@ final class AppState {
         return finished != nil
     }
 
-    /// The workout is saved by now, so a failure here is only logged. Plan then shows it as done.
+    /// The workout is saved by now. If its new records can't be read, that is only logged and the screen leaves them out.
     private func showFinished(_ workout: Workout, in context: ModelContext) {
+        planWillShow(workout)
+        var records: [ProgressOverview.NewRecord] = []
         do {
-            finished = FinishSummary(
-                workout: workout, records: try ProgressReader.records(of: workout, in: context),
-                targets: BodyLibrary.targets)
+            records = try ProgressReader.records(of: workout, in: context)
         } catch {
             let error = error as NSError
             let code = "\(error.domain) \(error.code)"
-            Logger.workout.error("Summing up the workout failed: \(code, privacy: .public)")
-            openPlan()
+            Logger.workout.error("Reading the new records failed: \(code, privacy: .public)")
         }
+        finished = FinishSummary(workout: workout, records: records, targets: BodyLibrary.targets)
+    }
+
+    /// Plan plays its animation for this finished workout the next time it is seen.
+    func planWillShow(_ workout: Workout) {
+        finishedSincePlan.insert(workout.id)
+    }
+
+    /// Plan is seen and plays it now, so it won't again.
+    func planShowsFinished() {
+        // Only if it changes something, or every look at Plan would redraw it.
+        if !finishedSincePlan.isEmpty { finishedSincePlan = [] }
     }
 
     /// "Done" on the finish screen: shows the Plan tab at its top level.
@@ -204,6 +218,9 @@ final class AppState {
     var isQuiet: Bool {
         nothingIsOpen && pendingImportData == nil && planPath.isEmpty
     }
+
+    /// Whether the user sees the Plan tab's top level, with nothing over it.
+    var planIsInView: Bool { isQuiet && selectedTab == .plan }
 
     /// Shows the Backup screen, from the line on the Plan tab.
     func openBackup() {

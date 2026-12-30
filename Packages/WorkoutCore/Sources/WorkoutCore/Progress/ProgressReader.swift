@@ -85,8 +85,15 @@ public enum ProgressReader {
     public static func records(
         of workout: Workout, in context: ModelContext
     ) throws -> [ProgressOverview.NewRecord] {
+        try records(of: workout, exercises: exercises(of: workout), in: context)
+    }
+
+    /// `exercises` are the workout's own (`exercises(of:)`).
+    private static func records(
+        of workout: Workout, exercises: [Exercise], in context: ModelContext
+    ) throws -> [ProgressOverview.NewRecord] {
         var records: [ProgressOverview.NewRecord] = []
-        for exercise in exercises(of: workout) where exercise.kind != .cardio {
+        for exercise in exercises where exercise.kind != .cardio {
             let progress = try progress(of: exercise, in: context)
             guard let index = progress.sessions.firstIndex(where: { $0.id == workout.id }),
                   progress.sessions[index].isRecord,
@@ -107,13 +114,14 @@ public enum ProgressReader {
     /// The exercises with a ticked row that isn't a warm-up, each once, in workout order.
     private static func exercises(of workout: Workout) -> [Exercise] {
         let done = workout.sets
-            .filter { $0.isCompleted && $0.setType != .warmup }
+            // Finishing deletes the unticked rows, which can still be listed a moment later.
+            .filter { $0.isAlive && $0.isCompleted && $0.setType != .warmup }
             .sorted {
                 ($0.workoutExercise?.sortOrder ?? .max, $0.rowOrder)
                     < ($1.workoutExercise?.sortOrder ?? .max, $1.rowOrder)
             }
         var seen: Set<UUID> = []
-        return done.compactMap(\.exercise).filter { seen.insert($0.id).inserted }
+        return done.compactMap(\.exercise).filter { $0.isAlive && seen.insert($0.id).inserted }
     }
 
     // MARK: - The counting rule
@@ -165,9 +173,10 @@ public enum ProgressReader {
         descriptor.fetchLimit = 1
         guard let workout = try context.fetch(descriptor).first else { return nil }
 
+        let exercises = exercises(of: workout)
         return ProgressOverview.LastWorkout(
-            title: workout.title, date: workout.startedAt, exerciseCount: exercises(of: workout).count,
-            records: try records(of: workout, in: context)
+            title: workout.title, date: workout.startedAt, exerciseCount: exercises.count,
+            records: try records(of: workout, exercises: exercises, in: context)
         )
     }
 

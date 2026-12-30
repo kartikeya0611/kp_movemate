@@ -232,4 +232,68 @@ struct PlanWeekTests {
         #expect(week.done == ids(pull))
         #expect(week.workoutDates == [calendar.startOfDay(for: sunday)])
     }
+
+    // MARK: - What a workout added
+
+    /// A finished workout with one ticked set for each of `muscles`.
+    private func workout(training muscles: [String], at start: Date) -> Workout {
+        let workout = workout(nil, at: start)
+        for (index, muscle) in muscles.enumerated() {
+            let set = WorkoutSet(
+                exercise: makeExercise("Made-up \(muscle)", muscles: [muscle], in: ctx), setIndex: index, weightKg: 40,
+                reps: 10, completedAt: start)
+            ctx.insert(set)
+            set.workout = workout
+        }
+        return workout
+    }
+
+    private func added(_ new: [Workout], to old: [Workout] = [], now: Date? = nil) -> Set<BodyPart>? {
+        PlanWeek.added(by: Set(new.map(\.id)), in: old + new, now: now ?? friday, targets: .empty, calendar: calendar)
+    }
+
+    @Test func aWorkoutAddsWhatNoOtherOneThisWeekTrained() {
+        let old = workout(training: ["lats"], at: tuesday)
+        let new = workout(training: ["lats", "calves"], at: friday)
+
+        #expect(added([new], to: [old]) == [.upperCalf, .lowerCalf])
+        #expect(added([new]) == [.lats, .upperCalf, .lowerCalf])
+    }
+
+    /// Nothing new is not the same as no workout: the next day still changes.
+    @Test func aWorkoutCanAddNothing() {
+        let old = workout(training: ["lats"], at: tuesday)
+        #expect(added([workout(training: ["lats"], at: friday)], to: [old]) == [])
+        #expect(added([workout(nil, at: friday)], to: [old]) == [])
+    }
+
+    @Test func twoWorkoutsAddWhatEitherTrained() {
+        let old = workout(training: ["chest"], at: tuesday)
+        let first = workout(training: ["chest", "lats"], at: date(2026, 12, 24))
+        let second = workout(training: ["lats", "calves"], at: friday)
+
+        #expect(added([first, second], to: [old]) == [.lats, .upperCalf, .lowerCalf])
+    }
+
+    @Test func aWorkoutOfAnotherWeekIsNotThere() {
+        let sunday = workout(training: ["lats"], at: date(2026, 12, 20, hour: 23, minute: 30))
+        let old = workout(training: ["chest"], at: tuesday)
+        #expect(added([sunday], to: [old]) == nil)
+        #expect(added([old], now: date(2026, 12, 28, hour: 0)) == nil)
+    }
+
+    /// What was trained before counts, whatever happened to the workout since.
+    @Test func aDeletedOrEditedWorkoutAddsOnlyWhatIsLeft() throws {
+        let gone = workout(training: ["chest"], at: tuesday)
+        let edited = workout(training: ["lats", "calves"], at: friday)
+        try ctx.save()
+        let id = gone.id
+        ctx.delete(gone)
+        for set in edited.sets where set.exercise?.name == "Made-up calves" { set.completedAt = nil }
+        try ctx.save()
+
+        #expect(added([edited]) == [.lats])
+        #expect(PlanWeek.added(by: [id], in: [gone, edited], now: friday, targets: .empty, calendar: calendar) == nil)
+        #expect(PlanWeek.added(by: [], in: [edited], now: friday, targets: .empty, calendar: calendar) == nil)
+    }
 }

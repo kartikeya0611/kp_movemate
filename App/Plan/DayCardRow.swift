@@ -12,6 +12,8 @@ struct DayCardRow: View {
     /// In plan order, none of them deleted.
     let days: [PlanDay]
     let week: PlanWeek
+    /// False while the body still draws what is next: the "Next" card then waits for its line.
+    let outlinesNext: Bool
     /// Where a card grows into its day's screen.
     let zoom: Namespace.ID
 
@@ -43,7 +45,7 @@ struct DayCardRow: View {
         HStack(spacing: 5) {
             ForEach(days) { day in
                 NavigationLink(value: PlanRoute.day(day)) {
-                    PlanDayCard(day: day, status: status(of: day))
+                    PlanDayCard(day: day, status: status(of: day), isOutlined: outlinesNext)
                 }
                 .buttonStyle(.plain)
                 .matchedTransitionSource(id: day.persistentModelID, in: zoom)

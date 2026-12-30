@@ -111,4 +111,25 @@ struct FinishSummaryTests {
 
         #expect(summary(workout).sides == sides)
     }
+
+    /// Finishing deletes the unticked rows a moment before the finish screen reads the workout.
+    @Test func aWalkWithAnUntickedStrengthExerciseIsCardioOnly() throws {
+        let workout = emptyWorkout(ctx, at: start)
+        workout.finishedAt = nil
+        let walk = makeExercise("Made-up walk", muscles: ["cardio"], in: ctx)
+        addSlot(ctx, walk, to: workout, sets: normalSets(1))
+        addSlot(ctx, exercise("lats"), to: workout, sets: normalSets(3))
+        for set in workout.sets where set.exercise !== walk { set.completedAt = nil }
+        try ctx.save()
+        #expect(!WorkoutSummary.isCardioOnly(workout))
+
+        try WorkoutSession.finish(workout, at: start.addingTimeInterval(1200), in: ctx)
+        let result = summary(workout, records: try ProgressReader.records(of: workout, in: ctx))
+
+        #expect(result.isCardioOnly)
+        #expect(WorkoutSummary.isCardioOnly(workout))
+        #expect(result.setCount == 1)
+        #expect(result.muscles.isEmpty)
+        #expect(result.records.isEmpty)
+    }
 }
